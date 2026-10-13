@@ -1,0 +1,39 @@
+# macOS / editor / local artifacts
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Node / frontend
+node_modules/
+.npm/
+.next/
+
+# Python
+env/
+.venv/
+__pycache__/
+*.pyc
+
+# Build output
+dist/
+build/
+out/
+coverage/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
