@@ -1,4 +1,4 @@
-# C0rva
+# Cc0rva
 
 <div align="center">
   <img src="assets/c0rva-logo.png" alt="C0rva logo" width="140" />
