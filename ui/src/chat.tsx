@@ -67,18 +67,36 @@ export function Empty({ name, pick }: { name: string; pick: (t: string) => void 
     <div className="suggest">{SUGGEST.slice(0, 3).map(([, t]) => <button key={t} type="button" onClick={() => pick(t)}>{t}</button>)}</div></div>
 }
 
-export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode, link, send, running, stop }: { agent: Agent; agents: Agent[]; setAgent: (id: string) => void; voice?: { state: string; level: number; engine: boolean; toggle: () => void }; locked: boolean; mode: string; setMode: (m: Mode) => void; link: string; send: (t: string) => void; running: boolean; stop: () => void }) {
+export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode, link, send, running, stop, label }: { agent: Agent; agents: Agent[]; setAgent: (id: string) => void; voice?: { state: string; level: number; engine: boolean; toggle: () => void }; locked: boolean; mode: string; setMode: (m: Mode) => void; link: string; send: (t: string) => void; running: boolean; stop: () => void; label?: string }) {
   const [text, setText] = useState(''); const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { const el = box.current; if (el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px' } }, [text])
   useEffect(() => { const f = (e: Event) => { setText((e as CustomEvent).detail as string); box.current?.focus() }; addEventListener('corva-prefill', f); return () => removeEventListener('corva-prefill', f) }, [])
   useEffect(() => { const f = (e: Event) => { if (link === 'ready') send((e as CustomEvent).detail as string) }; addEventListener('corva-resend', f); return () => removeEventListener('corva-resend', f) }, [link, send])
+  // Like Claude: the box is ready the moment a chat opens, typing anywhere lands in it, and coming back to the window puts the cursor back.
+  useEffect(() => { if (link === 'ready') box.current?.focus() }, [link, locked])
+  useEffect(() => { const f = () => setTimeout(() => box.current?.focus(), 30); addEventListener('corva-focus', f); return () => removeEventListener('corva-focus', f) }, [])
+  useEffect(() => {
+    const idle = () => { const a = document.activeElement; return !a || a === document.body || a.tagName === 'MAIN' || a.tagName === 'DIV' }
+    const key = (e: KeyboardEvent) => { if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1 || !idle() || document.querySelector('dialog[open],[role=dialog]')) return; const el = box.current; if (el && !el.disabled) el.focus() }
+    const win = () => { if (idle() && !document.querySelector('dialog[open],[role=dialog]')) box.current?.focus() }
+    document.addEventListener('keydown', key); addEventListener('focus', win); return () => { document.removeEventListener('keydown', key); removeEventListener('focus', win) }
+  }, [])
+  // The same feedback as the ask bar: a "Done" moment when work finishes, and state words in the box while it works or listens.
+  const [done, setDone] = useState(false); const was = useRef(false)
+  useEffect(() => { if (was.current && !running) { setDone(true); const t = setTimeout(() => setDone(false), 2500); was.current = false; return () => clearTimeout(t) } was.current = running }, [running])
+  const hearing = voice?.state === 'listening'
+  const hint = link !== 'ready' ? 'Waking up the brain… (is it running?)' : hearing ? 'Listening…' : voice?.state === 'thinking' ? 'Heard you, working it out…' : running ? (label && label !== 'Listening' ? `${label}…` : 'Working on it…') : done ? 'Done' : `Tell ${agent.name} what you would like done…`
+  const talk = () => { if (!voice) return; play(hearing ? 'stop' : 'start'); voice.toggle() }
+  const typed = !!text.trim()
   const go = () => { if (text.trim() && link === 'ready') { play('send'); send(text); setText('') } }
   return <form className={`composer${running ? ' working' : ''}`} onSubmit={e => { e.preventDefault(); go() }}>
     <div className="pill"><Orb size={26} state={running ? 'busy' : link === 'ready' ? 'idle' : 'off'} className="in-orb" /><i className="edge" aria-hidden />
-    <textarea ref={box} rows={1} aria-label="Message" placeholder={link === 'ready' ? `Tell ${agent.name} what you would like done…` : 'Waking up the brain… (is it running?)'} value={text} disabled={link !== 'ready'} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } else if (e.key === 'Escape' && running) { e.preventDefault(); stop() } }} />
+    <textarea ref={box} rows={1} aria-label="Message" placeholder={hint} value={text} disabled={link !== 'ready'} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } else if (e.key === 'Escape' && running) { e.preventDefault(); stop() } }} />
     <div className="end">
-      {voice?.engine && !running && !text.trim() && <IconButton icon="mic" label={voice.state === 'listening' ? 'Stop listening' : 'Talk to Corva'} className={voice.state === 'listening' ? 'hearing' : ''} style={{ ['--lv' as string]: voice.level }} disabled={link !== 'ready'} onClick={voice.toggle} />}
-      {running ? <IconButton icon="stop" label="Stop" variant="primary" className="send" onClick={stop} /> : <IconButton icon="send" label="Send" variant="primary" type="submit" className="send" disabled={link !== 'ready' || !text.trim()} />}
+      {done && !typed && !running && <span className="ok" aria-hidden><Icon name="check" size={16} /></span>}
+      {running ? <IconButton icon="stop" label="Stop" variant="primary" className="send" onClick={stop} /> : <span className={`swap${typed || !voice?.engine ? ' typed' : ''}`}>
+        {voice?.engine && <IconButton icon="mic" label={hearing ? 'Stop listening' : 'Talk to Corva'} className={`talkbtn${hearing ? ' hearing' : ''}`} style={{ ['--lv' as string]: voice.level }} disabled={link !== 'ready'} onClick={talk} tabIndex={typed ? -1 : 0} />}
+        <IconButton icon="send" label="Send" type="submit" className="sendbtn" disabled={link !== 'ready' || !typed} tabIndex={typed ? 0 : -1} /></span>}
     </div></div>
     <div className="meta">
       {locked ? <span className="chip"><Avatar a={agent} size={20} />{agent.name}</span> :

@@ -252,6 +252,10 @@ fn main() {
             // Closing the window tucks it away; Corva keeps running for the shortcuts. Quit is in the menu bar.
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.center(); // never open off-screen on a display that is no longer attached
+                // A background-style app is not active at launch, and macOS then leaves the page unpainted (a grey window).
+                // Show and activate it a moment after start so the interface draws at once.
+                let w3 = w.clone();
+                std::thread::spawn(move || { for ms in [200u64, 900] { std::thread::sleep(std::time::Duration::from_millis(ms)); let _ = w3.show(); let _ = w3.set_focus(); } });
                 let w2 = w.clone();
                 w.on_window_event(move |e| { if let tauri::WindowEvent::CloseRequested { api, .. } = e { api.prevent_close(); let _ = w2.hide(); } });
             }

@@ -740,13 +740,13 @@ nav:not(.snav) .k-btn.nav[aria-current=page],.thread.on{background:var(--hover)!
 .msg.you{font-family:var(--sans,inherit)}
 
 /* Pill: the mic and the send button trade places smoothly; send is a round, solid blue button. The pill fades and lifts away when you leave it. */
-.ask .swap{position:relative;display:grid;width:30px;height:30px;place-items:center;flex:none}
-.ask .swap>*{grid-area:1/1;transition:opacity .22s var(--ease),transform .3s var(--ease),background-color .2s}
-.ask .swap .sendbtn.k-btn{width:30px;height:30px;padding:0;border-radius:50%!important;border:0!important;background:var(--accent)!important;color:#fff!important;box-shadow:0 2px 8px -2px color-mix(in srgb,var(--accent) 70%,transparent)}
-.ask .swap .sendbtn.k-btn:hover{filter:brightness(1.08)}.ask .swap .sendbtn.k-btn:active{transform:scale(.92)}
-.ask .swap:not(.typed) .sendbtn{opacity:0;transform:scale(.4) rotate(-40deg);pointer-events:none}
-.ask .swap.typed .talkbtn{opacity:0;transform:scale(.5);pointer-events:none}
-.ask .swap.typed .sendbtn{opacity:1;transform:none}
+:is(.ask,.composer) .swap{position:relative;display:grid;width:30px;height:30px;place-items:center;flex:none}
+:is(.ask,.composer) .swap>*{grid-area:1/1;transition:opacity .22s var(--ease),transform .3s var(--ease),background-color .2s}
+:is(.ask,.composer) .swap .sendbtn.k-btn{width:30px;height:30px;padding:0;border-radius:50%!important;border:0!important;background:var(--accent)!important;color:#fff!important;box-shadow:0 2px 8px -2px color-mix(in srgb,var(--accent) 70%,transparent)}
+:is(.ask,.composer) .swap .sendbtn.k-btn:hover{filter:brightness(1.08)}:is(.ask,.composer) .swap .sendbtn.k-btn:active{transform:scale(.92)}
+:is(.ask,.composer) .swap:not(.typed) .sendbtn{opacity:0;transform:scale(.4) rotate(-40deg);pointer-events:none}
+:is(.ask,.composer) .swap.typed .talkbtn{opacity:0;transform:scale(.5);pointer-events:none}
+:is(.ask,.composer) .swap.typed .sendbtn{opacity:1;transform:none}
 @keyframes askout{to{opacity:0;transform:translateY(-10px) scale(.965)}}
 .ask.leave{animation:askout .21s cubic-bezier(.4,0,1,1) both!important}
 .askwrap::before{transition:opacity .2s}.askwrap:has(.ask.leave)::before{opacity:0!important}
@@ -835,3 +835,8 @@ button,input,textarea,select{font-family:inherit}
 .msg.agent .body{letter-spacing:-.005em}
 main :is(h1,h2),.hello h1,.onb h2,.onb.hero h1,.onb .rail .rb,.msg.agent .body :is(h1,h2,h3,h4){letter-spacing:-.02em;font-weight:600}
 .hello h1,.onb h2,.onb.hero h1{font-weight:600}
+
+/* The chat box gets the pill's feedback: the same glow, the same swap, the same Done tick. */
+.composer .end .ok{color:var(--good);display:grid;margin-right:2px;animation:popin .3s var(--ease) both}
+.composer .end{display:flex;align-items:center;gap:6px}
+.composer.working .edge{opacity:1}
