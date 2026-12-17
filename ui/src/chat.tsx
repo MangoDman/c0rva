@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar as KitAvatar, Badge, Skeleton, toast, Button, Card, Collapsible, Icon, IconButton, Menu, Segmented, type IconName, type Tone } from './kit'
-import { Orb } from './art'
+import { AgentOrb, Orb } from './art'
 import type { Agent } from './agents'
 import { Markdown } from './md'
 import { keep, store } from './store'
 import { stripBrief, type Item, type State, type Step } from './brain'
 
-export const Avatar = ({ a, size = 28 }: { a: Agent; size?: number }) => a.id === 'corva' ? <Orb size={size} /> : <KitAvatar name={a.name} hue={a.hue} size={size} />
+export const Avatar = ({ a, size = 28 }: { a: Agent; size?: number }) => <AgentOrb id={a.id} name={a.name} hue={a.hue} size={size} />
 export const verdictTone = (o: Step['outcome']): Tone => o === 'allow' ? 'good' : o === 'confirm' ? 'warn' : o === 'block' ? 'bad' : 'neutral'
 export const verdictWord = (o: Step['outcome']) => o === 'allow' ? 'safe' : o === 'confirm' ? 'ask first' : o === 'block' ? 'blocked' : 'checking'
 

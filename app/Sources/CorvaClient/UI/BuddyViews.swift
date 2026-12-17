@@ -20,6 +20,29 @@ public struct DropShape: Shape {
     }
 }
 
+/// The Corva cursor arrow, tip at (3, 3) in a 28 pt box (the hotspot).
+public struct ArrowShape: Shape {
+    public init() {}
+    public func path(in rect: CGRect) -> Path {
+        let k = rect.width / 28
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * k, y: rect.minY + y * k) }
+        var path = Path()
+        path.move(to: p(3, 3))
+        path.addLine(to: p(3.6, 19.6))
+        path.addQuadCurve(to: p(5.6, 18.6), control: p(4.2, 20.4))
+        path.addLine(to: p(8.2, 15.6))
+        path.addLine(to: p(11.8, 23.4))
+        path.addQuadCurve(to: p(14.4, 22.4), control: p(12.4, 24.6))
+        path.addLine(to: p(10.8, 14.6))
+        path.addLine(to: p(16.4, 14.2))
+        path.addQuadCurve(to: p(17.1, 12.6), control: p(17.8, 13.8))
+        path.addLine(to: p(4.6, 3.4))
+        path.addQuadCurve(to: p(3, 3), control: p(3.6, 2.6))
+        path.closeSubpath()
+        return path
+    }
+}
+
 /// Inner glyph: pause bars, check or "!".
 struct BuddyGlyph: View {
     let state: BuddyState
@@ -40,7 +63,7 @@ struct BuddyGlyph: View {
             }
         }
         .foregroundStyle(.white)
-        .position(x: 16, y: 16)
+        .scaleEffect(0.8).position(x: 21, y: 21)
         .transition(.scale.combined(with: .opacity))
     }
 }
@@ -76,37 +99,49 @@ public struct BuddyView: View {
             if state == .listening {
                 let lv = micLevel
                 Circle().stroke(Theme.Palette.canopy, lineWidth: 1.6)
-                    .frame(width: 22, height: 22)
+                    .frame(width: 15, height: 15)
                     .scaleEffect(reduce ? 1.3 : 1 + lv * 0.9)
                     .opacity(reduce ? 0.2 + lv * 0.5 : 0.55)
-                    .position(x: 16, y: 16)
+                    .position(x: 21, y: 21)
                 if !reduce {
                     Circle().stroke(Theme.Palette.canopy, lineWidth: 1.2)
-                        .frame(width: 22, height: 22)
+                        .frame(width: 15, height: 15)
                         .scaleEffect(1.3 + lv * 1.3)
                         .opacity(0.22)
-                        .position(x: 16, y: 16)
+                        .position(x: 21, y: 21)
                 }
             }
             if let b = burst, b < 0.6 {
                 Circle().stroke(Theme.Palette.landed, lineWidth: 2)
-                    .frame(width: 22, height: 22)
+                    .frame(width: 15, height: 15)
                     .scaleEffect(0.6 + 1.6 * (b / 0.6))
                     .opacity(0.5 * (1 - b / 0.6))
-                    .position(x: 16, y: 16)
+                    .position(x: 21, y: 21)
             }
             // Two stacked fills so state colour crossfades instead of interpolating gradients.
-            DropShape().fill(Theme.Gradient.body(for: .idle)).opacity(state.usesCanopy ? 1 : 0)
-            DropShape().fill(Theme.Gradient.body(for: state)).opacity(state.usesCanopy ? 0 : 1)
+            // The Corva cursor: an arrow in the sphere's white-to-azure, with a small live orb on its tail.
+            // The tip is the exact point (3, 3). The orb is still and carries the state glyph; working shows a soft ripple at the tip.
+            let spin = Angle.degrees(-40)  // still: no spinning
+            if state == .working && !reduce {
+                // A soft ripple at the exact point Corva is working on.
+                let ph = (time / 1.6).truncatingRemainder(dividingBy: 1)
+                Circle().stroke(Theme.Palette.canopy, lineWidth: 1.4).frame(width: 10, height: 10)
+                    .scaleEffect(0.5 + 1.9 * ph).opacity(0.55 * (1 - ph)).position(x: 3, y: 3)
+            }
+            let tone = state.usesCanopy
+            ArrowShape().fill(LinearGradient(colors: tone ? [.white, Theme.Palette.canopyHi, Theme.Palette.canopy] : Theme.Gradient.colors(for: state),
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+            ArrowShape().stroke(.white.opacity(0.95), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+            if Theme.Accessibility.increaseContrast { ArrowShape().stroke(Theme.Palette.ink.opacity(0.7), lineWidth: 2.6) }
+            let sphere = AngularGradient(colors: [Theme.Palette.canopy, Theme.Palette.canopyHi, .white, Theme.Palette.canopyHi, Theme.Palette.canopy], center: .center, angle: spin)
+            Circle().fill(tone ? AnyShapeStyle(sphere) : AnyShapeStyle(Theme.Gradient.body(for: state)))
+                .frame(width: 13, height: 13).position(x: 21, y: 21)
             if state == .thinking {
-                ShimmerBand(time: time).frame(width: 28, height: 28).clipped().mask(DropShape())
+                ShimmerBand(time: time).frame(width: 28, height: 28).clipped().mask(Circle().frame(width: 13, height: 13).position(x: 21, y: 21))
             }
-            Ellipse().fill(.white.opacity(0.35)).frame(width: 9, height: 6)
-                .rotationEffect(.degrees(-45)).position(x: 12.5, y: 12.5)
-            if Theme.Accessibility.increaseContrast {
-                DropShape().stroke(Theme.Palette.ink.opacity(0.6), lineWidth: 2.6)
-            }
-            DropShape().stroke(.white.opacity(0.95), lineWidth: 1.6)
+            Circle().fill(RadialGradient(colors: [.white.opacity(0.8), .clear], center: UnitPoint(x: 0.3, y: 0.25), startRadius: 0, endRadius: 6))
+                .frame(width: 13, height: 13).position(x: 21, y: 21)
+            Circle().stroke(.white.opacity(0.95), lineWidth: 1.2).frame(width: 13, height: 13).position(x: 21, y: 21)
             BuddyGlyph(state: state)
         }
         .frame(width: 28, height: 28)
