@@ -569,3 +569,10 @@ nav:not(.snav) h3{font-size:11px;font-weight:600;letter-spacing:.06em;padding:16
 .computer>.screen{margin:12px 16px 0}
 .cmeta{padding:10px 18px}
 @media(max-width:1000px){.app{--cw:320px}}
+
+/* trailing affordances: icon keycaps and chevrons, one consistent right edge */
+nav:not(.snav) .k-kbd{display:inline-flex;align-items:center;gap:2px;height:20px;padding:0 6px;border-radius:6px;font:600 11px/1 var(--font,inherit);background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--muted);box-shadow:none;border:0}
+nav:not(.snav) .newchat .k-kbd{background:#ffffff2e;color:#fff}
+nav:not(.snav) .k-btn.nav svg.go{margin-left:0!important;width:14px;height:14px;opacity:0;translate:-3px 0;transition:opacity .15s,translate .2s var(--ease)}
+nav:not(.snav) .k-btn.nav:hover svg.go{opacity:.7;translate:0}
+nav:not(.snav) .k-btn.nav em{min-width:20px;height:20px;display:inline-grid;place-items:center;padding:0 6px;border-radius:10px;background:color-mix(in srgb,var(--ink) 7%,transparent)}

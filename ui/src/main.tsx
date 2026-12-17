@@ -78,11 +78,11 @@ function App() {
   <div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
     <nav aria-label="Main" data-tauri-drag-region>
       <div className="brand" data-tauri-drag-region><Mark size={24} /><b>Corva</b></div>
-      <Button variant="primary" className="newchat" icon="plus" onClick={newChat}>New chat<kbd className="k-kbd">⌘N</kbd></Button>
-      <button type="button" className="k-btn nav" aria-current={view === 'agents' ? 'page' : undefined} onClick={() => setView('agents')}><Icon name="agents" size={16} />Agents<em>{agents.length}</em></button>
-      <button type="button" className="k-btn nav" aria-current={view === 'autos' ? 'page' : undefined} onClick={() => setView('autos')}><Icon name="clock" size={16} />Automations<em>{autos.length}</em></button>
-      <button type="button" className="k-btn nav" aria-current={view === 'history' ? 'page' : undefined} onClick={() => setView('history')}><Icon name="doc" size={16} />History</button>
-      <button type="button" className="k-btn nav" onClick={() => setDlg('search')}><Icon name="search" size={16} />Search<kbd className="k-kbd">/</kbd></button>
+      <Button variant="primary" className="newchat" icon="plus" onClick={newChat}>New chat<kbd className="k-kbd"><Icon name="command" size={11} />N</kbd></Button>
+      <button type="button" className="k-btn nav" aria-current={view === 'agents' ? 'page' : undefined} onClick={() => setView('agents')}><Icon name="agents" size={16} />Agents<em>{agents.length}</em><Icon name="right" size={14} className="go" /></button>
+      <button type="button" className="k-btn nav" aria-current={view === 'autos' ? 'page' : undefined} onClick={() => setView('autos')}><Icon name="clock" size={16} />Automations<em>{autos.length}</em><Icon name="right" size={14} className="go" /></button>
+      <button type="button" className="k-btn nav" aria-current={view === 'history' ? 'page' : undefined} onClick={() => setView('history')}><Icon name="doc" size={16} />History<Icon name="right" size={14} className="go" /></button>
+      <button type="button" className="k-btn nav" onClick={() => setDlg('search')}><Icon name="search" size={16} />Search<Icon name="right" size={14} className="go" /></button>
       <h3>Recents</h3>
       <div className="recents">{threads.length === 0 && <p className="muted pad">Your chats appear here.</p>}
         {threads.map(t => { const a = agents.find(x => x.id === t.agent) ?? agents[0]; return <div key={t.id} className={`thread${t.id === tid && view === 'chat' ? ' on' : ''}`}><button type="button" className="k-btn" onClick={() => open(t.id)} title={t.title}><Avatar a={a} size={18} /><span>{t.title}</span><small>{ago(t.at)}</small></button><IconButton className="x" icon="trash" size={15} label={`Delete ${t.title}`} onClick={() => dropThread(t.id)} /></div> })}</div>
