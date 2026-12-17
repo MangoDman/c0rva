@@ -832,3 +832,14 @@ body:has(.su) :is(.sidetoggle,.docktoggle,.pilltoggle){display:none!important}
 /* Home suggestions: a plain hover tint, never a blue border. */
 .suggest button,.suggest button:hover,.suggest button:focus,.suggest button:focus-visible,.suggest button:active{box-shadow:none!important;translate:none!important;scale:1!important;outline:0}
 .suggest button:hover,.suggest button:focus-visible{background:var(--hover)}
+
+/* Message pill: the ask bar's glass and glow, one line tall. */
+.askwrap.notice{padding:36px}
+.ask.nbar{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 12px 10px 14px;border-radius:28px}
+.ask.nbar .ntx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ask.nbar .ntx b{font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ask.nbar .ntx small{font-size:12.5px;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ask.nbar .nact{flex:none;height:34px;min-height:34px;padding:0 14px;border-radius:17px;font-size:13.5px;font-weight:500;white-space:nowrap;gap:4px}
+.ask.nbar .nx{flex:none;width:28px;height:28px;border-radius:50%;color:var(--muted)}
+.ask.nbar .in-orb{position:relative!important;left:auto!important;top:auto!important;flex:none}
+.ask.nbar.pop{animation:askin .32s var(--ease) both}

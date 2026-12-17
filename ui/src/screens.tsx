@@ -122,7 +122,7 @@ export function Welcome({ close, engine, link = '', provider = '', setMode, useD
 
   const last = n === STEPS.length - 1
   return <div className="su" role="dialog" aria-label="Set up Corva">
-    <header data-tauri-drag-region><span className="brand"><Mark size={22} />Corva</span><button type="button" className="lnk" onClick={() => done()}>Skip setup</button></header>
+    <header data-tauri-drag-region><span /><button type="button" className="lnk" onClick={() => done()}>Skip setup</button></header>
     <div className="scroll"><div className="page" key={n}>
       <div className="steps" role="group" aria-label="Progress">{STEPS.map((t, i) => <span key={t} className={i < n ? 'done' : i === n ? 'on' : ''} aria-current={i === n ? 'step' : undefined}><i />{t}</span>)}</div>
       {n === 0 && <><h2>Choose a brain</h2><p className="sub">Corva plans every step with a model. Pick where it runs.</p>

@@ -13,6 +13,7 @@ import type { Action } from './find'
 import { Computer } from './computer'
 import { Mark } from './art'
 import { Companion } from './companion'
+import { NoticePill } from './notice'
 import { Shortcuts } from './shortcuts'
 import { keep, store } from './store'
 import { play, setSound, setVolume, soundOn, soundVolume } from './sounds'
@@ -82,6 +83,28 @@ function App() {
   const wasLive = useRef(false), wasAsking = useRef(0), errs = useRef(s.feed.filter(i => i.kind === 'error').length)
   useEffect(() => { const on = document.hasFocus(); if (on && wasLive.current && live.length === 0) play('done'); wasLive.current = live.length > 0 }, [live.length])
   useEffect(() => { if (document.hasFocus() && asking > wasAsking.current) play('notice'); wasAsking.current = asking }, [asking])
+  // Messages in the little pill at the top of the screen: a permission that is not set, with a button to set it.
+  const PERMS: [string, string, string, string][] = [['accessibility', 'Accessibility is not set', 'Corva cannot press buttons or type until you allow it.', 'Accessibility'], ['screen', 'Screen Recording is not set', 'Corva cannot see your screen until you allow it.', 'Screen Recording'], ['mic', 'Microphone is not set', 'Corva cannot hear you until you allow it.', 'Microphone']]
+  const tell = (pane: string, title: string, body: string, action = 'Set it up') => { if (native) void import('@tauri-apps/api/core').then(c => c.invoke('notice_show', { payload: JSON.stringify({ id: pane, title, body, pane, action }) })) }
+  useEffect(() => {
+    if (!native || !voice.engine) return
+    const told = new Set<string>(); let on = true; let again = 0
+    const check = () => void import('@tauri-apps/api/core').then(c => c.invoke<string>('engine_doctor')).then(t => {
+      if (!on) return
+      const lines = t.split('\n'); let shown = false
+      for (const [pane, title, body, key] of PERMS) {
+        const line = lines.find(l => l.includes(key)); if (!line) continue
+        if (line.startsWith('ok')) { told.delete(pane); continue }
+        if (!told.has(pane) && !shown) { told.add(pane); shown = true; tell(pane, title, body) }
+      }
+      if (shown) { clearTimeout(again); again = window.setTimeout(check, 20000) }
+    }, () => {})
+    const t0 = window.setTimeout(check, 7000); const iv = window.setInterval(check, 300000); addEventListener('corva-check-perms', check)
+    return () => { on = false; clearTimeout(t0); clearTimeout(again); clearInterval(iv); removeEventListener('corva-check-perms', check) }
+  }, [voice.engine])   // eslint-disable-line react-hooks/exhaustive-deps
+  // An action that fails for want of a permission says so in the pill as well as in the chat.
+  const told = useRef(0)
+  useEffect(() => { const errs2 = s.feed.filter(i => i.kind === 'error'); const last = errs2[errs2.length - 1]; if (!last || last.at <= told.current || last.at < Date.now() - 5000) return; told.current = last.at; const t = (last as { text?: string }).text ?? ''; const hit = PERMS.find(p => new RegExp(p[3].split(' ')[0], 'i').test(t) && /allow|permission|denied|not set|access/i.test(t)); if (hit) tell(hit[0], hit[1], hit[2]) }, [s.feed])   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const n = s.feed.filter(i => i.kind === 'error').length; if (document.hasFocus() && n > errs.current) play('error'); errs.current = n }, [s.feed])
 
   return <>{view === 'chat' && <IconButton className={`docktoggle${pane ? ' on' : ''}`} icon="dock" label={pane ? 'Hide Computer' : 'Show Computer'} aria-pressed={pane} onClick={() => setPane(p => { keep('corva-pane', p ? 'off' : 'on'); return !p })} />}
@@ -184,4 +207,4 @@ function Settings({ close, name, setName, url, setUrl, voice, s }: { voice: Retu
 }
 
 if (native) { document.documentElement.classList.add('native'); void import('@tauri-apps/api/core').then(c => c.invoke('app_theme', { theme: store('corva-theme', 'system') })) }
-createRoot(document.getElementById('root')!).render(<StrictMode>{location.hash === '#/companion' ? <Companion /> : <App />}</StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode>{location.hash === '#/companion' ? <Companion /> : location.hash === '#/notice' ? <NoticePill /> : <App />}</StrictMode>)

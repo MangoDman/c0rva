@@ -171,6 +171,7 @@ fn companion_toggle(app: AppHandle) -> Result<bool, String> {
     let w = companion(&app).map_err(|e| e.to_string())?;
     if w.is_visible().unwrap_or(false) { w.hide().map_err(|e| e.to_string())?; Ok(false) }
     else {
+        if let Some(n) = app.get_webview_window("notice") { let _ = n.hide(); }
         tuck_main(&app); w.show().map_err(|e| e.to_string())?; let _ = w.set_focus(); let _ = w.emit("companion://summon", ());
         // The app runs in the background, so the window can come up before macOS has made it the key window. Ask again
         // a moment later so typing goes straight into the box without a click.
@@ -186,6 +187,38 @@ fn companion_height(window: WebviewWindow, height: f64) -> Result<(), String> { 
 
 #[tauri::command]
 fn companion_hide(window: WebviewWindow) -> Result<(), String> { window.hide().map_err(|e| e.to_string()) }
+
+
+/// A second, smaller pill for messages ("Accessibility is not set"): the same glass and glow as the ask bar, at the top
+/// centre, with a button to put it right. It shows without taking the keyboard, and goes away by itself.
+const NOTICE_H: f64 = 124.0;
+fn notice_window(app: &AppHandle) -> tauri::Result<(WebviewWindow, bool)> {
+    if let Some(w) = app.get_webview_window("notice") { return Ok((w, false)); }
+    let w = WebviewWindowBuilder::new(app, "notice", WebviewUrl::App("index.html#/notice".into()))
+        .title("Corva").inner_size(WIDTH, NOTICE_H).decorations(false).transparent(true).shadow(false)
+        .always_on_top(true).skip_taskbar(true).resizable(false).visible_on_all_workspaces(true).focused(false).visible(false).build()?;
+    if let Ok(Some(m)) = w.primary_monitor() {
+        let f = m.scale_factor(); let screen = m.size().to_logical::<f64>(f); let origin = m.position().to_logical::<f64>(f);
+        let _ = w.set_position(tauri::LogicalPosition::new(origin.x + (screen.width - WIDTH) / 2.0, origin.y + TOP));
+    }
+    Ok((w, true))
+}
+
+/// Show a message pill. `payload` is JSON: { id, title, body, action, pane }.
+#[tauri::command]
+fn notice_show(app: AppHandle, payload: String) -> Result<(), String> {
+    // The ask bar owns the same spot; if it is open, the message waits for it.
+    if let Some(c) = app.get_webview_window("companion") { if c.is_visible().unwrap_or(false) { return Ok(()); } }
+    let (w, fresh) = notice_window(&app).map_err(|e| e.to_string())?;
+    std::thread::spawn(move || {
+        if fresh { std::thread::sleep(std::time::Duration::from_millis(500)); }
+        let _ = w.emit("notice://show", payload); let _ = w.show();
+    });
+    Ok(())
+}
+
+#[tauri::command]
+fn notice_hide(app: AppHandle) { if let Some(w) = app.get_webview_window("notice") { let _ = w.hide(); } }
 
 #[tauri::command]
 fn companion_open_main(app: AppHandle) { if let Some(w) = app.get_webview_window("main") { let _ = w.show(); let _ = w.set_focus(); } }
@@ -282,7 +315,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, agent_accounts, open_settings, app_theme, companion_toggle, companion_height, companion_hide, companion_open_main])
+        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, agent_accounts, open_settings, app_theme, companion_toggle, notice_show, notice_hide, companion_height, companion_hide, companion_open_main])
         .build(tauri::generate_context!())
         .expect("error while building Corva")
         .run(|app, event| {
