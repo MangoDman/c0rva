@@ -14,6 +14,17 @@
 
 ---
 
+<div align="center">
+  <img src="docs/screenshots/chat-light.png" alt="The Corva window in light mode" width="49%" />
+  <img src="docs/screenshots/chat-dark.png" alt="The Corva window in dark mode, with the sidebar note when the brain is offline" width="49%" />
+</div>
+
+<div align="center">
+  <img src="docs/screenshots/setup-brain.png" alt="Setup, step one: choose a brain" width="32%" />
+  <img src="docs/screenshots/setup-permissions.png" alt="Setup, step two: permissions" width="32%" />
+  <img src="docs/screenshots/welcome-dark.png" alt="The welcome screen in dark mode" width="32%" />
+</div>
+
 ## What it is
 
 Corva watches your screen, listens when you hold a key, plans each step, and then clicks, types and scrolls for you. It works in any app, with the model you choose. You can run it fully on your own machine or send only what it needs to a provider you trust.

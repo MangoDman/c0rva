@@ -40,7 +40,10 @@ enum BrainRun {
             return k
         }, done: { outcome in
             switch outcome {
-            case .started: say(["state": "started", "port": bp.listeningPort ?? 0])
+            case .started:
+                var o: [String: Any] = ["state": "started", "port": bp.listeningPort ?? 0]
+                if let u = URL(string: url), let tok = bp.ownerToken(for: u) { o["token"] = tok }  // for the app that started us, over this pipe only
+                say(o)
             case .alreadyRunning: say(["state": "already-running"])
             case .failed(let why): say(["state": "failed", "message": why])
             }

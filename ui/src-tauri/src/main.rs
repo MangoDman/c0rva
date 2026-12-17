@@ -64,7 +64,7 @@ async fn engine_doctor() -> Result<String, String> {
 
 /// Run one session through the engine. The first frame the interface sends is `session.create`; its mode picks the
 /// engine's mode, and the engine makes the session itself. Everything the brain sends comes back as `brain://message`.
-fn run_engine(app: AppHandle, label: String, engine: std::path::PathBuf, url: String, mut rx: mpsc::UnboundedReceiver<String>) {
+fn run_engine(app: AppHandle, label: String, engine: std::path::PathBuf, url: String, token: Option<String>, mut rx: mpsc::UnboundedReceiver<String>) {
     tauri::async_runtime::spawn(async move {
         let mode = loop {
             match rx.recv().await {
@@ -77,6 +77,7 @@ fn run_engine(app: AppHandle, label: String, engine: std::path::PathBuf, url: St
         let mode = if mode == "guide" { "guide" } else { "dry-run" };
         let mut cmd = Command::new(engine);
         cmd.args(["engine", "--brain", &url, "--mode", mode]);
+        if let Some(t) = token { cmd.env("CORVA_OWNER_TOKEN", t); } // the brain Corva started serves only its owner
         if label != "main" { cmd.arg("--no-overlay"); } // one on-screen pointer, not two
         cmd.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).kill_on_drop(true);
         let mut child = match cmd.spawn() { Ok(c) => c, Err(e) => { let _ = app.emit_to(label.as_str(), "brain://error", format!("could not start the computer engine: {e}")); let _ = app.emit_to(label.as_str(), "brain://closed", ()); return; } };
@@ -103,13 +104,14 @@ fn run_engine(app: AppHandle, label: String, engine: std::path::PathBuf, url: St
 }
 
 #[tauri::command]
-async fn brain_connect(app: AppHandle, window: WebviewWindow, relay: State<'_, Relay>, url: String) -> Result<(), String> {
+async fn brain_connect(app: AppHandle, window: WebviewWindow, relay: State<'_, Relay>, launched: State<'_, Launched>, url: String) -> Result<(), String> {
     let target = loopback(&url)?;
     if let Some(engine) = engine_path() {
         let (tx, rx) = mpsc::unbounded_channel::<String>();
         let label = window.label().to_string();
         relay.0.lock().unwrap().insert(label.clone(), tx); // replaces, and so ends, this window's earlier session
-        run_engine(app, label, engine, target.to_string(), rx);
+        let token = launched.1.lock().unwrap().clone().filter(|(p, _)| Some(*p) == target.port()).map(|(_, t)| t);
+        run_engine(app, label, engine, target.to_string(), token, rx);
         return Ok(());
     }
     let (stream, _) = connect_async(target.as_str()).await.map_err(|e| format!("could not reach the brain: {e}. Start it with: corva serve"))?;
@@ -258,7 +260,7 @@ extern "C" { #[link_name = "getuid"] fn libc_getuid() -> u32; }
 /// The brain Corva starts for itself, through the Swift engine's `brain-run` (the Mac app's own launcher). The engine keeps
 /// the brain alive for as long as it can read this pipe, so quitting Corva, or crashing, never leaves a brain behind.
 #[derive(Default)]
-struct Launched(tokio::sync::Mutex<Option<tokio::process::Child>>);
+struct Launched(tokio::sync::Mutex<Option<tokio::process::Child>>, std::sync::Mutex<Option<(u16, String)>>);
 
 #[tauri::command]
 async fn brain_launch(state: tauri::State<'_, Launched>, url: String, spec: String, accounts: Vec<String>, env: Vec<String>) -> Result<serde_json::Value, String> {
@@ -276,6 +278,10 @@ async fn brain_launch(state: tauri::State<'_, Launched>, url: String, spec: Stri
     let got = tokio::time::timeout(std::time::Duration::from_secs(45), BufReader::new(out).read_line(&mut line)).await;
     let v = match got { Ok(Ok(n)) if n > 0 => serde_json::from_str::<serde_json::Value>(&line).unwrap_or(serde_json::json!({ "state": "failed", "message": "The brain gave an unreadable answer." })),
         _ => serde_json::json!({ "state": "failed", "message": "The brain did not start in time. See ~/Library/Logs/Corva/brain.log." }) };
+    let mut v = v;
+    // The owner token stays in this process: the interface never sees it, only the engine is handed it.
+    let token = v.as_object_mut().and_then(|o| o.remove("token")).and_then(|t| t.as_str().map(String::from));
+    *state.1.lock().unwrap() = match (v["port"].as_u64(), token) { (Some(p), Some(t)) => Some((p as u16, t)), _ => None };
     if v["state"] == "started" { *guard = Some(child); } else { drop(child.stdin.take()); }
     Ok(v)
 }

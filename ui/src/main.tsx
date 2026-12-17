@@ -94,9 +94,12 @@ function App() {
       rememberPlan(p); return { ok: true }
     } catch (e) { return { ok: false, message: String(e) } }
   }
-  useEffect(() => { const p = savedPlan(); if (!native || !voice.engine || !p) return; void launch(p).then(r => { if (!r.ok) toast(r.message ?? 'The brain did not start.') }) }, [voice.engine])   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const p = savedPlan(); if (!native || !voice.engine || !p) return; void launch(p).then(r => { if (!r.ok) toast(r.message ?? 'The brain did not start.'); else brain.reconnect() }) }, [voice.engine])   // eslint-disable-line react-hooks/exhaustive-deps
   // Messages in the little pill at the top of the screen: a permission that is not set, with a button to set it.
   const PERMS: [string, string, string, string][] = [['accessibility', 'Accessibility is not set', 'Needed to press buttons and type.', 'Accessibility'], ['screen', 'Screen Recording is not set', 'Needed to see your screen.', 'Screen Recording'], ['mic', 'Microphone is not set', 'Needed to hear you.', 'Microphone']]
+  const [hideOff, setHideOff] = useState(false); const [starting, setStarting] = useState(false)
+  useEffect(() => { if (s.link === 'ready') setHideOff(false) }, [s.link])
+  const startBrain = async () => { const p = savedPlan(); if (native && p) { setStarting(true); const r = await launch(p); setStarting(false); if (!r.ok) toast(r.message ?? 'The brain did not start.'); else brain.reconnect() } else if (native) { setView('chat'); setDlg('welcome') } else brain.reconnect() }
   const tell = (pane: string, title: string, body: string, action = 'Set it up') => { if (native) void import('@tauri-apps/api/core').then(c => c.invoke('notice_show', { payload: JSON.stringify({ id: pane, title, body, pane, action }) })) }
   useEffect(() => {
     if (!native || !voice.engine) return
@@ -137,6 +140,9 @@ function App() {
           <h3>Recents</h3>
           <div className="recents">{threads.length === 0 && <p className="muted pad">Your chats appear here.</p>}{rest.map(row)}</div></>
       })()}
+      {s.link === 'offline' && !hideOff && <div className="sidenote" role="alert"><div className="hd"><i className="ic" aria-hidden><Icon name="refresh" size={13} /></i><b>Brain is offline</b><button type="button" className="x" aria-label="Dismiss" onClick={() => setHideOff(true)}><Icon name="close" size={12} /></button></div>
+        <p>Corva needs a model to think with. Start it and you can carry on.</p>
+        <div className="sn-acts"><Button variant="primary" loading={starting} onClick={startBrain}>{native ? (savedPlan() ? 'Start brain' : 'Set up') : 'Try again'}</Button><Button onClick={() => { keep('corva-brain', DEMO); setUrl(DEMO) }}>Use demo</Button></div></div>}
       <div className="foot"><div className="status-line"><i className={`pulse ${s.link === 'ready' ? 'on' : s.link === 'connecting' ? 'wait' : ''}`} />{s.link === 'ready' ? `${s.provider || 'Brain'} · ${s.mode}` : s.link === 'connecting' ? 'Connecting…' : 'Offline'}</div>
         <div className="who"><i aria-hidden>{(name || 'Y')[0].toUpperCase()}</i><span>{name || 'You'}</span><IconButton icon="help" label="Shortcuts" onClick={() => setDlg('keys')} /><IconButton icon="settings" label="Settings" onClick={() => setView('settings')} /></div></div>
     </nav>
@@ -153,7 +159,6 @@ function App() {
         
         {view === 'autos' && <Button variant="primary" icon="plus" onClick={() => setAutoEdit({ id: '', name: '', agent: 'corva', prompt: '', every: 'manual', last: Date.now() })}>New automation</Button>}
         {view === 'agents' && <Button variant="primary" icon="plus" onClick={() => setEdit({ id: '', name: '', role: '', brief: '', hue: 214 })}>New agent</Button>}</header>
-      {s.link === 'offline' && <div className="notice bad" role="alert">{s.error || 'The Corva brain is not running.'}<span className="grow" /><Button onClick={brain.reconnect}>Try again</Button><Button onClick={() => { keep('corva-brain', DEMO); setUrl(DEMO) }}>Try the demo</Button></div>}
       {view === 'settings' ? <Settings voice={voice} s={s} close={() => setView('chat')} name={name} setName={n => { keep('corva-name', n); setName(n) }} url={url} setUrl={u => { keep('corva-brain', u); setUrl(u) }} /> : view === 'history' ? <HistoryPage feed={s.feed} open={open} /> : view === 'autos' ? <AutosPage autos={autos} agents={agents} run={runAuto} edit={setAutoEdit} ready={s.link === 'ready'} toggle={a => { const all = autos.map(x => x.id === a.id ? { ...x, on: x.on === false, last: Date.now() } : x); setAutos(all); saveAutos(all) }} remove={a => { const all = autos.filter(x => x.id !== a.id); setAutos(all); saveAutos(all); toast(`Deleted ${a.name}`) }} create={seed => setAutoEdit({ id: '', name: '', agent: 'corva', prompt: '', every: 'manual', last: Date.now(), ...seed })} /> : view === 'agents' ? <AgentsPage agents={agents} threads={threads} chat={id => { setPick(id); newChat() }} edit={setEdit} copy={a => { const c = copyAgent(a, agents); mutate([...agents, c]); setEdit(null); toast(`Made ${c.name}`) }} remove={a => { mutate(agents.filter(x => x.id !== a.id)); toast(`Removed ${a.name}`) }} create={() => setEdit({ id: '', name: '', role: '', brief: '', hue: 214 })} /> :
         <div className="chat">{items.length === 0 ? <Empty name={name} pick={t => dispatchEvent(new CustomEvent('corva-prefill', { detail: t }))} /> : <Feed items={items} s={s} agent={agent} focus={focus} setFocus={id => { setFocus(id); setPane(true) }} answer={brain.answer} stopTask={id => brain.task('dismiss', id)} running={running} />}
           <Composer label={s.label} voice={voice} agent={agent} agents={agents} setAgent={setPick} locked={!!thread} mode={mode} setMode={m => { keep('corva-mode', m); setMode(m) }} link={s.link} send={send} running={running} stop={stop} /></div>}

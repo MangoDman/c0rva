@@ -856,3 +856,14 @@ body:has(.su) :is(.sidetoggle,.docktoggle,.pilltoggle){display:none!important}
 .su .saved{margin:0;display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--good)}
 .su .conn.bad{color:var(--bad,#c0392b)}.su .conn.bad i{background:var(--bad,#c0392b);opacity:1}
 .su .term{margin-top:14px;font-size:13px;color:var(--muted)}.su .term summary{cursor:pointer;width:max-content}.su .term .code{margin-top:10px}
+
+/* Sidebar note (brain offline), like an app-update card: quiet, rounded, at the bottom of the sidebar */
+.sidenote{flex:none;min-height:max-content;margin:auto 4px 10px;padding:12px;border-radius:14px;background:var(--panel);box-shadow:0 0 0 1px var(--line),0 8px 20px -12px #0004;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.4}
+.sidenote .hd{display:flex;align-items:center;gap:8px}
+.sidenote .ic{flex:none;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.sidenote b{flex:1;min-width:0;font-size:13px;font-weight:600}
+.sidenote p{margin:0;color:var(--muted);font-size:12.5px}
+.sidenote .sn-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.sidenote .sn-acts .k-btn{width:100%!important;min-width:0!important;height:30px;min-height:30px;padding:0 8px!important;font-size:12.5px;border-radius:9px;white-space:nowrap;justify-content:center;position:static!important}
+.sidenote .x{flex:none;width:22px;height:22px;display:grid;place-items:center;border:0;border-radius:7px;background:none;color:var(--muted);cursor:pointer}.sidenote .x:hover{background:var(--hover);color:var(--ink)}
+.status-line{min-width:0}.status-line>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
