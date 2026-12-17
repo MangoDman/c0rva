@@ -125,7 +125,7 @@ function App() {
     </main>
     {view === 'chat' && <Computer open={pane} close={() => { keep('corva-pane', 'off'); setPane(false) }} s={s} thread={tid} focus={focus} setFocus={setFocus} stop={stop} running={running} />}
     <Toasts />
-    {dlg === 'welcome' && <Welcome close={() => setDlg('')} engine={voice.engine} setMode={m => { keep('corva-mode', m); setMode(m) }} useDemo={() => { keep('corva-brain', DEMO); setUrl(DEMO) }} openSettings={() => setTimeout(() => setView('settings'), 0)} />}
+    {dlg === 'welcome' && <Welcome close={() => setDlg('')} engine={voice.engine} link={s.link} provider={s.provider} setMode={m => { keep('corva-mode', m); setMode(m) }} useDemo={() => { keep('corva-brain', DEMO); setUrl(DEMO) }} openSettings={() => setTimeout(() => setView('settings'), 0)} />}
     {dlg === 'keys' && <Shortcuts close={() => setDlg('')} />}
     {dlg === 'search' && <Palette close={() => setDlg('')} data={{ agents, threads, autos, feed: s.feed, actions: ACTIONS }} go={r => { setDlg(''); const id = r.go.id
       if (r.go.kind === 'thread') open(id); else if (r.go.kind === 'agent') { setPick(id); newChat() } else if (r.go.kind === 'auto') { setView('autos'); setAutoEdit(autos.find(x => x.id === id) ?? null) }
