@@ -704,3 +704,8 @@ nav:not(.snav) .k-btn.nav[aria-current=page],.thread.on{background:var(--hover)!
 @keyframes caret{50%{opacity:0}}
 .thinking{font-weight:500!important;padding-top:4px!important}
 @media(prefers-reduced-motion:reduce){.streaming>*:last-child::after{animation:none}}
+
+/* The pill's glow fades out fully inside its window, so nothing is cut off at the edges. */
+.askwrap{padding:36px}
+.askwrap::before{inset:34px;filter:blur(9px);opacity:.55}
+.askwrap:has(.ask[data-active=busy])::before,.askwrap:has(.ask[data-active=listen])::before,.askwrap:has(.ask[data-active=ask])::before{opacity:.85}
