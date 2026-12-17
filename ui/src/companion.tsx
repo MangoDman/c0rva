@@ -1,12 +1,12 @@
-// Corva's pill: a small black shape hanging from the top edge of the screen, like the notch. It says what is
-// happening in a word, and opens into a simple panel to type or talk. It has its own window and its own brain
-// session, so it never mixes with the main window's chats. Option+Space shows it from any app.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+// Corva's ask bar, in the manner of Siri on the Mac. Press Option+Space and a glass panel appears under the
+// notch with a text field and a microphone. It stays until you close it (Esc), so you can keep working, and it
+// grows downward to show the answer. While Corva works, the orb moves and a soft light runs around the panel's
+// edge. It has its own window and its own brain session, so it never mixes with the main window's chats.
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon, IconButton, toast, Toasts } from './kit'
 import { DEFAULT_URL, native, useBrain, type Mode } from './brain'
 import { loadAgents } from './agents'
 import { Feed } from './chat'
-import { Mark } from './art'
 import { store } from './store'
 import { play } from './sounds'
 
@@ -18,26 +18,25 @@ const SpeechAPI = (): (new () => Recognition) | null => { const w = window as un
 export function Companion() {
   const agent = useMemo(() => loadAgents()[0], [])
   const mode = store('corva-mode', 'dry-run') as Mode
-  const [open, setOpen] = useState(false); const [shown, setShown] = useState(false)
   const [text, setText] = useState(''); const [hear, setHear] = useState(false)
-  const box = useRef<HTMLInputElement>(null); const rec = useRef<Recognition | null>(null)
+  const root = useRef<HTMLDivElement>(null); const box = useRef<HTMLInputElement>(null); const rec = useRef<Recognition | null>(null)
   const brain = useBrain(store('corva-brain', DEFAULT_URL), mode); const s = brain.state
   const items = useMemo(() => s.feed.filter(i => i.thread === THREAD), [s.feed])
   const live = s.tasks.filter(t => (t.state === 'active' || t.state === 'queued') && items.some(i => i.kind === 'task' && i.task === t.id))
   const asking = items.some(i => i.kind === 'ask' && i.result === 'open')
   const state = s.link !== 'ready' ? 'off' : asking ? 'ask' : live.length ? 'busy' : 'idle'
   const [done, setDone] = useState(false); const was = useRef(false)
-  useEffect(() => { if (was.current && state === 'idle') { setDone(true); play('unlock'); const t = setTimeout(() => setDone(false), 2000); was.current = false; return () => clearTimeout(t) } if (state === 'ask' && !was.current) play('notice'); was.current = state === 'busy' || state === 'ask' }, [state])
-  const word = done ? 'Done' : hear ? 'Listening' : state === 'ask' ? 'Needs you' : state === 'busy' ? 'Working' : ''
+  useEffect(() => { if (was.current && state === 'idle') { setDone(true); play('unlock'); const t = setTimeout(() => setDone(false), 2500); was.current = false; return () => clearTimeout(t) } if (state === 'ask' && !was.current) play('notice'); was.current = state === 'busy' || state === 'ask' }, [state])
+  const active = hear ? 'listen' : done ? 'done' : state
+  const hint = hear ? 'Listening…' : done ? 'Done' : state === 'ask' ? 'Waiting for your answer' : state === 'busy' ? s.label : state === 'off' ? (s.link === 'connecting' ? 'Connecting…' : 'Corva is not running') : 'Ask Corva…'
 
-  // The window grows first, then the panel; on the way back the panel closes, then the window shrinks.
-  const expand = useCallback((v: boolean) => {
-    if (v) { play('open'); void call('companion_pose', { pose: 'open' }); setOpen(true); requestAnimationFrame(() => requestAnimationFrame(() => setShown(true))); setTimeout(() => box.current?.focus(), 200) }
-    else { play('retract'); setShown(false); rec.current?.stop(); setTimeout(() => { setOpen(false); void call('companion_pose', { pose: 'pill' }) }, 260) }
-  }, [])
+  // The window is exactly as tall as the panel; it follows the panel as answers arrive.
+  useEffect(() => { const el = root.current; if (!el) return; const ro = new ResizeObserver(() => void call('companion_height', { height: Math.ceil(el.getBoundingClientRect().height) })); ro.observe(el); return () => ro.disconnect() }, [])
+  const close = () => { rec.current?.stop(); play('retract'); void call('companion_hide') }
   useEffect(() => { document.getElementById('intro')?.remove(); document.documentElement.classList.add('companion') }, [])
-  useEffect(() => { if (!native) return; let off = () => {}; void import('@tauri-apps/api/event').then(async m => { off = await m.listen('companion://summon', () => expand(true)) }); return () => off() }, [expand])
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') expand(false) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [expand])
+  useEffect(() => { if (!native) return; let off = () => {}; void import('@tauri-apps/api/event').then(async m => { off = await m.listen('companion://summon', () => { play('open'); setTimeout(() => box.current?.focus(), 60) }) }); return () => off() }, [])
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
+  useEffect(() => { box.current?.focus() }, [])
 
   const send = () => { const v = text.trim(); if (v && s.link === 'ready') { brain.say(v, THREAD, agent.id, agent.brief); setText('') } }
   const stop = () => live.forEach(t => brain.task('dismiss', t.id))
@@ -53,19 +52,17 @@ export function Companion() {
     } catch { setHear(false); toast('Voice is not available here yet') }
   }
 
-  return <div className={`co${shown ? ' open' : ''}`} data-state={done ? 'done' : state}>
-    <button type="button" className="pill" data-tauri-drag-region aria-label="Open Corva" title="Corva · Option+Space" onClick={() => expand(!open)}>
-      <Mark size={16} />{word && <span>{word}</span>}{(state === 'busy' || hear) && <i className="spin" aria-hidden />}{done && <Icon name="check" size={14} />}
-    </button>
-    {open && <section className="card" aria-label="Corva">
-      <div className="cbody">{items.length === 0 ? <p className="chello">{s.link === 'ready' ? 'What can I help with?' : s.link === 'connecting' ? 'Connecting…' : 'Corva is not running.'}</p>
-        : <Feed items={items} s={s} agent={agent} focus="" setFocus={() => {}} answer={brain.answer} stopTask={id => brain.task('dismiss', id)} running={live.length > 0} />}</div>
-      <form className="cinput" onSubmit={e => { e.preventDefault(); send() }}>
-        <IconButton icon="mic" label={hear ? 'Stop listening' : 'Talk'} className={hear ? 'hearing' : ''} onClick={talk} />
-        <input ref={box} aria-label="Message Corva" placeholder="Ask Corva…" value={text} disabled={s.link !== 'ready'} onChange={e => setText(e.target.value)} />
-        {live.length > 0 ? <IconButton icon="stop" label="Stop" variant="primary" onClick={stop} /> : <IconButton icon="send" label="Send" variant="primary" type="submit" disabled={s.link !== 'ready' || !text.trim()} />}
-      </form>
-    </section>}
+  return <div className="ask" ref={root} data-active={active} data-tauri-drag-region>
+    <i className="edge" aria-hidden />
+    <form className="bar" onSubmit={e => { e.preventDefault(); send() }}>
+      <span className="orb" aria-hidden />
+      <input ref={box} aria-label="Ask Corva" placeholder={hint} value={text} onChange={e => setText(e.target.value)} disabled={s.link !== 'ready'} />
+      {done && !text && <span className="ok" aria-hidden><Icon name="check" size={16} /></span>}
+      <IconButton icon="mic" label={hear ? 'Stop listening' : 'Talk'} className={hear ? 'hearing' : ''} onClick={talk} />
+      {live.length > 0 ? <IconButton icon="stop" label="Stop" onClick={stop} /> : text.trim() ? <IconButton icon="send" label="Send" variant="primary" type="submit" disabled={s.link !== 'ready'} /> : null}
+    </form>
+    {items.length > 0 && <div className="answers"><Feed items={items} s={s} agent={agent} focus="" setFocus={() => {}} answer={brain.answer} stopTask={id => brain.task('dismiss', id)} running={live.length > 0} /></div>}
+    {s.link === 'offline' && <div className="offline" role="alert">{s.error || 'The Corva brain is not running.'}<button type="button" onClick={brain.reconnect}>Try again</button></div>}
     <Toasts />
   </div>
 }

@@ -52,7 +52,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left
 </style>
 </head>
 <body>
-<header class="top"><b>Corva UI board</b><nav><a href="#palette">Palette</a><a href="#type">Type &amp; space</a><a href="#screens">Screens</a><a href="#pill">Pill</a><a href="#feedback">Feedback</a><a href="#works">What works</a></nav>
+<header class="top"><b>Corva UI board</b><nav><a href="#palette">Palette</a><a href="#type">Type &amp; space</a><a href="#screens">Screens</a><a href="#pill">Ask bar</a><a href="#feedback">Feedback</a><a href="#works">What works</a></nav>
 <div class="sw" role="group" aria-label="Theme"><button aria-pressed="true" data-t="light">Light</button><button aria-pressed="false" data-t="dark">Dark</button></div></header>
 <main>
 
@@ -107,20 +107,13 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left
 </section>
 
 <section id="pill">
-<h2>The pill</h2><p class="lead">A small black shape at the top of the screen. It speaks in one word. Click it or press Option+Space for the panel.</p>
-<div class="grid g4">
-<div class="stage"><div class="bar"></div><div class="pill"><span class="m"></span></div><span class="cap">Idle · mark only</span></div>
-<div class="stage"><div class="bar"></div><div class="pill busy"><span class="m"></span>Working<span class="sp"></span></div><span class="cap">Working · spinner</span></div>
-<div class="stage"><div class="bar"></div><div class="pill need"><span class="m"></span>Needs you</div><span class="cap">Needs you · blue, soft chime</span></div>
-<div class="stage"><div class="bar"></div><div class="pill done"><span class="m"></span>Done ✓</div><span class="cap">Done · 2s, then back to idle</span></div>
-</div>
-<h3>Opened</h3>
-<div class="grid g3">
-<div class="stage" style="padding-bottom:16px"><div class="bar"></div><div class="pill" style="min-width:150px"><span class="m"></span></div><div class="panel"><div class="bd">What can I help with?</div><div class="in"><i></i><span>Ask Corva…</span><i class="go"></i></div></div><span class="cap">Empty</span></div>
-<div class="stage" style="padding-bottom:16px"><div class="bar"></div><div class="pill busy"><span class="m"></span>Working<span class="sp"></span></div><div class="panel"><div style="padding:10px 12px;display:grid;gap:6px"><div class="msg me" style="margin:0 0 0 auto">Tidy my desktop</div><div class="msg ai" style="margin:0">Moving 14 files into a Sorted folder.</div></div><div class="in"><i></i><span>Ask Corva…</span><i class="go" style="background:var(--bad)"></i></div></div><span class="cap">Working · send becomes Stop</span></div>
-<div class="stage" style="padding-bottom:16px"><div class="bar"></div><div class="pill need"><span class="m"></span>Needs you</div><div class="panel"><div style="padding:12px;display:grid;gap:8px;font-size:12.5px"><b>Move 14 files?</b><span class="note">They go to Desktop/Sorted. Nothing is deleted.</span><div style="display:flex;gap:6px"><span class="btn p">Allow</span><span class="btn">Not now</span></div></div><div class="in"><i></i><span>Ask Corva…</span><i class="go"></i></div></div><span class="cap">Asking · one question, two buttons</span></div>
-</div>
-</section>
+<h2>The ask bar</h2><p class="lead">No notch shape. Press Option+Space and a glass panel appears under the notch, like Siri on the Mac. It stays until you press Esc, so you can keep working. It grows downward to show the answer. When Corva is working, the orb turns and a soft blue light runs around the panel's edge.</p>
+<div class="grid g2">
+<div class="stage" style="padding:0 0 20px;min-height:0"><div class="bar"></div><div class="panel" style="width:92%;border-radius:20px;margin-top:10px"><div class="in" style="border:0;padding:12px 16px"><i style="width:26px;height:26px;background:conic-gradient(#0a84ff,#5ac8fa,#fff,#5ac8fa,#0a84ff)"></i><span style="background:none;font-size:15px">Ask Corva…</span><i></i></div></div><span class="cap">Ready · glass, orb, field, mic</span></div>
+<div class="stage" style="padding:0 0 20px;min-height:0"><div class="bar"></div><div class="panel" style="width:92%;border-radius:20px;margin-top:10px;box-shadow:0 0 0 2px #0a84ff,0 0 24px #5ac8fa88"><div class="in" style="border:0;padding:12px 16px"><i style="width:26px;height:26px;background:conic-gradient(#0a84ff,#5ac8fa,#fff,#5ac8fa,#0a84ff)"></i><span style="background:none;font-size:15px">Working · opening Notes</span><i></i></div><div style="border-top:1px solid var(--line);padding:10px 14px;display:grid;gap:6px"><div class="msg me" style="margin:0 0 0 auto">Open Notes and write my list</div><div class="msg ai" style="margin:0">Opening Notes, then typing your list.</div></div></div><span class="cap">Working · light on the edge, answer below</span></div>
+<div class="stage" style="padding:0 0 20px;min-height:0"><div class="bar"></div><div class="panel" style="width:92%;border-radius:20px;margin-top:10px;box-shadow:0 0 0 2px #fff,0 0 24px #0a84ff88"><div class="in" style="border:0;padding:12px 16px"><i style="width:26px;height:26px;background:conic-gradient(#0a84ff,#5ac8fa,#fff,#5ac8fa,#0a84ff)"></i><span style="background:none;font-size:15px">Waiting for your answer</span><i></i></div><div style="border-top:1px solid var(--line);padding:12px 14px;display:grid;gap:8px;font-size:12.5px"><b>Move 14 files?</b><span class="note">They go to Desktop/Sorted. Nothing is deleted.</span><div style="display:flex;gap:6px"><span class="btn p">Allow</span><span class="btn">Not now</span></div></div></div><span class="cap">Asking · one question, two buttons, chime</span></div>
+<div class="stage" style="padding:0 0 20px;min-height:0"><div class="bar"></div><div class="panel" style="width:92%;border-radius:20px;margin-top:10px"><div class="in" style="border:0;padding:12px 16px"><i style="width:26px;height:26px;background:conic-gradient(#0a84ff,#5ac8fa,#fff,#5ac8fa,#0a84ff)"></i><span style="background:none;font-size:15px">Done ✓</span><i></i></div></div><span class="cap">Done · tick for 2.5s, soft tone. Stays open until Esc.</span></div>
+</div></section>
 
 <section id="feedback">
 <h2>Feedback: prompts, messages, notifications</h2><p class="lead">Seven kinds, each with one job and one place. Pick the smallest one that does the job.</p>

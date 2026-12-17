@@ -19,6 +19,6 @@ Every control is built in `ui/src/kit` (no UI library). Each behaviour below is 
 
 **Agent cursor (`AgentCursor`).** Accent pointer with a name tag; glides to each planned action in the Computer pane and ripples while a task runs.
 
-**Corva pill (companion window).** A small black shape flush with the top edge of the screen, like the notch. It says one word when something is happening (Working, Needs you, Done); clicking it, or Option+Space, opens a simple panel with the conversation, a microphone button and a text field. Esc closes it. It has its own brain session. Sounds are FaceUnlock's (open, retract, notice, unlock) and can be switched off in Settings.
+**Ask bar (companion window).** In the manner of Siri on the Mac: Option+Space shows a glass panel under the notch with an orb, a text field and a microphone. It stays until Esc, grows downward to show the conversation and approval questions, and fits its window to its content. While Corva works the orb turns and a soft blue light runs around the panel's edge; "needs you" lights it brighter with a chime; "done" shows a tick. Real glass comes from the system (macOS popover material), with corners of 24 and a concentric inner layout. It has its own brain session. Sounds are FaceUnlock's and can be switched off in Settings.
 
 **Windows, macOS, Linux.** The shell is Tauri 2, which targets all three; the notch pill places itself at top centre of the primary screen on every platform. Only macOS has been built and run so far.
