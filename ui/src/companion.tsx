@@ -25,12 +25,15 @@ export function Companion() {
   const brain = useBrain(store('corva-brain', DEFAULT_URL), mode); const s = brain.state; const voice = useVoice(brain.send, toast)
   const items = useMemo(() => s.feed.filter(i => i.thread === THREAD), [s.feed])
   const live = s.tasks.filter(t => (t.state === 'active' || t.state === 'queued') && items.some(i => i.kind === 'task' && i.task === t.id))
+  // The pill takes commands and does the work; it does not show a chat. Only a question that needs your OK appears here.
+  const openAsks = useMemo(() => items.filter(i => i.kind === 'ask' && i.result === 'open'), [items])
+  const lastErr = items.at(-1)?.kind === 'error' ? (items.at(-1) as { text: string }).text : ''
   const asking = items.some(i => i.kind === 'ask' && i.result === 'open')
   const state = s.link !== 'ready' ? 'off' : asking ? 'ask' : live.length ? 'busy' : 'idle'
   const [done, setDone] = useState(false); const was = useRef(false)
   useEffect(() => { if (was.current && state === 'idle') { setDone(true); play('done'); const t = setTimeout(() => setDone(false), 2500); was.current = false; return () => clearTimeout(t) } if (state === 'ask' && !was.current) play('notice'); was.current = state === 'busy' || state === 'ask' }, [state])
   const heard = hear || voice.state === 'listening'; const active = heard ? 'listen' : done ? 'done' : state
-  const hint = heard ? 'Listening…' : voice.state === 'thinking' ? 'Heard you, working it out…' : done ? 'Done' : state === 'ask' ? 'Waiting for your answer' : state === 'busy' ? s.label : state === 'off' ? (s.link === 'connecting' ? 'Connecting…' : 'Corva is not running') : 'Ask Corva…'
+  const hint = heard ? 'Listening…' : lastErr && state === 'idle' && !done ? lastErr.slice(0, 80) : voice.state === 'thinking' ? 'Heard you, working it out…' : done ? 'Done' : state === 'ask' ? 'Waiting for your answer' : state === 'busy' ? s.label : state === 'off' ? (s.link === 'connecting' ? 'Connecting…' : 'Corva is not running') : 'Ask Corva…'
 
   // The window is exactly as tall as the panel; it follows the panel as answers arrive.
   useEffect(() => { const el = root.current; if (!el) return; const ro = new ResizeObserver(() => void call('companion_height', { height: Math.ceil(el.getBoundingClientRect().height) })); ro.observe(el); return () => ro.disconnect() }, [])
@@ -78,7 +81,7 @@ export function Companion() {
       {live.length > 0 ? <IconButton icon="stop" label="Stop" onClick={stop} /> : text.trim() ? <IconButton icon="send" label="Send" variant="primary" type="submit" disabled={s.link !== 'ready'} /> : null}
       <IconButton icon="close" label="Put away (Esc)" size={16} className="putaway" onClick={close} />
     </form>
-    {items.length > 0 && <div className="answers"><Feed items={items} s={s} agent={agent} focus="" setFocus={() => {}} answer={brain.answer} stopTask={id => brain.task('dismiss', id)} running={live.length > 0} /></div>}
+    {openAsks.length > 0 && <div className="answers"><Feed items={openAsks} s={s} agent={agent} focus="" setFocus={() => {}} answer={brain.answer} stopTask={id => brain.task('dismiss', id)} running={live.length > 0} /></div>}
     {s.link === 'offline' && <div className="offline" role="alert">{s.error || 'The Corva brain is not running.'}<button type="button" onClick={brain.reconnect}>Try again</button></div>}
     <Toasts />
   </div></div>
