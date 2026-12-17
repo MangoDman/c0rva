@@ -1,7 +1,7 @@
 # C0rva
 
 <div align="center">
-  <img src="assets/c0rva-logo.png" alt="C0rva logo" width="140" />
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/corva-logo-dark.svg"><img src="assets/corva-logo-light.svg" alt="Corva logo" width="260" /></picture>
 
   <h3>Your computer, working with you.</h3>
 
@@ -452,3 +452,20 @@ Development conventions, contribution procedures, branch protection and release 
 ## License
 
 No open-source licence has been selected at this stage. All rights are reserved by the applicable rights holder unless and until a licence is added.
+
+## The Corva app
+
+This repository now holds the working app, not only the design docs.
+
+| Part | Where | What it is |
+|---|---|---|
+| Brain | `src/corva` | Python 3.11 agent: planning, safety gate, speech, MCP, local WebSocket server (`corva serve`) |
+| macOS app | `app/` | SwiftUI client: capture, input, overlay |
+| Windows and Linux clients | `clients/` | Rust clients speaking the same protocol |
+| Interface | `ui/` | React 19 + Vite app in the Tidyline design system, with light and dark themes |
+| Protocol | `protocol/` | JSON Schema for the client-brain wire contract |
+
+Run the app with `corva serve` in one terminal, then `cd ui && npm install && npx tauri dev` (or `npx tauri build` for `Corva.app`).
+The brain refuses any client that sends a browser Origin header, so a web page cannot reach it. The native shell in `ui/src-tauri` is a Rust client that connects to loopback addresses only and relays frames to the interface. In a plain browser (`npm run dev`), choose **Try the demo**.
+
+Corva includes MIT-licensed code from an upstream open-source project; see `LICENSE` and `NOTICE`.
