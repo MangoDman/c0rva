@@ -4,6 +4,7 @@ import { AgentOrb, Orb } from './art'
 import type { Agent } from './agents'
 import { Markdown } from './md'
 import { keep, store } from './store'
+import { play } from './sounds'
 import { stripBrief, type Item, type Mode, type State, type Step } from './brain'
 
 export const Avatar = ({ a, size = 28 }: { a: Agent; size?: number }) => <AgentOrb id={a.id} name={a.name} hue={a.hue} size={size} />
@@ -62,7 +63,7 @@ export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode
   useEffect(() => { const el = box.current; if (el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px' } }, [text])
   useEffect(() => { const f = (e: Event) => { setText((e as CustomEvent).detail as string); box.current?.focus() }; addEventListener('corva-prefill', f); return () => removeEventListener('corva-prefill', f) }, [])
   useEffect(() => { const f = (e: Event) => { if (link === 'ready') send((e as CustomEvent).detail as string) }; addEventListener('corva-resend', f); return () => removeEventListener('corva-resend', f) }, [link, send])
-  const go = () => { if (text.trim() && link === 'ready') { send(text); setText('') } }
+  const go = () => { if (text.trim() && link === 'ready') { play('send'); send(text); setText('') } }
   return <form className={`composer${running ? ' working' : ''}`} onSubmit={e => { e.preventDefault(); go() }}>
     <div className="pill"><Orb size={26} state={running ? 'busy' : link === 'ready' ? 'idle' : 'off'} className="in-orb" /><i className="edge" aria-hidden />
     <textarea ref={box} rows={1} aria-label="Message" placeholder={link === 'ready' ? `Tell ${agent.name} what you would like done…` : 'Waking up the brain… (is it running?)'} value={text} disabled={link !== 'ready'} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } }} />

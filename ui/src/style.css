@@ -597,7 +597,7 @@ nav:not(.snav) h3{font-size:12.5px;font-weight:500;letter-spacing:0;text-transfo
 .composer{padding:0 24px 14px;max-width:760px}.composer::before{display:none!important}
 .composer .pill{position:relative;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:26px;background:var(--panel);box-shadow:0 0 0 1px var(--line),0 6px 24px -14px #0000003a}
 .composer:focus-within .pill{box-shadow:0 0 0 1.5px var(--accent),0 6px 24px -14px #0000003a}
-.composer .pill .in-orb{position:static!important;flex:none}
+.composer .pill .in-orb{position:relative!important;left:auto!important;top:auto!important;flex:none}
 .composer .pill textarea{flex:1;min-width:0;padding:8px 0!important;font-size:15px!important;background:none;border:0;outline:0}
 .composer .pill .edge{inset:0;border-radius:26px}
 .composer .end{display:flex;align-items:center;gap:6px;flex:none}
