@@ -63,11 +63,14 @@ export function Companion() {
     } catch { setHear(false); toast('Voice is not available here yet') }
   }
 
+  // Let go of Control+Space: the listening glow settles, a ring leaves the orb, and the bar relaxes back.
+  const [rel, setRel] = useState(false); const wasHeard = useRef(false)
+  useEffect(() => { if (wasHeard.current && !heard) { setRel(true); play('stop'); const t = setTimeout(() => setRel(false), 750); wasHeard.current = false; return () => clearTimeout(t) } wasHeard.current = heard }, [heard])
   talkRef.current = talk; heardRef.current = heard; idleRef.current = state === 'idle' && !heard; emptyRef.current = !text.trim()
-  return <div className="askwrap" ref={root} data-tauri-drag-region><div className={`ask${pop ? ' pop' : ''}`} data-active={active} data-tauri-drag-region>
+  return <div className="askwrap" ref={root} data-tauri-drag-region><div className={`ask${pop ? ' pop' : ''}${rel ? ' rel' : ''}${heard ? ' hear' : ''}`} data-active={active} data-tauri-drag-region>
     <i className="edge" aria-hidden />
     <form className="bar" onSubmit={e => { e.preventDefault(); send() }}>
-      <Orb size={26} state={active === 'busy' || active === 'listen' ? 'busy' : active === 'off' ? 'off' : 'idle'} />
+      {rel && <i className="burst" aria-hidden />}<Orb size={26} state={active === 'busy' || active === 'listen' ? 'busy' : active === 'off' ? 'off' : 'idle'} />
       <input ref={box} aria-label="Ask Corva" placeholder={hint} value={text} onChange={e => setText(e.target.value)} disabled={s.link !== 'ready'} />
       {heard && <span className="wave" aria-hidden style={{ ['--lv' as string]: voice.level }}>{[0, 1, 2, 3, 4].map(k => <i key={k} style={{ ['--k' as string]: k }} />)}</span>}
       {done && !text && <span className="ok" aria-hidden><Icon name="check" size={16} /></span>}

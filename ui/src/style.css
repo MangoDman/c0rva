@@ -622,3 +622,16 @@ nav:not(.snav) h3{font-size:12.5px;font-weight:500;letter-spacing:0;text-transfo
 .composer .meta .chip svg{color:var(--muted)}.composer .meta .modechip svg:first-child{color:var(--accent)}
 /* the ask pill is solid, never see-through */
 .ask{background:var(--panel)!important;backdrop-filter:none!important}
+
+/* Control+Space: press = the bar leans in; let go = ring leaves the orb, bar settles, hint fades in */
+.ask{transition:transform .28s var(--ease),box-shadow .3s}
+.ask.hear{transform:scale(1.015)}
+.ask .bar{position:relative}
+.ask .burst{position:absolute;left:16px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;border:2px solid var(--accent);pointer-events:none;animation:burst .7s var(--ease) forwards}
+@keyframes burst{from{transform:scale(1);opacity:.8}to{transform:scale(5);opacity:0}}
+.ask.rel{animation:settle .6s var(--ease)}
+@keyframes settle{0%{transform:scale(1.015)}35%{transform:scale(.985)}100%{transform:scale(1)}}
+.ask.rel input::placeholder{animation:hintin .5s .1s var(--ease) both}
+@keyframes hintin{from{opacity:0;translate:0 4px}to{opacity:1;translate:0}}
+.ask .wave{transition:opacity .2s}
+@media(prefers-reduced-motion:reduce){.ask .burst,.ask.rel,.ask.rel input::placeholder{animation:none}.ask.hear{transform:none}}
