@@ -170,7 +170,14 @@ fn companion(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 fn companion_toggle(app: AppHandle) -> Result<bool, String> {
     let w = companion(&app).map_err(|e| e.to_string())?;
     if w.is_visible().unwrap_or(false) { w.hide().map_err(|e| e.to_string())?; Ok(false) }
-    else { tuck_main(&app); w.show().map_err(|e| e.to_string())?; let _ = w.set_focus(); let _ = w.emit("companion://summon", ()); Ok(true) }
+    else {
+        tuck_main(&app); w.show().map_err(|e| e.to_string())?; let _ = w.set_focus(); let _ = w.emit("companion://summon", ());
+        // The app runs in the background, so the window can come up before macOS has made it the key window. Ask again
+        // a moment later so typing goes straight into the box without a click.
+        let w2 = w.clone();
+        std::thread::spawn(move || { for ms in [70u64, 160, 320] { std::thread::sleep(std::time::Duration::from_millis(ms)); let _ = w2.set_focus(); let _ = w2.emit("companion://focus", ()); } });
+        Ok(true)
+    }
 }
 
 /// Fit the window to its content, keeping the top edge where it is.

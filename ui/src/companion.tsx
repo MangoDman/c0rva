@@ -39,7 +39,7 @@ export function Companion() {
   useEffect(() => { const el = root.current; if (!el) return; const ro = new ResizeObserver(() => void call('companion_height', { height: Math.ceil(el.getBoundingClientRect().height) })); ro.observe(el); return () => ro.disconnect() }, [])
   const close = () => { rec.current?.stop(); play('retract'); void call('companion_hide') }
   useEffect(() => { document.getElementById('intro')?.remove(); document.documentElement.classList.add('companion') }, [])
-  useEffect(() => { if (!native) return; let off = () => {}; void import('@tauri-apps/api/event').then(async m => { off = await m.listen('companion://summon', () => { play('open'); setPop(false); requestAnimationFrame(() => setPop(true)); setTimeout(() => box.current?.focus(), 60) }) }); return () => off() }, [])
+  useEffect(() => { if (!native) return; let off = () => {}; void import('@tauri-apps/api/event').then(async m => { off = await m.listen('companion://summon', () => { play('open'); setPop(false); requestAnimationFrame(() => setPop(true)); setTimeout(() => box.current?.focus(), 60) }); const off2 = await m.listen('companion://focus', () => box.current?.focus()); const o1 = off; off = () => { o1(); off2() } }); const onWin = () => box.current?.focus(); addEventListener('focus', onWin); return () => { off(); removeEventListener('focus', onWin) } }, [])
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
   // Hold Control+Space anywhere: talk while held, send on release.
   const talkRef = useRef<() => void>(() => {}); const heardRef = useRef(false)
