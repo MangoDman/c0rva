@@ -15,7 +15,7 @@ export function Computer({ open, close, s, thread, focus, setFocus, stop, runnin
   const W = Math.max(1280, Math.ceil(Math.max(0, ...placed.map(x => x.x!)) * 1.05)); const H = Math.max(800, Math.ceil(Math.max(0, ...placed.map(x => x.y!)) * 1.05))
   const last = steps.at(-1)
   return <aside className={`computer${open ? '' : ' shut'}`} aria-label="Computer" aria-hidden={!open} inert={!open}>
-    <header data-tauri-drag-region><h2><Icon name="monitor" size={16} />Computer</h2><Badge tone={running ? 'warn' : 'neutral'}>{running ? s.label : s.link === 'ready' ? 'Resting' : 'Offline'}</Badge><IconButton icon="dock" label="Hide Computer" onClick={close} /></header>
+    <header data-tauri-drag-region><h2><Icon name="monitor" size={16} />Computer</h2><Badge tone={running ? 'warn' : 'neutral'}>{running ? s.label : s.link === 'ready' ? 'Resting' : 'Offline'}</Badge></header>
     <section className="env"><h3>Environment</h3>
       <div><Icon name="shield" size={16} />Mode<span>{s.mode === 'dry-run' ? 'Practice' : s.mode === 'guide' ? 'Show me' : s.mode}</span></div>
       <div><Icon name="sparkle" size={16} />Brain<span>{s.link === 'ready' ? (s.provider || 'Connected') : 'Offline'}</span></div>

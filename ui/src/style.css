@@ -609,3 +609,10 @@ nav:not(.snav) h3{font-size:12.5px;font-weight:500;letter-spacing:0;text-transfo
 .computer .env>div span{margin-left:auto;color:var(--muted);font-size:13px}
 .computer h3.sec{padding:14px 18px 0;margin:6px 0 0;border-top:1px solid var(--line)}
 .computer>.screen{margin:8px 16px 0}
+
+/* one fixed toggle per side; send button is round */
+.docktoggle{position:fixed!important;top:8px;right:14px;z-index:70}
+.docktoggle.on{background:var(--hover)}
+.top{padding-right:56px!important}
+.computer>header{padding-right:56px!important}
+.composer .send,.composer .k-icon.send,.composer button.send{border-radius:50%!important;width:34px;height:34px}

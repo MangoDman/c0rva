@@ -74,7 +74,8 @@ function App() {
   useEffect(() => { const f = () => { const g = store('corva-goto', ''); if (g) { keep('corva-goto', ''); open(g) } }; addEventListener('focus', f); return () => removeEventListener('focus', f) }) // eslint-disable-line react-hooks/exhaustive-deps
   const asking = items.filter(i => i.kind === 'ask' && i.result === 'open').length
 
-  return <><IconButton className="sidetoggle" icon="sidebar" label={side ? 'Hide sidebar' : 'Show sidebar'} onClick={() => setSide(v => !v)} />
+  return <>{view === 'chat' && <IconButton className={`docktoggle${pane ? ' on' : ''}`} icon="dock" label={pane ? 'Hide Computer' : 'Show Computer'} aria-pressed={pane} onClick={() => setPane(p => { keep('corva-pane', p ? 'off' : 'on'); return !p })} />}
+  <IconButton className="sidetoggle" icon="sidebar" label={side ? 'Hide sidebar' : 'Show sidebar'} onClick={() => setSide(v => !v)} />
   <div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
     <nav aria-label="Main" data-tauri-drag-region>
       <div className="brand" data-tauri-drag-region><Mark size={24} /><b>Corva</b></div>
@@ -94,7 +95,6 @@ function App() {
         <div className="crumbs" role="navigation" aria-label="Page title">{view === 'settings' ? <b>Settings</b> : view === 'agents' ? <b>Agents</b> : view === 'history' ? <b>History</b> : view === 'autos' ? <b>Automations</b> : <><Avatar a={agent} size={18} /><b>{thread?.title ?? 'New chat'}</b></>}</div>
         <span className="grow" />{asking > 0 && <Badge tone="warn">{asking} waiting for you</Badge>}
         {native && <Button variant="ghost" title="Show or hide Corva (Option+Space)" onClick={() => void import('@tauri-apps/api/core').then(c => c.invoke('companion_toggle'))}><Mark size={16} />Corva</Button>}
-        {view === 'chat' && <IconButton icon="dock" label={pane ? 'Hide Computer' : 'Show Computer'} aria-pressed={pane} className={pane ? 'on' : ''} onClick={() => setPane(p => { keep('corva-pane', p ? 'off' : 'on'); return !p })} />}
         {view === 'autos' && <Button variant="primary" icon="plus" onClick={() => setAutoEdit({ id: '', name: '', agent: 'corva', prompt: '', every: 'manual', last: Date.now() })}>New automation</Button>}
         {view === 'agents' && <Button variant="primary" icon="plus" onClick={() => setEdit({ id: '', name: '', role: '', brief: '', hue: 214 })}>New agent</Button>}</header>
       {s.link === 'offline' && <div className="notice bad" role="alert">{s.error || 'The Corva brain is not running.'}<span className="grow" /><Button onClick={brain.reconnect}>Try again</Button><Button onClick={() => { keep('corva-brain', DEMO); setUrl(DEMO) }}>Try the demo</Button></div>}
