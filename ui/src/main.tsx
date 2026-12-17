@@ -28,6 +28,8 @@ const ACTIONS: Action[] = [
   { id: 'new', label: 'New chat', hint: '⌘N', icon: 'plus' }, { id: 'agents', label: 'Go to Agents', icon: 'agents' }, { id: 'autos', label: 'Go to Automations', icon: 'clock' },
   { id: 'theme', label: 'Switch light or dark', icon: 'sun', words: 'theme appearance mode night day' }, { id: 'pane', label: 'Show or hide the Computer view', hint: '⌘J', icon: 'monitor', words: 'screen pane' },
   ...(native ? [{ id: 'askbar', label: 'Open the ask bar', hint: '⌥Space', icon: 'chat' as const, words: 'siri notch' }] : []),
+  ...(native ? [{ id: 'dictate', label: 'Dictate a message', icon: 'mic' as const, words: 'speak talk microphone type' }, { id: 'voicemode', label: 'Start voice mode', icon: 'voice' as const, words: 'live conversation talk speak' }] : []),
+  { id: 'setup', label: 'Run setup again', icon: 'sparkle', words: 'welcome first run brain permissions' },
   { id: 'settings', label: 'Settings', icon: 'settings', words: 'colour haze density sound connection' }, { id: 'keys', label: 'Keyboard shortcuts', hint: '?', icon: 'help' },
 ]
 
@@ -50,10 +52,10 @@ function App() {
   const live = s.tasks.filter(t => (t.state === 'active' || t.state === 'queued') && items.some(i => i.kind === 'task' && i.task === t.id))
   const running = live.length > 0
   const newChat = () => { setTid(''); setView('chat'); setFocus(''); dispatchEvent(new Event('corva-clear')); setTimeout(() => dispatchEvent(new Event('corva-focus')), 60) }
-  const send = (text: string, as: Agent = agent, into = tid) => {
+  const send = (text: string, as: Agent = agent, into = tid, extra = '') => {
     let id = into
     if (!id) { id = uid(); const t: Thread = { id, agent: as.id, title: text.slice(0, 60), at: Date.now() }; const all = [t, ...threads]; setThreads(all); saveThreads(all); setTid(id); setView('chat') }
-    brain.say(text, id, as.id, as.brief)
+    brain.say(text, id, as.id, extra ? `${as.brief}\n\n${extra}` : as.brief)
   }
   const runAuto = (a: Automation) => { const who = agents.find(x => x.id === a.agent) ?? agents[0]; const all = autos.map(x => x.id === a.id ? { ...x, last: Date.now() } : x); setAutos(all); saveAutos(all); send(a.prompt, who, ''); toast(`Running ${a.name}`) }
   const runRef = useRef(runAuto); runRef.current = runAuto
@@ -159,9 +161,9 @@ function App() {
         
         {view === 'autos' && <Button variant="primary" icon="plus" onClick={() => setAutoEdit({ id: '', name: '', agent: 'corva', prompt: '', every: 'manual', last: Date.now() })}>New automation</Button>}
         {view === 'agents' && <Button variant="primary" icon="plus" onClick={() => setEdit({ id: '', name: '', role: '', brief: '', hue: 214 })}>New agent</Button>}</header>
-      {view === 'settings' ? <Settings voice={voice} s={s} close={() => setView('chat')} name={name} setName={n => { keep('corva-name', n); setName(n) }} url={url} setUrl={u => { keep('corva-brain', u); setUrl(u) }} /> : view === 'history' ? <HistoryPage feed={s.feed} open={open} /> : view === 'autos' ? <AutosPage autos={autos} agents={agents} run={runAuto} edit={setAutoEdit} ready={s.link === 'ready'} toggle={a => { const all = autos.map(x => x.id === a.id ? { ...x, on: x.on === false, last: Date.now() } : x); setAutos(all); saveAutos(all) }} remove={a => { const all = autos.filter(x => x.id !== a.id); setAutos(all); saveAutos(all); toast(`Deleted ${a.name}`) }} create={seed => setAutoEdit({ id: '', name: '', agent: 'corva', prompt: '', every: 'manual', last: Date.now(), ...seed })} /> : view === 'agents' ? <AgentsPage agents={agents} threads={threads} chat={id => { setPick(id); newChat() }} edit={setEdit} copy={a => { const c = copyAgent(a, agents); mutate([...agents, c]); setEdit(null); toast(`Made ${c.name}`) }} remove={a => { mutate(agents.filter(x => x.id !== a.id)); toast(`Removed ${a.name}`) }} create={() => setEdit({ id: '', name: '', role: '', brief: '', hue: 214 })} /> :
+      {view === 'settings' ? <Settings voice={voice} s={s} launch={launch} reconnect={brain.reconnect} close={() => setView('chat')} name={name} setName={n => { keep('corva-name', n); setName(n) }} url={url} setUrl={u => { keep('corva-brain', u); setUrl(u) }} /> : view === 'history' ? <HistoryPage feed={s.feed} open={open} /> : view === 'autos' ? <AutosPage autos={autos} agents={agents} run={runAuto} edit={setAutoEdit} ready={s.link === 'ready'} toggle={a => { const all = autos.map(x => x.id === a.id ? { ...x, on: x.on === false, last: Date.now() } : x); setAutos(all); saveAutos(all) }} remove={a => { const all = autos.filter(x => x.id !== a.id); setAutos(all); saveAutos(all); toast(`Deleted ${a.name}`) }} create={seed => setAutoEdit({ id: '', name: '', agent: 'corva', prompt: '', every: 'manual', last: Date.now(), ...seed })} /> : view === 'agents' ? <AgentsPage agents={agents} threads={threads} chat={id => { setPick(id); newChat() }} edit={setEdit} copy={a => { const c = copyAgent(a, agents); mutate([...agents, c]); setEdit(null); toast(`Made ${c.name}`) }} remove={a => { mutate(agents.filter(x => x.id !== a.id)); toast(`Removed ${a.name}`) }} create={() => setEdit({ id: '', name: '', role: '', brief: '', hue: 214 })} /> :
         <div className="chat">{items.length === 0 ? <Empty name={name} pick={t => dispatchEvent(new CustomEvent('corva-prefill', { detail: t }))} /> : <Feed items={items} s={s} agent={agent} focus={focus} setFocus={id => { setFocus(id); setPane(true) }} answer={brain.answer} stopTask={id => brain.task('dismiss', id)} running={running} />}
-          <Composer label={s.label} voice={voice} agent={agent} agents={agents} setAgent={setPick} locked={!!thread} mode={mode} setMode={m => { keep('corva-mode', m); setMode(m) }} link={s.link} send={send} running={running} stop={stop} /></div>}
+          <Composer label={s.label} voice={voice} agent={agent} agents={agents} setAgent={setPick} locked={!!thread} mode={mode} setMode={m => { keep('corva-mode', m); setMode(m) }} link={s.link} send={(t, a) => send(t, agent, tid, a)} running={running} stop={stop} /></div>}
     </main>
     {view === 'chat' && <Computer open={pane} close={() => { keep('corva-pane', 'off'); setPane(false) }} s={s} thread={tid} focus={focus} setFocus={setFocus} stop={stop} running={running} />}
     <Toasts />
@@ -171,6 +173,7 @@ function App() {
       if (r.go.kind === 'thread') open(id); else if (r.go.kind === 'agent') { setPick(id); newChat() } else if (r.go.kind === 'auto') { setView('autos'); setAutoEdit(autos.find(x => x.id === id) ?? null) }
       else if (id === 'new') newChat(); else if (id === 'agents') setView('agents'); else if (id === 'autos') setView('autos'); else if (id === 'settings') setTimeout(() => setView('settings'), 0); else if (id === 'keys') setTimeout(() => setDlg('keys'), 0)
       else if (id === 'theme') { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; applyTheme(t); toast(`${t === 'dark' ? 'Dark' : 'Light'} theme`) } else if (id === 'pane') { setView('chat'); setPane(p => { keep('corva-pane', p ? 'off' : 'on'); return !p }) }
+      else if (id === 'dictate') { setView('chat'); setTimeout(() => voice.dictate(), 150) } else if (id === 'voicemode') { setView('chat'); void voice.startLive() } else if (id === 'setup') setTimeout(() => setDlg('welcome'), 0)
       else if (id === 'askbar') void import('@tauri-apps/api/core').then(c => c.invoke('companion_toggle')) }} />}
     {autoEdit && <AutoEditor a={autoEdit} agents={agents} close={() => setAutoEdit(null)} save={a => { const full = { ...a, id: a.id || uid() }; const all = autos.some(x => x.id === full.id) ? autos.map(x => x.id === full.id ? full : x) : [...autos, full]; setAutos(all); saveAutos(all); setAutoEdit(null); toast(`Saved ${full.name}`) }} remove={a => { const all = autos.filter(x => x.id !== a.id); setAutos(all); saveAutos(all); setAutoEdit(null) }} />}
     {edit && <AgentEditor agent={edit} all={agents} copy={a => { const c = copyAgent(a, agents); mutate([...agents, c]); setEdit(null); toast(`Made ${c.name}`) }} close={() => setEdit(null)} save={a => { const full = { ...a, id: a.id || uid() }; mutate(agents.some(x => x.id === full.id) ? agents.map(x => x.id === full.id ? full : x) : [...agents, full]); setEdit(null); toast(`Saved ${full.name}`) }} remove={a => { mutate(agents.filter(x => x.id !== a.id)); setEdit(null); toast(`Removed ${a.name}`) }} />}
@@ -194,7 +197,7 @@ function Engine() {
 
 const NICON = { general: 'settings', look: 'sun', voice: 'mic', sound: 'play', models: 'sparkle', safety: 'shield', keys: 'command', privacy: 'search', connect: 'monitor', about: 'help' } as const
 const NDESC = { general: 'Your name and first-run setup.', look: 'Theme, colour and density.', voice: 'Talk to Corva and have it talk back.', sound: 'Soft sounds for the ask bar and finished tasks.', models: 'Which model plans your tasks, and who gets your data.', safety: 'When Corva asks first, and how to stop it.', keys: 'Keys that work from any app.', privacy: 'What leaves this computer, and what Corva may use.', connect: 'The Corva brain and the computer engine.', about: 'Version and licence.' } as const
-function Settings({ close, name, setName, url, setUrl, voice, s }: { voice: ReturnType<typeof useVoice>; s: State; close: () => void; name: string; setName: (n: string) => void; url: string; setUrl: (u: string) => void }) {
+function Settings({ close, name, setName, url, setUrl, voice, s, launch, reconnect }: { launch: (p: Plan) => Promise<{ ok: boolean; message?: string }>; reconnect: () => void; voice: ReturnType<typeof useVoice>; s: State; close: () => void; name: string; setName: (n: string) => void; url: string; setUrl: (u: string) => void }) {
   const [tab, setTab] = useState<'general' | 'look' | 'voice' | 'sound' | 'models' | 'safety' | 'keys' | 'privacy' | 'connect' | 'about'>('general')
   const [speak, setSpeakState] = useState(() => store('corva-speak', 'off') === 'on')
   const [theme, setTheme] = useState(() => store('corva-theme', 'system')); const [accent, setAccent] = useState(() => store('corva-accent', 'blue')); const [haze, setHaze] = useState(() => store('corva-haze', 'soft')); const [density, setDensity] = useState(() => store('corva-density', 'compact'))
@@ -216,7 +219,7 @@ function Settings({ close, name, setName, url, setUrl, voice, s }: { voice: Retu
         <Field label="Volume"><Slider label="Volume" value={vol} disabled={!snd} onChange={v => { setVol(v); setVolume(v) }} /></Field>
         <Button onClick={() => play('done')} disabled={!snd}>Play a sound</Button></>}
       {tab === 'voice' && <VoicePane engine={voice.engine} speak={speak} setSpeak={v => { setSpeakState(v); keep('corva-speak', v ? 'on' : 'off'); voice.speak(v) }} />}
-      {tab === 'models' && <ModelsPane s={s} />}{tab === 'safety' && <SafetyPane />}{tab === 'keys' && <ShortcutsPane />}{tab === 'privacy' && <PrivacyPane s={s} engine={voice.engine} />}{tab === 'about' && <AboutPane />}
+      {tab === 'models' && <ModelsPane s={s} launch={launch} reconnect={reconnect} />}{tab === 'safety' && <SafetyPane />}{tab === 'keys' && <ShortcutsPane />}{tab === 'privacy' && <PrivacyPane s={s} engine={voice.engine} />}{tab === 'about' && <AboutPane />}
       {tab === 'connect' && <Engine />}
       {tab === 'connect' && <Field label="Brain address" hint="Start the brain with `corva serve`. Use `demo` to try things with nothing running."><Input value={draft} onChange={e => setDraft(e.target.value)} /></Field>}
     </div>

@@ -17,22 +17,49 @@ export const keepsLocal = (provider: string) => LOCAL.test(provider.trim())
 
 export function Pane({ children }: { children: ReactNode }) { return <div className="pane">{children}</div> }
 
+/** One saved key: its state, and a field to paste a new one. The value goes to the Keychain through the engine, never into a file. */
+export function KeyRow({ label, account, url, note }: { label: string; account: string; url: string; note?: string }) {
+  const [have, setHave] = useState(false); const [val, setVal] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
+  useEffect(() => { void hasKey(account).then(setHave) }, [account])
+  const save = () => { if (!val.trim() || busy) return; setBusy(true); setErr(''); void saveKey(account, val.trim()).then(r => { if (r === 'saved') { setHave(true); setVal('') } else setErr('The key could not be saved in your Keychain.') }).finally(() => setBusy(false)) }
+  return <div className="keyline"><div className="kl"><b>{label}</b><small>{note ?? url}</small></div>
+    {have ? <span className="kr"><span className="saved"><Icon name="check" size={14} />Saved</span><button type="button" className="lnk" onClick={() => setHave(false)}>Replace</button></span>
+      : <span className="kr"><input type="password" autoComplete="off" spellCheck={false} aria-label={`${label} key`} placeholder="Paste key" value={val} onChange={e => setVal(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save() }} /><Button onClick={save} loading={busy} disabled={!val.trim()}>Save</Button></span>}
+    {err && <small className="bad">{err}</small>}</div>
+}
+
 export function VoicePane({ engine, speak, setSpeak }: { engine: boolean; speak: boolean; setSpeak: (v: boolean) => void }) {
   return <Pane>
-    <div className="row2"><div><b>Talk to Corva</b><small>{engine ? 'Press the microphone in the message box or the ask bar, speak, and press it again. Your voice goes to the speech model the brain uses.' : 'Needs the computer engine, which comes with the Corva app.'}</small></div><Badge tone={engine ? 'good' : 'warn'}>{engine ? 'Ready' : 'Unavailable'}</Badge></div>
+    <div className="row2"><div><b>Dictate</b><small>{engine ? 'Press the microphone in the message box, speak, and press it again. Your words are typed into the box for you to read and send. They are turned into text on this Mac and nothing is sent.' : 'Needs the computer engine, which this build does not have.'}</small></div></div>
+    <div className="row2"><div><b>Voice mode</b><small>{engine ? 'Press the waveform button for a live conversation: talk, and Corva answers out loud while it works. It uses a live model, so it needs a Gemini or OpenAI key below.' : 'Needs the computer engine.'}</small></div></div>
+    <div className="row2"><div><b>Hold to talk</b><small>Hold Control+Space in any app and say what you want done. Let go and Corva starts. Your voice goes to the speech model the brain uses.</small></div></div>
     <div className="row2"><div><b>Speak replies</b><small>Read Corva's answers aloud with the Mac voice. Starting to talk silences it.</small></div><Switch label="Speak replies" checked={speak} disabled={!engine} onChange={setSpeak} /></div>
-    <Field label="Speech to text" hint="The brain turns your voice into words. Pick a model that stays on this computer, or a hosted one."><code className="cmd-line">corva serve --stt parakeet:v3</code><small className="muted">A hosted speech model needs OPENAI_API_KEY in the brain's environment. Without either, talking fails with a plain message.</small></Field>
-    <Field label="Microphone access"><span className="muted">macOS asks the first time. To change it later: System Settings, Privacy and Security, Microphone.</span></Field>
+    {engine && <section className="keysec"><div className="kh"><b>Voice mode keys</b><small>Saved in your Keychain. Gemini is used first, then OpenAI.</small></div><KeyRow label="Gemini" account="GEMINI_API_KEY" url="aistudio.google.com/apikey" /><KeyRow label="OpenAI" account="OPENAI_API_KEY" url="platform.openai.com/api-keys" /></section>}
+    <Field label="Speech to text" hint="The brain turns your voice into words. Pick a model that stays on this computer, or a hosted one."><code className="cmd-line">corva serve --stt parakeet:v3</code><small className="muted">A hosted speech model needs its key. A model on this Mac keeps your voice here.</small></Field>
+    <Field label="Microphone and speech access"><span className="muted">macOS asks the first time. To change it later: System Settings, Privacy and Security, Microphone and Speech Recognition.</span></Field>
   </Pane>
 }
 
 const VENDORS: [string, string][] = [['openai', 'OpenAI'], ['anthropic', 'Anthropic'], ['gemini', 'Gemini'], ['openrouter', 'OpenRouter'], ['ollama', 'Ollama (on this computer)'], ['lmstudio', 'LM Studio (on this computer)'], ['vllm', 'vLLM (on this computer)']]
-export function ModelsPane({ s }: { s: State }) {
+const BRAINS: [string, string, Choice, string][] = [
+  ['chatgpt', 'ChatGPT plan', 'chatgpt', ''], ['openai', 'OpenAI', 'openai', ''],
+  ...OTHERS.map(o => [o.id, o.label, 'other' as Choice, o.id] as [string, string, Choice, string]), ['local', 'Fully local (Ollama)', 'local', '']]
+export function ModelsPane({ s, launch, reconnect }: { s: State; launch?: (p: Plan) => Promise<{ ok: boolean; message?: string }>; reconnect?: () => void }) {
+  const [pick, setPick] = useState(() => { try { const p = JSON.parse(store('corva-plan', '{}')) as Plan; return BRAINS.find(b => planFor(b[2], b[3]).spec === p.spec)?.[0] ?? 'openai' } catch { return 'openai' } })
+  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
+  const b = BRAINS.find(x => x[0] === pick) ?? BRAINS[1]; const plan = planFor(b[2], b[3])
+  const can = native && !!launch
+  const apply = async () => { if (!launch) return; setBusy(true); setMsg(''); const r = await launch(plan); setBusy(false); if (r.ok) { reconnect?.(); setMsg(`Now using ${plan.label}.`) } else setMsg(r.message ?? 'The brain did not start.') }
   return <Pane>
-    <div className="row2"><div><b>Connected model</b><small>{s.link === 'ready' ? `${s.provider || 'Unknown'}${keepsLocal(s.provider) ? ' · runs on this computer' : ' · hosted'}` : 'Not connected'}</small></div><Badge tone={s.link === 'ready' ? 'good' : 'warn'}>{s.link === 'ready' ? 'Connected' : 'Offline'}</Badge></div>
-    <Field label="Choose a model" hint="Corva works with the model you pick. Start the brain with it, then reconnect.">
-      <ul className="vendors">{VENDORS.map(([v, n]) => <li key={v}><span>{n}</span><code>corva serve --provider {v}:MODEL</code></li>)}</ul></Field>
-    <p className="muted">Keys stay in your environment (for example OPENAI_API_KEY). Corva never writes them into this app.</p>
+    <div className="row2"><div><b>Connected model</b><small>{s.link === 'ready' ? `${s.provider || 'Unknown'}${keepsLocal(s.provider) ? ' · runs on this computer' : ' · hosted'}` : 'Not connected'}</small></div><Badge tone={s.link === 'ready' ? 'good' : 'bad'}>{s.link === 'ready' ? 'Connected' : 'Offline'}</Badge></div>
+    {can ? <Field label="Brain" hint="Corva starts its own brain with the model you pick. Add the key below first, if it needs one.">
+      <div className="brainpick"><select className="k-input" aria-label="Brain" value={pick} onChange={e => { setPick(e.target.value); setMsg('') }}>{BRAINS.map(x => <option key={x[0]} value={x[0]}>{x[1]}</option>)}</select><Button variant="primary" loading={busy} onClick={apply}>Use this brain</Button></div>
+      {msg && <small className="muted" role="status">{msg}</small>}</Field>
+      : <Field label="Choose a model" hint="Corva works with the model you pick. Start the brain with it, then reconnect."><ul className="vendors">{VENDORS.map(([v, n]) => <li key={v}><span>{n}</span><code>corva serve --provider {v}:MODEL</code></li>)}</ul></Field>}
+    {can && <section className="keysec"><div className="kh"><b>API keys</b><small>Saved in your Mac's Keychain and given only to the brain Corva starts.</small></div><KeyRow label="OpenAI" account="OPENAI_API_KEY" url="platform.openai.com/api-keys" note="Also used for speech and the safety check" />
+      {OTHERS.map(o => <KeyRow key={o.id} label={o.label} account={o.account} url={o.keyUrl} note={o.id === 'gemini' ? `${o.keyUrl}. Also used for voice mode` : undefined} />)}</section>}
+    {!can && <p className="muted">Keys stay in your environment (for example OPENAI_API_KEY). Corva never writes them into this app.</p>}
+    <p className="muted">Anthropic does not allow other apps to use a Claude subscription, so Claude runs with an Anthropic API key.</p>
   </Pane>
 }
 

@@ -2,4 +2,5 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>NSMicrophoneUsageDescription</key><string>Corva listens when you press the microphone, so you can tell it what to do.</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>Corva turns your speech into text on this Mac when you dictate a message.</string>
 </dict></plist>

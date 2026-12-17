@@ -63,6 +63,69 @@ enum Engine {
         voice("thinking")
     }
 
+
+    // MARK: Dictation: speech into the message box. The microphone records, Apple's on-device recognizer (the same path
+    // push to talk falls back to) turns it into text, and the text goes to the interface. Nothing is sent to the brain or
+    // to a server, and nothing is started: the person reads, edits and sends it.
+    static var dictating = false
+    static var dictated = Data()
+    static let recognizer = AppleOnDeviceSpeech()
+
+    static func dictation(_ state: String, text: String? = nil, level: Double? = nil, note: String? = nil) {
+        var d: [String: Any] = ["state": state]
+        if let text { d["text"] = text }
+        if let level { d["level"] = (level * 100).rounded() / 100 }
+        if let note { d["note"] = note }
+        if let data = try? JSONSerialization.data(withJSONObject: ["type": "engine.dictation", "data": d]), let line = String(data: data, encoding: .utf8) { emit(line) }
+    }
+
+    static func dictateStart(_ s: ClientSession) {
+        guard !dictating, !listening else { return }
+        s.stopSpeaking()
+        switch MicStreamer.permission {
+        case .denied, .restricted: dictation("denied", note: "Microphone access is off for Corva. Turn it on in System Settings > Privacy & Security > Microphone."); return
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .audio) { ok in DispatchQueue.main.async { if ok { dictateStart(s) } else { dictation("denied", note: "Microphone access was not allowed.") } } }
+            return
+        default: break
+        }
+        let locale = SpeechFallback.locale(voiceLanguage: "")
+        guard recognizer.supportsOnDevice(locale) else { dictation("error", note: "This Mac cannot turn speech into text on the device for this language. Voice settings can pick a speech model."); return }
+        dictated = Data()
+        mic.onChunk = { c in if dictated.count < SpeechFallback.maxBytes { dictated.append(c) } }
+        mic.onLevel = { lv in
+            let now = Date()
+            guard now.timeIntervalSince(lastLevel) > 0.066 else { return }
+            lastLevel = now
+            DispatchQueue.main.async { if dictating { dictation("listening", level: lv) } }
+        }
+        do { try mic.start(); dictating = true; dictation("listening") } catch { dictation("error", note: "The microphone could not start: \(error.localizedDescription)") }
+    }
+
+    static func dictateStop() {
+        guard dictating else { return }
+        mic.stop(); dictating = false
+        let pcm = dictated; dictated = Data()
+        guard pcm.count > 24_000 / 2 else { dictation("done", text: ""); return }  // under a quarter second: nothing was said
+        dictation("transcribing")
+        let locale = SpeechFallback.locale(voiceLanguage: "")
+        Task {
+            guard await recognizer.authorize() else { DispatchQueue.main.async { dictation("denied", note: "Speech Recognition is off for Corva. Turn it on in System Settings > Privacy & Security > Speech Recognition.") }; return }
+            do {
+                let text = try await recognizer.transcribe(pcm, locale: locale)
+                DispatchQueue.main.async { dictation("done", text: text) }
+            } catch OnDeviceSpeechError.nothingHeard {
+                DispatchQueue.main.async { dictation("done", text: "") }
+            } catch {
+                DispatchQueue.main.async { dictation("error", note: "Corva could not make out the words. Try again a little closer to the microphone.") }
+            }
+        }
+    }
+
+    // MARK: Voice mode: a live conversation. The microphone streams continuously to the brain's live model, which answers
+    // with transcripts (and, if asked, its own voice). The brain does the work; this only keeps the microphone open.
+    static var liveOn = false
+
     struct Incoming: Decodable { var type: String; var data: JSONValue? }
 
     static func run(_ args: Args) {
@@ -126,9 +189,22 @@ enum Engine {
         case "confirm.reply": if let id = d["confirm_id"]?.string { s.answerConfirm(id, approved: d["approved"]?.bool ?? false) }
         case "task.activate", "task.dismiss", "task.finish":
             if let id = d["task_id"]?.string ?? d["task_id"]?.int.map(String.init) { s.taskAction(m.type, id: id) }
-        case "live.start": s.startLive(provider: d["provider"]?.string)
-        case "live.stop": s.stopLive()
-        case "engine.stop": if listening { mic.stop(); listening = false; voice("idle") }; s.userStop()
+        case "live.start":
+            s.speakLive = d["speak"]?.bool ?? false
+            if dictating { dictating = false; mic.stop() }
+            s.startLive(provider: d["provider"]?.string)
+            liveOn = true
+            voiceStart(s)
+        case "live.stop":
+            s.stopLive()
+            if liveOn { liveOn = false; if listening { mic.stop(); listening = false }; voice("idle") }
+        case "dictate.start": if !liveOn { dictateStart(s) }
+        case "dictate.stop": dictateStop()
+        case "engine.stop":
+            if listening { mic.stop(); listening = false; voice("idle") }
+            if dictating { mic.stop(); dictating = false; dictation("done", text: "") }
+            liveOn = false
+            s.userStop()
         case "voice.start": voiceStart(s)
         case "voice.stop": voiceStop(s)
         case "speech.set":

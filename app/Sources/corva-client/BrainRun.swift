@@ -33,7 +33,7 @@ enum BrainRun {
         for (k, v) in env { bp.baseEnvironment[k] = v }
         // The OpenAI key also serves push-to-talk speech-to-text and the safety checker, as in the Mac app.
         var names = accounts
-        if !names.contains("OPENAI_API_KEY") { names.append("OPENAI_API_KEY") }
+        for n in ["OPENAI_API_KEY", "GEMINI_API_KEY"] where !names.contains(n) { names.append(n) }  // speech-to-text, the safety checker and voice mode
         bp.ensure(brainURL: url, providerSpec: spec, keys: {
             var k: [String: String] = [:]
             for n in names { if let v = KeychainStore.read(account: n), !v.isEmpty { k[n] = v } }

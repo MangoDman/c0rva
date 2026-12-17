@@ -114,6 +114,10 @@ Hold **Control+Space** anywhere and talk. Let go and Corva starts the task.
 
 5. **Then the same path as typed text:** cleanup, safety checks, and a confirmation before anything irreversible.
 
+**Dictate.** Press the microphone in the message box, speak, press it again: your words are typed into the box to read and send. They are turned into text on your Mac and nothing is sent.
+
+**Voice mode.** Press the waveform button for a live conversation. Corva listens, answers out loud and works while you talk. It needs a Gemini or OpenAI key (Settings, Models), kept in your Keychain.
+
 Set a language or leave it on auto-detect. Corva can also read replies aloud with the system voice (setup, Voice). The first press asks macOS for Microphone access.
 
 ## How it works

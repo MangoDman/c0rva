@@ -1,3 +1,4 @@
+import type { useVoice } from './voice'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar as KitAvatar, Badge, Skeleton, toast, Button, Card, Collapsible, Icon, IconButton, Menu, Segmented, type IconName, type Tone } from './kit'
 import { AgentOrb, Orb } from './art'
@@ -67,7 +68,7 @@ export function Empty({ name, pick }: { name: string; pick: (t: string) => void 
     <div className="suggest">{SUGGEST.slice(0, 3).map(([, t]) => <button key={t} type="button" onClick={() => pick(t)}>{t}</button>)}</div></div>
 }
 
-export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode, link, send, running, stop, label }: { agent: Agent; agents: Agent[]; setAgent: (id: string) => void; voice?: { state: string; level: number; engine: boolean; toggle: () => void }; locked: boolean; mode: string; setMode: (m: Mode) => void; link: string; send: (t: string) => void; running: boolean; stop: () => void; label?: string }) {
+export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode, link, send, running, stop, label }: { agent: Agent; agents: Agent[]; setAgent: (id: string) => void; voice?: ReturnType<typeof useVoice>; locked: boolean; mode: string; setMode: (m: Mode) => void; link: string; send: (t: string, attached?: string) => void; running: boolean; stop: () => void; label?: string }) {
   const [text, setText] = useState(''); const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { const el = box.current; if (el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px' } }, [text])
   useEffect(() => { const f = (e: Event) => { setText((e as CustomEvent).detail as string); box.current?.focus() }; addEventListener('corva-prefill', f); return () => removeEventListener('corva-prefill', f) }, [])
@@ -84,23 +85,44 @@ export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode
   // The same feedback as the ask bar: a "Done" moment when work finishes, and state words in the box while it works or listens.
   const [done, setDone] = useState(false); const was = useRef(false)
   useEffect(() => { if (was.current && !running) { setDone(true); const t = setTimeout(() => setDone(false), 2500); was.current = false; return () => clearTimeout(t) } was.current = running }, [running])
-  const hearing = voice?.state === 'listening'
+  const dictating = voice?.dict === 'listening'; const turning = voice?.dict === 'transcribing'
+  const hearing = voice?.state === 'listening' || dictating
+  const lvl = dictating ? voice?.dictLevel ?? 0 : voice?.level ?? 0
+  const liveOn = voice?.live === 'on'
+  useEffect(() => { const f = (e: Event) => { const t = String((e as CustomEvent).detail ?? ''); if (!t) return; setText(v => (v.trim() ? v.replace(/\s+$/, '') + ' ' : '') + t); setTimeout(() => box.current?.focus(), 0) }; addEventListener('corva-dictated', f); return () => removeEventListener('corva-dictated', f) }, [])
   const [heard, setHeard] = useState(false)
   useEffect(() => { if (hearing) setHeard(true); else if (heard) { const t = setTimeout(() => setHeard(false), 8000); return () => clearTimeout(t) } }, [hearing, heard])
-  const hint = link !== 'ready' ? 'Waking up the brain… (is it running?)' : hearing ? 'Listening…' : (voice?.state === 'thinking' && heard) ? 'Heard you, working it out…' : running ? (label && label !== 'Listening' ? `${label}…` : 'Working on it…') : done ? 'Done' : `Tell ${agent.name} what you would like done…`
+  const hint = link !== 'ready' ? 'Waking up the brain… (is it running?)' : turning ? 'Turning your words into text…' : hearing ? 'Listening…' : (voice?.state === 'thinking' && heard) ? 'Heard you, working it out…' : running ? (label && label !== 'Listening' ? `${label}…` : 'Working on it…') : done ? 'Done' : `Tell ${agent.name} what you would like done…`
   const [rel, setRel] = useState(false); const wasHear = useRef(false)
   useEffect(() => { if (wasHear.current && !hearing) { setRel(true); const t = setTimeout(() => setRel(false), 750); wasHear.current = false; return () => clearTimeout(t) } wasHear.current = hearing }, [hearing])
-  const talk = () => { if (!voice) return; play(hearing ? 'stop' : 'start'); voice.toggle() }
-  const typed = !!text.trim()
-  const go = () => { if (text.trim() && link === 'ready') { play('send'); send(text); setText('') } }
-  return <form className={`composer${running ? ' working' : ''}${hearing ? ' listening' : ''}`} onSubmit={e => { e.preventDefault(); go() }}>
+  const talk = () => { if (!voice || turning) return; play(dictating ? 'stop' : 'start'); voice.dictate() }
+  const chat = () => { if (!voice) return; play(liveOn ? 'stop' : 'start'); if (liveOn) voice.stopLive(); else void voice.startLive() }
+  const [files, setFiles] = useState<{ name: string; text: string }[]>([]); const pick = useRef<HTMLInputElement>(null); const [over, setOver] = useState(false)
+  const take = async (list: FileList | File[]) => {
+    const add: { name: string; text: string }[] = []
+    for (const f of Array.from(list)) {
+      if (f.size > 200_000) { toast(`${f.name} is too big (200 KB at most)`); continue }
+      const t = await f.text().catch(() => '')
+      if (!t || /\u0000/.test(t.slice(0, 2000))) { toast(`${f.name} is not a text file. Corva reads text files only.`); continue }
+      add.push({ name: f.name, text: t })
+    }
+    if (add.length) setFiles(v => [...v, ...add].slice(0, 5))
+  }
+  const typed = !!text.trim() || files.length > 0
+  const go = () => { if (typed && link === 'ready') { play('send'); const att = files.map(f => `Attached file ${f.name}:\n${f.text}`).join('\n\n'); send(text.trim() || `Look at ${files.map(f => f.name).join(', ')}.`, att); setText(''); setFiles([]) } }
+  return <form className={`composer${running ? ' working' : ''}${hearing ? ' listening' : ''}${over ? ' dropping' : ''}`} onSubmit={e => { e.preventDefault(); go() }} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true) } }} onDragLeave={() => setOver(false)} onDrop={e => { if (e.dataTransfer.files.length) { e.preventDefault(); setOver(false); void take(e.dataTransfer.files) } }}>
+    {liveOn && <div className={`livebar${voice?.talking ? ' ' + voice.talking : ''}`} role="status" aria-live="polite"><span className="wave" aria-hidden>{[0, 1, 2, 3, 4].map(k => <i key={k} style={{ ['--k' as string]: k }} />)}</span><span className="lt"><b>{voice?.talking === 'agent' ? 'Corva is speaking' : voice?.talking === 'user' ? 'Listening to you' : 'Voice mode is on'}</b><em>{voice?.liveLine ? voice.liveLine.text : 'Just talk. Corva hears you and answers.'}</em></span><Button onClick={chat}>End</Button></div>}
+    {files.length > 0 && <div className="chips" aria-label="Attached files">{files.map((f, i) => <span key={f.name + i} className="fchip"><Icon name="doc" size={14} /><span>{f.name}</span><button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(v => v.filter((_, j) => j !== i))}><Icon name="close" size={12} /></button></span>)}</div>}
     <div className={`pill${hearing ? ' hear' : ''}${rel ? ' rel' : ''}`}>{rel && <i className="burst" aria-hidden />}<Orb size={26} state={running ? 'busy' : link === 'ready' ? 'idle' : 'off'} className="in-orb" /><i className="edge" aria-hidden />
     <textarea ref={box} rows={1} aria-label="Message" placeholder={hint} value={text} disabled={link !== 'ready'} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } else if (e.key === 'Escape' && running) { e.preventDefault(); stop() } }} />
-    {hearing && <span className="wave" aria-hidden style={{ ['--lv' as string]: voice?.level ?? 0 }}>{[0, 1, 2, 3, 4].map(k => <i key={k} style={{ ['--k' as string]: k }} />)}</span>}
+    {hearing && <span className="wave" aria-hidden style={{ ['--lv' as string]: lvl }}>{[0, 1, 2, 3, 4].map(k => <i key={k} style={{ ['--k' as string]: k }} />)}</span>}
     <div className="end">
       {done && !typed && !running && <span className="ok" aria-hidden><Icon name="check" size={16} /></span>}
       {running ? <IconButton icon="stop" label="Stop" variant="primary" className="send" onClick={stop} /> : <>
-        {voice?.engine && <IconButton icon="mic" label={hearing ? 'Stop listening' : 'Talk to Corva'} className={`talkbtn${hearing ? ' hearing' : ''}`} style={{ ['--lv' as string]: voice.level }} disabled={link !== 'ready'} onClick={talk} />}
+        <input ref={pick} type="file" multiple hidden accept="text/*,.md,.json,.csv,.log,.js,.ts,.tsx,.py,.swift,.rs,.go,.java,.html,.css,.yml,.yaml,.toml,.sh,.xml" onChange={e => { if (e.target.files) void take(e.target.files); e.target.value = '' }} />
+        <IconButton icon="clip" label="Attach a text file" className="clipbtn" disabled={link !== 'ready' || files.length >= 5} onClick={() => pick.current?.click()} />
+        {voice?.engine && <IconButton icon="mic" label={dictating ? 'Stop dictating' : 'Dictate'} className={`talkbtn${dictating ? ' hearing' : ''}`} style={{ ['--lv' as string]: lvl }} disabled={link !== 'ready' || turning || liveOn} onClick={talk} />}
+        {voice?.engine && <IconButton icon="voice" label={liveOn ? 'End voice mode' : 'Use voice mode'} className={`livebtn${liveOn ? ' on' : ''}`} disabled={link !== 'ready' || voice.live === 'starting' || dictating} onClick={chat} />}
         <span className={`sendslot${typed ? ' typed' : ''}`}><IconButton icon="send" label="Send" type="submit" className="sendbtn" disabled={link !== 'ready' || !typed} tabIndex={typed ? 0 : -1} /></span></>}
     </div></div>
     <div className="meta">
