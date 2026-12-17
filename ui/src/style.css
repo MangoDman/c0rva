@@ -693,3 +693,8 @@ nav:not(.snav) .k-btn.nav[aria-current=page],.thread.on{background:var(--hover)!
 .k-btn.k-icon.k-primary,.k-btn.k-icon.send{background:var(--accent);color:#fff}
 .k-btn.k-icon.k-primary:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 88%,#000)}
 .k-btn.k-icon.k-primary:disabled{opacity:.4}
+
+/* Errors in the chat: a quiet line with a small red dot, like a note, not a boxed alert. No curved edge to get clipped. */
+.feed .notice.bad{box-shadow:none!important;background:transparent!important;border:0!important;border-radius:0;padding:6px 2px;margin:0 0 6px;gap:10px;color:var(--muted);font-size:13.5px;align-items:flex-start}
+.feed .notice.bad::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-top:7px}
+.feed .notice.bad .times{color:var(--muted);font-weight:500}
