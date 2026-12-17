@@ -7,7 +7,7 @@ C0rva must explain what the user requested, what it understood, the plan, permis
 
 ## Decision
 1. **One structured event model** feeds the audit log, UI streams and explanation views.
-2. **Event envelope:** id (time-sortable), seq, timestamp, task/step/invocation ids, actor (user, Tofu, core, worker kind, model provider/id), type, typed payload, sensitivity class, `prevHash` and `hash` (chain).
+2. **Event envelope:** id (time-sortable), seq, timestamp, task/step/invocation ids, actor (user, Corva, core, worker kind, model provider/id), type, typed payload, sensitivity class, `prevHash` and `hash` (chain).
 3. **Event types** include: `task.requested`, `understanding.completed`, `plan.created/revised`, `policy.evaluated` (decision, rule ids, reasons), `approval.requested/granted/denied/expired`, `grant.created/used/revoked`, `invocation.started/progress/completed/failed`, `observation.recorded`, `verification.completed`, `recovery.attempted`, `model.called` (provider, model, usage, **egress manifest** — categories and ids, not content), `memory.proposed/committed/edited/deleted`, `settings.changed`, `worker.started/crashed`, `security.anomaly`.
 4. **Content by reference:** large or sensitive bodies (prompts, file contents, screenshots) live in the **artifact store** with retention and sensitivity classes; events carry ids and hashes.
 5. **Redaction at write:** secret scanners and field allowlists; no environment dumps, cookies, tokens or passwords.

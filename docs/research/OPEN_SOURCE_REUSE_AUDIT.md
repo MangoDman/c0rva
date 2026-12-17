@@ -27,7 +27,7 @@
 
 **Recommendation: Approach D, delivered incrementally (Approach E in practice).** C0rva should own its orchestration core and a thin set of capability interfaces, and put mature open-source components behind those interfaces. It should not fork or sit on top of an existing assistant.
 
-**Why not reuse a whole assistant.** The nearest existing project is **Dodaios** (Apache-2.0, formerly Personal Jarvis, created 2026-05-31). It already does voice, wake word, computer use, a plugin marketplace, agents, memory and a four-level risk check. It is also a 1.7 GB, Python-centred repository with its own product identity (pets, a 3D "Verse", a marketplace), a trademark file and a licence history that changed from MIT to Apache-2.0. Forking it would mean inheriting its architecture and its security surface, which conflicts with the principle that C0rva owns orchestration, permissions and the Tofu experience. It is the most valuable **study** target in this audit, not a base.
+**Why not reuse a whole assistant.** The nearest existing project is **Dodaios** (Apache-2.0, formerly Personal Jarvis, created 2026-05-31). It already does voice, wake word, computer use, a plugin marketplace, agents, memory and a four-level risk check. It is also a 1.7 GB, Python-centred repository with its own product identity (pets, a 3D "Verse", a marketplace), a trademark file and a licence history that changed from MIT to Apache-2.0. Forking it would mean inheriting its architecture and its security surface, which conflicts with the principle that C0rva owns orchestration, permissions and the Corva experience. It is the most valuable **study** target in this audit, not a base.
 
 **Strongest components to reuse** (all *Verified* unless noted):
 
@@ -45,7 +45,7 @@
 
 **Findings that change assumptions.**
 1. **nut.js is not a normal dependency any more.** The maintainer removed the public npm packages in 2025. Source remains, and a community fork (`@nut-tree-fork/nut-js`, Apache-2.0) is published. The upstream repo has no root LICENSE file although its package says Apache-2.0. This is a single-maintainer, supply-chain and licence-clarity risk. **[LEGAL REVIEW]**
-2. **Wake word is a licensing trap.** openWakeWord's code is Apache-2.0 but its pretrained models are CC BY-NC-SA 4.0 (non-commercial). Porcupine's wrapper is Apache-2.0 but its engine needs a Picovoice AccessKey. Neither is a clean base for a custom "Hey Tofu" phrase. Needs a spike.
+2. **Wake word is a licensing trap.** openWakeWord's code is Apache-2.0 but its pretrained models are CC BY-NC-SA 4.0 (non-commercial). Porcupine's wrapper is Apache-2.0 but its engine needs a Picovoice AccessKey. Neither is a clean base for a custom "Hey Corva" phrase. Needs a spike.
 3. **Piper TTS is split.** The MIT repository is archived (2025-08); the successor is GPL-3.0. Voice model licences vary per voice.
 4. **"Open Interpreter" is no longer a computer-control project.** The repository is now a Rust coding agent forked from OpenAI Codex.
 5. **"awesome-jev" is unrelated.** It lists projects built on TypeSafe's proprietary "Jev" decision model, not Jarvis-style assistants. You may have meant a different list.
@@ -223,7 +223,7 @@ Each entry follows: **what it is → what we could reuse → how C0rva would int
 
 ### 6.1 Dodaios — STUDY (heavily)
 - **Reusable ideas.** A four-level risk check (safe / monitor / ask / block); every run recorded; keys held in the OS credential store; a local "wiki" memory the agent reads, writes and cites; routines; wake phrase configurable; a "keyproxy" directory suggests secret isolation; QA and `AGENTS.md` conventions; installer and release engineering (Homebrew tap, Scoop bucket, signed Windows installs).
-- **Why not fork.** Python-centred (installer requires Python 3.11+); ~1.7 GB; product identity and extras conflict with Tofu; trademark file; five months old with very fast churn; the core loop is what we want to own. Forking it would make C0rva a downstream of a project with a different roadmap.
+- **Why not fork.** Python-centred (installer requires Python 3.11+); ~1.7 GB; product identity and extras conflict with Corva; trademark file; five months old with very fast churn; the core loop is what we want to own. Forking it would make C0rva a downstream of a project with a different roadmap.
 - **What C0rva builds anyway.** All of orchestration, policy, verification, memory model, UI.
 - **Action.** Read its safety, approvals and memory docs and its risk-check implementation for design ideas; do not copy code. Record a clean-room note in the ADR.
 
@@ -284,7 +284,7 @@ Each entry follows: **what it is → what we could reuse → how C0rva would int
 
 ### 6.14 Speech
 - **whisper.cpp — WRAP.** Local STT, MIT. Run as a sidecar process or via Node binding; model files managed by a C0rva model register.
-- **sherpa-onnx — WRAP (primary candidate for a single voice runtime).** One Apache-2.0 toolkit covering STT, TTS, VAD and keyword spotting, with Node bindings. It could reduce the number of native dependencies. Needs a spike to confirm quality, latency, a custom "Hey Tofu" phrase and per-model licences.
+- **sherpa-onnx — WRAP (primary candidate for a single voice runtime).** One Apache-2.0 toolkit covering STT, TTS, VAD and keyword spotting, with Node bindings. It could reduce the number of native dependencies. Needs a spike to confirm quality, latency, a custom "Hey Corva" phrase and per-model licences.
 - **Silero VAD — likely ADOPT as a model (verify licence).** Dodaios ships it.
 - **Piper — AVOID** (archived; successor GPL-3.0).
 - **Kokoro (`kokoro-js`, Apache-2.0) — STUDY/spike** as a local neural TTS candidate. OS-native TTS (macOS `say`/AVSpeechSynthesizer, Windows SAPI/OneCore, Linux speech-dispatcher/espeak-ng) is the baseline and has no licence risk. espeak-ng is GPL: use as an OS-provided *external program* only, never linked **[LEGAL REVIEW]**.
@@ -384,7 +384,7 @@ These carry the product's distinct value and must not be borrowed.
 | **Model router** | Chooses provider/model per task by capability, privacy, cost and availability. |
 | **Memory model and store** | Schema, provenance, retention, inspect/correct/export/delete. |
 | **Audit trail** | Append-only, tamper-evident, user-readable. |
-| **Tofu interaction layer** | Personality, conversational turn handling, confirmation phrasing, voice states. |
+| **Corva interaction layer** | Personality, conversational turn handling, confirmation phrasing, voice states. |
 | **UI/UX** | The visible product. |
 | **Cross-capability coordination** | Data hand-off and context between capabilities. |
 | **Model register and licence ledger** | Operational answer to §4.2 item 1. |
@@ -472,7 +472,7 @@ Do **not** run C0rva's logic in the Electron main process or the renderer.
 ```
 ┌───────────────────────── Electron shell (UI only) ─────────────────────────┐
 │ Renderer (sandboxed, no Node)  ◄── typed IPC (Zod) ──►  Main (window,      │
-│ React UI, Tofu, approvals                                tray, hotkeys)    │
+│ React UI, Corva, approvals                                tray, hotkeys)    │
 └───────────────────────────────────┬────────────────────────────────────────┘
                                     │ local authenticated channel
                          ┌──────────▼───────────┐
@@ -626,7 +626,7 @@ Judgement-based and approximate; no measurement exists.
 | GUI-agent loop | ~50% | Optional, later |
 | Orchestration, policy, verification, recovery | ~0–10% | Ideas only |
 | Memory | ~10–20% | Retrieval ideas |
-| UI/UX and Tofu | ~0–5% | Libraries only |
+| UI/UX and Corva | ~0–5% | Libraries only |
 | Packaging, signing, updates | ~50% | Tooling exists; per-OS work is real |
 
 **Overall:** of the engineering effort to reach a credible first public version, roughly **35–50%** is commodity integration that reuse substantially reduces. The remaining half-plus is the differentiating core, UI, security hardening and cross-platform polish, which reuse barely touches. Treat these as planning figures with wide error bars.
@@ -685,7 +685,7 @@ The existing README roadmap is broadly consistent. Suggested changes:
 3. **Electron confirmation.** Are you comfortable treating Electron as the planned shell, subject to spike S5?
 4. **Cloud model default.** Which provider(s) should be first-class initially? This affects the first adapter and the Claude Agent SDK legal question.
 5. **Subscription authentication.** The README mentions "supported authentication and access methods" for development. Is C0rva itself expected to let users sign in with consumer AI subscriptions? (Dodaios advertises this; the policy position needs legal confirmation.)
-6. **Wake word priority.** Is "Hey Tofu" a launch requirement, or is push-to-talk acceptable at first?
+6. **Wake word priority.** Is "Hey Corva" a launch requirement, or is push-to-talk acceptable at first?
 7. **Initial platform priority.** All three at once, or macOS first with Windows/Linux following? The audit assumes cross-platform design from day one but not equal polish on day one.
 8. **Telemetry.** Is any usage telemetry acceptable? (Stagehand and others emit some by default.)
 9. **Communication capability.** Confirmed out of scope until after M6?

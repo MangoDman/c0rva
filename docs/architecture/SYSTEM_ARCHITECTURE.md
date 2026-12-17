@@ -13,7 +13,7 @@ This document describes what C0rva is made of, which parts C0rva owns, how the p
 
 ## 1. What C0rva is
 
-C0rva is a local-first, cross-platform AI computer orchestration platform. A user states an outcome by text (and later voice) through the companion **Tofu**. C0rva understands the request, plans, chooses capabilities and models, checks policy, asks for approval where needed, executes, observes, verifies, recovers where it safely can, and reports honestly what happened.
+C0rva is a local-first, cross-platform AI computer orchestration platform. A user states an outcome by text (and later voice) through the companion **Corva**. C0rva understands the request, plans, chooses capabilities and models, checks policy, asks for approval where needed, executes, observes, verifies, recovers where it safely can, and reports honestly what happened.
 
 C0rva is not a chatbot, a wrapper around one model or agent, a fork of another assistant, or a UI over third-party automation libraries.
 
@@ -34,7 +34,7 @@ C0rva is not a chatbot, a wrapper around one model or agent, a fork of another a
 | Memory model, provenance, deletion, export | SQLite driver, schema validation library (Zod) |
 | Audit/event model | Coding agents (Codex, Goose, opencode, Claude Agent SDK) |
 | Task/context assembly and redaction | Shell framework (Electron) |
-| Tofu interaction layer, UI/UX, design system | OS APIs behind platform adapters |
+| Corva interaction layer, UI/UX, design system | OS APIs behind platform adapters |
 | Client protocol (UI, CLI, future mobile) | |
 
 ## 3. Architectural principles
@@ -63,7 +63,7 @@ C0rva is not a chatbot, a wrapper around one model or agent, a fork of another a
  ┌─────▼──────────────────┴───────────────────────┴──────────────────────┴─────────┐
  │ ELECTRON SHELL  (thin host, no business logic)                                   │
  │  main: windows · tray · hotkeys · native dialogs · core launcher · IPC relay     │
- │  renderer(s): sandboxed UI · Tofu · approvals · task/activity · memory · settings│
+ │  renderer(s): sandboxed UI · Corva · approvals · task/activity · memory · settings│
  └─────────────────────────────────────┬────────────────────────────────────────────┘
                                        │ authenticated local channel (socket/pipe)
  ┌─────────────────────────────────────▼────────────────────────────────────────────┐
@@ -299,7 +299,7 @@ Consequences already built into the design:
 
 | Not now | Why |
 |---|---|
-| Wake word ("Hey Tofu") | Licensing and quality unresolved; push-to-talk first ([ADR-009](adr/ADR-009-voice-strategy.md)) |
+| Wake word ("Hey Corva") | Licensing and quality unresolved; push-to-talk first ([ADR-009](adr/ADR-009-voice-strategy.md)) |
 | Mobile companion, remote access, pairing | M9; only the seams exist |
 | Native accessibility adapters (AX/UIA/AT-SPI) | After the baseline works; spike S8 |
 | UI-TARS or any GUI-model computer use | Later; proposal-only ([ADR-008](adr/ADR-008-computer-control.md)) |

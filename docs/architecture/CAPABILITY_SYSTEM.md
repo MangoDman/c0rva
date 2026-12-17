@@ -123,7 +123,7 @@ The audit and brief offered a long list of example names. The correct initial ab
 | `ext.*` | One operation per adapted external MCP tool | MCP host worker | **Not a peer capability**; see §8 |
 
 **Not capabilities:**
-- **Voice** is an *interaction channel* for Tofu (speech in/out), not something the planner invokes. Its engines sit behind `VoiceActivityDetector`, `SpeechRecognizer`, `SpeechSynthesizer` and (future) `WakeWordDetector` interfaces in the voice worker.
+- **Voice** is an *interaction channel* for Corva (speech in/out), not something the planner invokes. Its engines sit behind `VoiceActivityDetector`, `SpeechRecognizer`, `SpeechSynthesizer` and (future) `WakeWordDetector` interfaces in the voice worker.
 - **Models** are reached through the separate `ModelProvider` API ([MODEL_ARCHITECTURE](MODEL_ARCHITECTURE.md)), not the capability host, because they carry different concerns (egress, cost, data policy).
 - **A generic `MCPCapability`** is rejected: it would make "whatever the server says" a first-class peer. MCP is a provider *source* (§8).
 
@@ -195,7 +195,7 @@ Allowed in principle for external agents to request C0rva operations. It would b
 |---|---|
 | `platformSupport` | Static per descriptor/provider/OS |
 | `availabilityProbe` | Dynamic, includes missing OS permissions and unsupported sessions (for example Wayland) |
-| Planner | Receives only available operations plus a list of *known unavailable* ones with reasons so Tofu can explain limits honestly |
+| Planner | Receives only available operations plus a list of *known unavailable* ones with reasons so Corva can explain limits honestly |
 | UI | Shows capability status and how to fix it (for example "grant Screen Recording") |
 
 ## 10. Rules for adding a capability or provider

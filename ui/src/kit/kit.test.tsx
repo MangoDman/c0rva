@@ -88,7 +88,7 @@ describe('Collapsible', () => {
 })
 
 describe('Avatar, Badge, Empty, Ring', () => {
-  it('Avatar shows the capitalised first letter, and ? for no name', () => { const { rerender, container } = render(<Avatar name="tofu" hue={200} />); expect(container.textContent).toBe('T'); rerender(<Avatar name="" hue={200} />); expect(container.textContent).toBe('?') })
+  it('Avatar shows the capitalised first letter, and ? for no name', () => { const { rerender, container } = render(<Avatar name="corva" hue={200} />); expect(container.textContent).toBe('C'); rerender(<Avatar name="" hue={200} />); expect(container.textContent).toBe('?') })
   it('Badge shows its tone', () => { render(<Badge tone="good">ok</Badge>); expect(screen.getByText('ok').className).toContain('k-good') })
   it('Empty shows title, text and action', () => { render(<Empty icon="chat" title="Nothing" text="Start one" action={<button>New</button>} />); expect(screen.getByText('Nothing')).toBeTruthy(); expect(screen.getByText('Start one')).toBeTruthy(); expect(screen.getByRole('button', { name: 'New' })).toBeTruthy() })
   it('Ring describes itself in words and draws one arc per non-zero part', () => {

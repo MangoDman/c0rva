@@ -145,7 +145,7 @@ Strategy and decision: [ADR-009](adr/ADR-009-voice-strategy.md).
 ### 5.1 Pipeline
 
 ```
-Microphone ──► Audio I/O ──► VAD ──► Speech-to-text ──► text ──► Client Gateway ──► core / Tofu
+Microphone ──► Audio I/O ──► VAD ──► Speech-to-text ──► text ──► Client Gateway ──► core / Corva
                                                                               │
 Speaker ◄── Audio I/O ◄── Text-to-speech ◄── response text ◄──────────────────┘
 ```
@@ -163,7 +163,7 @@ Speaker ◄── Audio I/O ◄── Text-to-speech ◄── response text ◄
 - Spoken requests are user instructions only when initiated by push-to-talk. Ambient audio (television, other people) cannot trigger tasks.
 - **Approvals for R2 and above are never given by voice alone**; they require a UI interaction (or trusted-surface dialog), because speech can be spoofed or misheard.
 - Transcripts are user data: stored only as part of task history under normal retention; raw audio is not retained by default.
-- Tofu does not read secrets aloud; speech output passes through the same redaction as other output.
+- Corva does not read secrets aloud; speech output passes through the same redaction as other output.
 - The listening/processing/speaking state is always visible; the microphone is never open without a visible indicator.
 
 ## 6. Notifications (`notify`)

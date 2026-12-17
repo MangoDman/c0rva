@@ -33,7 +33,7 @@
 
 | # | Check | Result | Evidence / note |
 |---|---|---|---|
-| 1 | Follows the product vision | **Pass** | Understand → plan → policy → execute → observe → verify → recover → report is the enforcement path and lifecycle; Tofu is a client-side interaction layer over core |
+| 1 | Follows the product vision | **Pass** | Understand → plan → policy → execute → observe → verify → recover → report is the enforcement path and lifecycle; Corva is a client-side interaction layer over core |
 | 2 | Follows the open-source audit | **Pass** | No classification changed; refinements listed in ARCHITECTURE_DECISIONS §4 |
 | 3 | Contradictions identified | **Done** | §3 below |
 | 4 | Contradictions resolved where possible | **Done** | §3 below |
@@ -75,7 +75,7 @@
 | U2 | **Local-first vs cloud models by default** | The architecture supports both; which providers are first-class and defaults for sensitive data are product/legal choices | Owner |
 | U3 | **Approval fatigue vs safety** (R2/R3 prompts) | Mitigations designed (preflight, narrow grants, plan approval) but real UX data is needed | Product/UX, measured at M4 |
 | U4 | **Untrusted code execution (scenario C) without a sandbox** | Cannot be solved before S10; documented as explicit-consent path | Security, S10 |
-| U5 | **Voice approvals excluded vs hands-free vision** | Deliberate safety choice; may disappoint "Hey Tofu" expectations | Owner |
+| U5 | **Voice approvals excluded vs hands-free vision** | Deliberate safety choice; may disappoint "Hey Corva" expectations | Owner |
 | U6 | **Linux Wayland computer control** | Platform limitation, not an architectural fault | Accept and communicate |
 | U7 | **Consumer-subscription authentication for agents/models** | Legal/policy question (L2) | Legal |
 | U8 | **Claimed vs measured numbers** (installer size, latency, token budgets) | Spikes S5, S2, S4 will measure; documents use placeholders labelled "initial" | Engineering |

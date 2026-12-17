@@ -3,7 +3,7 @@ import { Kbd, Modal } from './kit'
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const CMD = MAC ? '⌘' : 'Ctrl'
 export const GROUPS: [string, [string[][], string][]][] = [
-  ['Everywhere', [[[['/'], [CMD, 'K']], 'Search chats and agents, or start something'], [[[CMD, 'N']], 'New chat'], [[[CMD, 'J']], 'Show or hide the Computer pane'], [[['⌥', 'Space']], 'Call Tofu, the floating companion, from any app (desktop app)'], [[['?']], 'These shortcuts'], [[['Esc']], 'Close a dialog or menu']]],
+  ['Everywhere', [[[['/'], [CMD, 'K']], 'Search chats and agents, or start something'], [[[CMD, 'N']], 'New chat'], [[[CMD, 'J']], 'Show or hide the Computer pane'], [[['⌥', 'Space']], 'Call Corva, the floating companion, from any app (desktop app)'], [[['?']], 'These shortcuts'], [[['Esc']], 'Close a dialog or menu']]],
   ['Chat', [[[['Enter']], 'Send'], [[['Shift', 'Enter']], 'New line'], [[[CMD, '.']], 'Stop the running task']]],
 ]
 export function Shortcuts({ close }: { close: () => void }) {

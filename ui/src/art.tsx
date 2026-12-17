@@ -43,7 +43,7 @@ export function Shader({ className = '' }: { className?: string }) {
 }
 
 /** The pointer the agent moves around your screen: a pointer with a name tag, and a ripple when it clicks. */
-export function AgentCursor({ x, y, label = 'Tofu', clicking = false, style }: { x: number | string; y: number | string; label?: string; clicking?: boolean; style?: CSSProperties }) {
+export function AgentCursor({ x, y, label = 'Corva', clicking = false, style }: { x: number | string; y: number | string; label?: string; clicking?: boolean; style?: CSSProperties }) {
   return <div className={`acursor${clicking ? ' click' : ''}`} style={{ left: x, top: y, ...style }} aria-hidden>
     <i className="ripple" />
     <svg width="26" height="30" viewBox="0 0 30 34"><path d="M5 3l20 11.2-8.4 2.4-4.6 8.2z" fill="var(--accent)" stroke="#fff" strokeWidth="2.4" strokeLinejoin="round" /></svg>

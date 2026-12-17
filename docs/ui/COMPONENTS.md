@@ -19,6 +19,6 @@ Every control is built in `ui/src/kit` (no UI library). Each behaviour below is 
 
 **Agent cursor (`AgentCursor`).** Accent pointer with a name tag; glides to each planned action in the Computer pane and ripples while a task runs.
 
-**Tofu island (companion window).** A black shape flush with the top edge of the screen so it merges with the notch (or sits as a pill where there is none). After FaceUnlock: it springs wider when active (`cubic-bezier(.3,1.35,.5,1)`), a blue light (`#0091ff`) flows out below it and stays on while working, four arcs spin around the mark, join into one ring when Tofu needs your OK (white), and a tick draws in when a task finishes, then it draws back. Option+Space shows or hides it; click opens the chat; Esc collapses.
+**Corva island (companion window).** A black shape flush with the top edge of the screen so it merges with the notch (or sits as a pill where there is none). After FaceUnlock: it springs wider when active (`cubic-bezier(.3,1.35,.5,1)`), a blue light (`#0091ff`) flows out below it and stays on while working, four arcs spin around the mark, join into one ring when Corva needs your OK (white), and a tick draws in when a task finishes, then it draws back. Option+Space shows or hides it; click opens the chat; Esc collapses.
 
 **Windows, macOS, Linux.** The shell is Tauri 2, which targets all three; the notch pill places itself at top centre of the primary screen on every platform. Only macOS has been built and run so far.

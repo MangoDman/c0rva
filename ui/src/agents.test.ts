@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dueAutos, type Automation } from './agents'
 
-const a = (every: Automation['every'], last: number): Automation => ({ id: every + last, name: 'n', agent: 'tofu', prompt: 'p', every, last })
+const a = (every: Automation['every'], last: number): Automation => ({ id: every + last, name: 'n', agent: 'corva', prompt: 'p', every, last })
 
 describe('automations', () => {
   it('never runs a manual automation on its own', () => { expect(dueAutos([a('manual', 0)], 1e12)).toEqual([]) })

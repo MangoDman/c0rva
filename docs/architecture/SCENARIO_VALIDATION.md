@@ -10,11 +10,11 @@ Each scenario is walked through the pipeline: **Request → Understanding → Pl
 
 ---
 
-## Scenario A — "Hey Tofu, open Safari and search for cleaning businesses in Canberra."
+## Scenario A — "Hey Corva, open Safari and search for cleaning businesses in Canberra."
 
 | Stage | Walkthrough |
 |---|---|
-| **Request** | Spoken via push-to-talk (the wake phrase "Hey Tofu" is future; v1 uses a button/shortcut). Transcribed locally; a task is created by the user via the voice channel. |
+| **Request** | Spoken via push-to-talk (the wake phrase "Hey Corva" is future; v1 uses a button/shortcut). Transcribed locally; a task is created by the user via the voice channel. |
 | **Understanding** | Brief: open Safari; run a web search for "cleaning businesses in Canberra". Success criteria: Safari frontmost, showing search results for that query. No clarification needed. Memory recall: default search engine preference if any. |
 | **Planning** | Two steps: (1) open Safari (2) navigate it to the search results. Preflight: `computer.apps` only; max risk R1; no file/network grants. |
 | **Policy** | `computer.apps.open(Safari)`: R1, user-authored argument → ALLOW_NOTIFY. `computer.apps.openUrl(search URL, app=Safari)`: URL composed from the user's words and a known search origin → R1 → ALLOW_NOTIFY. No input synthesis is needed, so no Accessibility permission is required. |
@@ -55,7 +55,7 @@ Each scenario is walked through the pipeline: **Request → Understanding → Pl
 | **Request** | A URL is supplied by the user. |
 | **Understanding** | The URL is trusted as *the user's choice*, but everything in the repository is untrusted content. Success: the project's app runs and responds locally. |
 | **Planning** | Steps: clone; read README/config (untrusted); determine install/run steps; install deps; run; check. Preflight: `git.clone` (R3: downloads untrusted code), `terminal` install/run (R2, code execution), network egress, possibly system packages. The task becomes **exposed** as soon as the README is read. |
-| **Policy** | `git.clone` into a new directory: ASK (trusted-surface), hardened git profile (hooks disabled). Commands derived from the README: each is R2 with provenance "from the repository"; **fetch-and-execute patterns denied**; `sudo` denied (HR-5) — Tofu tells the user what they would have to run. Binding of commands to the project directory. |
+| **Policy** | `git.clone` into a new directory: ASK (trusted-surface), hardened git profile (hooks disabled). Commands derived from the README: each is R2 with provenance "from the repository"; **fetch-and-execute patterns denied**; `sudo` denied (HR-5) — Corva tells the user what they would have to run. Binding of commands to the project directory. |
 | **Approval** | Per-command approvals showing exact argv and provenance; a plain-language warning: "this runs code from the internet with your permissions". Until an OS sandbox exists, this is the highest-risk common scenario; the plan may be *declined by policy* in Careful mode. |
 | **Capability selection** | `git.clone`, `terminal.run`, `files.read` for config; `browser` or HTTP check to confirm it is running. |
 | **Execution** | Install; start the dev server as a managed process with port detection. |

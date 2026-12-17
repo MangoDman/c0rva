@@ -18,13 +18,13 @@ This describes **what the user experiences** as a task moves through C0rva. The 
 3. **Ask rarely, ask well.** Prompts are for consequential decisions. A good plan and narrow grants keep interruptions few.
 4. **Stay interruptible.** Stop and pause are always one action away, including by global shortcut.
 5. **Honest results.** The final message states what was done, what was checked, what changed, and what was not done.
-6. **Tofu is calm.** Short, clear, no theatrics.
+6. **Corva is calm.** Short, clear, no theatrics.
 
 ## 2. States the user sees
 
 | User-facing state | Internal | What the user sees |
 |---|---|---|
-| **Received** | Requested | The request echoed back; Tofu acknowledges |
+| **Received** | Requested | The request echoed back; Corva acknowledges |
 | **Understanding** | Understanding | "Here is what I think you want" (the Brief); clarifying questions if needed |
 | **Planning** | Planning | A short plan the user can read (steps in plain language, what each will touch) |
 | **Needs you** | Waiting(user_input, plan_approval, step_approval, os_permission) | A clear card: what is needed, why, the exact details, and the choices |
@@ -41,7 +41,7 @@ This describes **what the user experiences** as a task moves through C0rva. The 
 
 | Moment | What happens | User choices |
 |---|---|---|
-| **Clarification** | Tofu asks only what it cannot reasonably infer or recall | Answer, skip, cancel |
+| **Clarification** | Corva asks only what it cannot reasonably infer or recall | Answer, skip, cancel |
 | **Plan review** | Shown when the task is large, risky, or the user prefers it | Approve, edit, cancel |
 | **Permission request** | A scope the task needs but does not have ("Write to ~/Developer/cleaning-site") | Allow once / for this task / always for this folder / deny |
 | **Action approval** | A specific consequential action with exact details, reversibility and where data goes | Approve once / this task (when safe) / deny / deny and stop |
@@ -52,7 +52,7 @@ This describes **what the user experiences** as a task moves through C0rva. The 
 ## 4. What an approval looks like (content)
 
 - **What:** "Move 14 files (212 MB) to the Trash" with the list and the folder.
-- **Why:** Tofu's one-line reason, clearly attributed to Tofu.
+- **Why:** Corva's one-line reason, clearly attributed to Corva.
 - **Risk and reversibility:** "Can be restored from the Trash."
 - **Data:** "Nothing leaves this computer." or "This text will be sent to <provider>."
 - **Provenance:** "This web address came from a page I read." (when relevant)
@@ -76,7 +76,7 @@ Everything in this card is generated from the action's structured details, not f
 ## 7. After the task
 
 The **Report** (see [VERIFICATION_AND_RECOVERY](../architecture/VERIFICATION_AND_RECOVERY.md) §6) is part of the task record:
-- What was asked and what Tofu understood.
+- What was asked and what Corva understood.
 - What was done, in order.
 - What was checked and how strongly ("verified by reading the file back" vs "reported by the tool, not independently confirmed").
 - What changed on the computer, with **undo** where available.
@@ -87,7 +87,7 @@ The user can open "Why?" for any step to see the decision and approval trail (ex
 
 ## 8. Failure and recovery as the user sees it
 
-| Situation | Tofu behaviour |
+| Situation | Corva behaviour |
 |---|---|
 | Temporary problem | Retries quietly within limits; mentions it in the report |
 | Different approach needed | Says "That didn't work; trying another way" and shows the revised plan if it widens scope |
@@ -98,7 +98,7 @@ The user can open "Why?" for any step to see the decision and approval trail (ex
 
 ## 9. Voice interactions
 
-Voice is another way to *submit and converse*; it follows the same lifecycle. Push-to-talk is explicit and visible. Spoken requests become tasks; approvals for consequential actions are made on screen, not by voice. Tofu may speak progress and results briefly.
+Voice is another way to *submit and converse*; it follows the same lifecycle. Push-to-talk is explicit and visible. Spoken requests become tasks; approvals for consequential actions are made on screen, not by voice. Corva may speak progress and results briefly.
 
 ## 10. Not in this version
 

@@ -151,7 +151,7 @@ Autonomy is stored in settings and audited when changed; it can be lowered immed
 | Risk class, reversibility, undo plan | Descriptor + policy |
 | Data egress | What leaves the machine and to whom |
 | Provenance flags | "This address came from a web page"; "Task has read untrusted content" |
-| Reason | The model's stated rationale, shown clearly labelled as Tofu's explanation |
+| Reason | The model's stated rationale, shown clearly labelled as Corva's explanation |
 | Options | Approve once · Approve for this task (when scope-safe) · Approve always for this narrow scope (when allowed) · Deny · Deny and stop task |
 | Binding | The invocation **digest**; approval is single-use and expires |
 

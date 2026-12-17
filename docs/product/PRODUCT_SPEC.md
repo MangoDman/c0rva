@@ -8,12 +8,12 @@
 
 ## Vision
 
-C0rva is a local-first, cross-platform AI computer orchestration platform. Through its companion, **Tofu**, a user states an outcome and C0rva coordinates AI models, applications, tools, files and devices to achieve it — understanding, planning, checking permission, acting, observing, verifying, recovering where safe, and reporting honestly. It does not merely answer; it gets things done on the user's computer.
+C0rva is a local-first, cross-platform AI computer orchestration platform. Through its companion, **Corva**, a user states an outcome and C0rva coordinates AI models, applications, tools, files and devices to achieve it — understanding, planning, checking permission, acting, observing, verifying, recovering where safe, and reporting honestly. It does not merely answer; it gets things done on the user's computer.
 
 ## Product model
 
 - **Proprietary commercial product.** No open-source licence is selected for C0rva itself (README). Open-source dependencies are used where their licences permit proprietary distribution ([DEPENDENCY_POLICY](../DEPENDENCY_POLICY.md)).
-- **C0rva-owned:** orchestration, task system, policy and permissions, verification, memory, capability contracts, model routing, recovery, Tofu interaction, UX.
+- **C0rva-owned:** orchestration, task system, policy and permissions, verification, memory, capability contracts, model routing, recovery, Corva interaction, UX.
 - **Replaceable underneath:** models, automation libraries, speech engines, browser tooling, shell framework.
 
 ## Goals

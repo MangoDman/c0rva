@@ -27,6 +27,7 @@ const PATHS = {
   doc: 'M7 3.5h6.5L19 9v10.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1zM13.5 3.5V9H19M9 13h6M9 16.5h4',
   bulb: 'M9.5 18h5M10.2 21h3.6M12 3.5a5.8 5.8 0 0 0-3.4 10.5c.6.5 1 1.2 1 2h4.8c0-.8.4-1.5 1-2A5.8 5.8 0 0 0 12 3.5z',
   play: 'M8 5.5l10 6.5-10 6.5z',
+  mic: 'M12 3.5a3 3 0 0 1 3 3V11a3 3 0 0 1-6 0V6.5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5M9 20.5h6',
   cursor: 'M6 4l12 6.2-5.2 1.6L10.5 17z',
 } as const
 export type IconName = keyof typeof PATHS
