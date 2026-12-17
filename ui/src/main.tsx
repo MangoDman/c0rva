@@ -73,6 +73,11 @@ function App() {
   const open = (id: string) => { setTid(id); setView('chat'); setFocus('') }
   useEffect(() => { const f = () => { const g = store('corva-goto', ''); if (g) { keep('corva-goto', ''); open(g) } }; addEventListener('focus', f); return () => removeEventListener('focus', f) }) // eslint-disable-line react-hooks/exhaustive-deps
   const asking = items.filter(i => i.kind === 'ask' && i.result === 'open').length
+  // Sounds in the main window: a need-you chime, a finish bloom, a soft low note on trouble. Only while this window is in use, so the pill is not doubled.
+  const wasLive = useRef(false), wasAsking = useRef(0), errs = useRef(s.feed.filter(i => i.kind === 'error').length)
+  useEffect(() => { const on = document.hasFocus(); if (on && wasLive.current && live.length === 0) play('done'); wasLive.current = live.length > 0 }, [live.length])
+  useEffect(() => { if (document.hasFocus() && asking > wasAsking.current) play('notice'); wasAsking.current = asking }, [asking])
+  useEffect(() => { const n = s.feed.filter(i => i.kind === 'error').length; if (document.hasFocus() && n > errs.current) play('error'); errs.current = n }, [s.feed])
 
   return <>{view === 'chat' && <IconButton className={`docktoggle${pane ? ' on' : ''}`} icon="dock" label={pane ? 'Hide Computer' : 'Show Computer'} aria-pressed={pane} onClick={() => setPane(p => { keep('corva-pane', p ? 'off' : 'on'); return !p })} />}
   {native && <IconButton className="pilltoggle" icon="pill" label="Ask bar (Option+Space)" title="Show or hide the ask bar (Option+Space)" onClick={() => void import('@tauri-apps/api/core').then(c => c.invoke('companion_toggle'))} />}
