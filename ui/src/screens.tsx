@@ -65,6 +65,7 @@ export function PrivacyPane({ s, engine }: { s: State; engine: boolean }) {
 export function AboutPane() {
   return <Pane>
     <div className="row2"><div><b>Corva</b><small>A voice and screen assistant for your computer. Open source, MIT license.</small></div><Badge>0.1</Badge></div>
+    <div className="row2"><div><b>Setup</b><small>Go through the first-run steps again: brain, permissions, voice.</small></div><Button onClick={() => dispatchEvent(new Event('corva-onboard'))}>Run setup again</Button></div>
     <p className="muted">Corva is open source under the MIT license. Notices for the code it builds on are kept in the NOTICE file.</p>
   </Pane>
 }
