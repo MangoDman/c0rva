@@ -530,3 +530,4 @@ nav:not(.snav){position:absolute!important;left:0;top:0;bottom:0;width:var(--sw)
 .sidetoggle{position:fixed!important;left:84px;top:8px;z-index:70}
 .top{padding-left:18px!important;transition:padding-left .34s var(--ease)}.app.closed .top{padding-left:128px!important}
 nav .brand{padding-left:6px}
+body:has(.onb) .sidetoggle{display:none!important}
