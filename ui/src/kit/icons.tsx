@@ -1,6 +1,6 @@
 // Corva icons: Lucide (ISC licence), mapped to Corva's icon names so screens never import it directly.
 import type { SVGProps } from 'react'
-import { ArrowDown, Check, ChevronDown, ChevronRight, PanelRight, CircleHelp, Clock, Command, Copy, Ellipsis, FileText, Lightbulb, Mail, Maximize2, MessageSquare, Mic, Monitor, Moon, MousePointer2, PanelLeft, Play, Plus, RotateCw, Search, SendHorizontal, ShieldCheck, SlidersHorizontal, Sparkles, Square, SquarePen, StickyNote, Sun, ThumbsDown, ThumbsUp, Trash2, Users, X } from 'lucide-react'
+import { RectangleHorizontal, ArrowDown, Check, ChevronDown, ChevronRight, PanelRight, CircleHelp, Clock, Command, Copy, Ellipsis, FileText, Lightbulb, Mail, Maximize2, MessageSquare, Mic, Monitor, Moon, MousePointer2, PanelLeft, Play, Plus, RotateCw, Search, SendHorizontal, ShieldCheck, SlidersHorizontal, Sparkles, Square, SquarePen, StickyNote, Sun, ThumbsDown, ThumbsUp, Trash2, Users, X } from 'lucide-react'
 
 const ICONS = {
   copy: Copy,
@@ -40,6 +40,7 @@ const ICONS = {
   mic: Mic,
   cursor: MousePointer2,
   dock: PanelRight,
+  pill: RectangleHorizontal,
 } as const
 export type IconName = keyof typeof ICONS
 export const ICON_NAMES = Object.keys(ICONS) as IconName[]
