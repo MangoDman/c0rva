@@ -6,7 +6,7 @@ import { keep, store } from './store'
 import { native } from './brain'
 
 export type PetState = 'idle' | 'busy' | 'listen' | 'ask' | 'done' | 'error' | 'off' | 'walk' | 'sleep'
-export interface PetDef { id: string; name: string; blurb: string; pal: Record<string, string>; rows: string[] }
+export interface PetDef { id: string; name: string; blurb: string; pal: Record<string, string>; rows: string[]; side?: string[] }
 
 // Sprites are built from a few shapes, then shaded with a top-left light, outlined and given a face, so every pet is
 // 24 pixels square with highlights, shadows and a dark edge. Roles pick a colour ramp: 0 body, 1 accent, 2 third.
@@ -74,6 +74,32 @@ export const PETS: PetDef[] = [
     [...eyes(8, 9), ...eyes(14, 9), [11, 14, 'k'], [12, 14, 'k'], [11, 15, 'k'], [12, 15, 'k'], ...blush(5, 13), ...blush(17, 13), [6, 6, 'W'], [7, 5, 'W']]) },
 ]
 
+// Side views, facing right, used while a pet walks. The shared flip turns them to face left.
+const SIDE: Record<string, string[]> = {
+  orbie: sprite([{ x: 11, y: 13, w: 9, h: 9.5 }, { x: 8, y: 22, w: 2.4, h: 1.3 }, { x: 14.5, y: 22, w: 2.4, h: 1.3 }],
+    [...eyes(14, 11), [16, 16, 'k'], [17, 16, 'k'], [18, 15, 'k'], ...blush(12, 15), [6, 8, 'W'], [7, 7, 'W'], [8, 6, 'W'], [5, 9, 'W']]),
+  drip: sprite([{ x: 10, y: 4.5, w: 1.7, h: 3.4 }, { x: 10.8, y: 9.5, w: 4.5, h: 5 }, { x: 11.5, y: 15, w: 8, h: 7.6 }, { x: 8, y: 22.4, w: 2.2, h: 1.2 }, { x: 14.5, y: 22.4, w: 2.2, h: 1.2 }],
+    [...eyes(14, 13), [16, 17, 'k'], [17, 17, 'k'], [18, 16, 'k'], ...blush(12, 16), [6, 12, 'W'], [6, 13, 'W'], [7, 11, 'W']]),
+  ember: sprite([{ x: 11, y: 16, w: 7.5, h: 6 }, { x: 9, y: 6.5, w: 4, h: 6.5, role: 1 }, { x: 5.4, y: 10, w: 2.6, h: 4.2, role: 1 }, { x: 13.4, y: 8.5, w: 2.4, h: 4, role: 1 }, { x: 9, y: 8.5, w: 2.1, h: 3.6, role: 2 },
+      { x: 8, y: 22, w: 2.4, h: 1.4 }, { x: 14.5, y: 22, w: 2.4, h: 1.4 }],
+    [...eyes(14, 14), [16, 18, 'k'], [17, 18, 'k'], [18, 17, 'k'], ...blush(12, 17)]),
+  owlet: sprite([{ x: 13.5, y: 4.5, w: 2, h: 3.4 }, { x: 4, y: 19, w: 2.4, h: 3, role: 1 }, { x: 11, y: 13.5, w: 7.6, h: 8.6 }, { x: 14.2, y: 17.6, w: 3.6, h: 4.6, role: 2 }, { x: 8, y: 15, w: 3.4, h: 5, role: 1 }, { x: 14.6, y: 10.5, w: 3.4, h: 3.4, role: 2 }],
+    [[14, 10, 'e'], [15, 10, 'e'], [14, 11, 'e'], [15, 11, 'e'], [14, 12, 'e'], [15, 12, 'e'], [14, 10, 'W'], [18, 12, 'y'], [19, 12, 'y'], [18, 13, 'y'], [19, 13, 'y'], [20, 13, 'y'],
+      [8, 12, 'S'], [8, 15, 'S'], [9, 17, 'S'], [7, 18, 'S'], [13, 17, 'x'], [14, 18, 'x'], [15, 17, 'x'], [14, 20, 'x'], [15, 21, 'x'], [9, 22, 'y'], [10, 22, 'y'], [11, 22, 'y'], [14, 22, 'y'], [15, 22, 'y'], [16, 22, 'y']]),
+  pebble: sprite([{ x: 11, y: 15, w: 9.6, h: 7.5 }, { x: 10.5, y: 9, w: 6.2, h: 2.4, role: 1 }, { x: 10.5, y: 5, w: 0.9, h: 2.4, role: 1 }, { x: 13, y: 3.6, w: 2.2, h: 1.1, role: 1 }, { x: 8, y: 4.6, w: 1.9, h: 1, role: 1 },
+      { x: 7, y: 22, w: 2.6, h: 1.2, role: 2 }, { x: 15, y: 22, w: 2.6, h: 1.2, role: 2 }],
+    [...eyes(15, 13), [18, 17, 'k'], [19, 17, 'k'], ...blush(13, 16), [17, 11, 'd'], [16, 12, 'd'], [5, 12, 'h'], [6, 11, 'h'], [5, 19, 'd'], [6, 19, 'd']]),
+  sprout: sprite([{ x: 11, y: 16.5, w: 6.8, h: 6.5 }, { x: 11, y: 9.5, w: 0.8, h: 3, role: 2 }, { x: 7.2, y: 7, w: 3.6, h: 2, role: 1 }, { x: 14.6, y: 5.6, w: 3.2, h: 1.8, role: 1 }, { x: 11, y: 6, w: 1.5, h: 1.5, role: 1 },
+      { x: 8.5, y: 22.5, w: 2, h: 1, role: 2 }, { x: 14, y: 22.5, w: 2, h: 1, role: 2 }],
+    [...eyes(14, 15), [16, 19, 'k'], [17, 19, 'k'], [18, 18, 'k'], ...blush(12, 18), [6, 14, 'W'], [7, 13, 'W']]),
+  stack: sprite([{ k: 'r', x: 11, y: 20.2, w: 7, h: 3.2 }, { k: 'r', x: 11.6, y: 14.6, w: 6.5, h: 3.2 }, { k: 'r', x: 12, y: 9, w: 6, h: 3.2 }, { x: 12, y: 4, w: 0.8, h: 2 }, { x: 12, y: 2.4, w: 1.6, h: 1.6, role: 2 }],
+    [...eyes(14, 7), [16, 11, 'k'], [17, 11, 'k'], [7, 14, 'W'], [7, 20, 'W'], [10, 14, 'y'], [12, 14, 'y'], [9, 20, 'e'], [10, 20, 'e'], [11, 20, 'e']]),
+  glim: sprite([{ x: 11, y: 10.5, w: 7.6, h: 8.6 }, { k: 'r', x: 11, y: 16, w: 7.6, h: 5.8 }, { x: 3.4, y: 17.6, w: 2.2, h: 1.6 }, { x: 17.4, y: 14.6, w: 1.7, h: 2.4 },
+      { x: 6.6, y: 22.2, w: 1.6, h: 1.5, cut: true }, { x: 11, y: 22.2, w: 1.6, h: 1.5, cut: true }, { x: 15, y: 22.2, w: 1.5, h: 1.5, cut: true }],
+    [...eyes(14, 9), [17, 14, 'k'], [18, 14, 'k'], ...blush(12, 13), [6, 6, 'W'], [7, 5, 'W']]),
+}
+PETS.forEach(p => { p.side = SIDE[p.id] })
+
 export const petOf = (id: string) => PETS.find(p => p.id === id)
 export const currentPet = () => store('corva-pet', 'orbie')
 export const setPet = (id: string) => { keep('corva-pet', id); dispatchEvent(new Event('corva-pet')) }
@@ -96,11 +122,12 @@ export async function syncPetWindow(id: string) {
 
 /** One pet, drawn crisp, with a ground shadow. `state` picks how it moves. */
 export function Pet({ pet, state = 'idle', size = 64, label, face }: { pet: PetDef; state?: PetState; size?: number; label?: string; face?: 'left' | 'right' }) {
-  const h = pet.rows.length, W = pet.rows[0].length
+  const rows = state === 'walk' && pet.side ? pet.side : pet.rows
+  const h = rows.length, W = rows[0].length
   return <span className="pet" data-state={state} data-face={face} style={{ width: size, height: size * 1.25 }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
     <i className="shadow" />
     <svg className="body" viewBox={`0 0 ${W} ${h}`} shapeRendering="crispEdges">
-      {pet.rows.flatMap((row, y) => {
+      {rows.flatMap((row, y) => {
         const pad = Math.max(0, W - row.length), left = Math.floor(pad / 2)
         return [...row].map((ch, i) => ch === '.' || ch === ' ' ? null : <rect key={`${y}-${i}`} className={ch === 'e' || ch === 'W' ? 'eye' : undefined} x={left + i} y={y} width={1} height={1} fill={pet.pal[ch] ?? '#000'} />)
       })}
