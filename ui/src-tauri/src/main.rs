@@ -150,16 +150,14 @@ fn brain_close(window: WebviewWindow, relay: State<'_, Relay>) { relay.0.lock().
 
 /// Corva's ask bar, in the manner of Siri on the Mac: a glass panel under the notch (below the menu bar) at the top
 /// centre of the screen. It stays until you close it, so you can keep working, and grows downward to show answers.
-const WIDTH: f64 = 600.0;
-const TOP: f64 = 46.0;
+const WIDTH: f64 = 560.0; // 500 panel + 30 of room for the glow each side
+const TOP: f64 = 16.0;
 
 fn companion(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     if let Some(w) = app.get_webview_window("companion") { return Ok(w); }
-    let mut b = WebviewWindowBuilder::new(app, "companion", WebviewUrl::App("index.html#/companion".into()))
-        .title("Corva").inner_size(WIDTH, 68.0).decorations(false).transparent(true).shadow(true)
+    let b = WebviewWindowBuilder::new(app, "companion", WebviewUrl::App("index.html#/companion".into()))
+        .title("Corva").inner_size(WIDTH, 112.0).decorations(false).transparent(true).shadow(false)
         .always_on_top(true).skip_taskbar(true).resizable(false).visible_on_all_workspaces(true).visible(false);
-    // Real glass behind the panel on macOS and Windows; elsewhere the page draws its own solid surface.
-    b = b.effects(tauri::utils::config::WindowEffectsConfig { effects: vec![tauri::utils::WindowEffect::Popover], state: None, radius: Some(24.0), color: None, interactive: false });
     let w = b.build()?;
     if let Ok(Some(m)) = w.primary_monitor() {
         let f = m.scale_factor(); let screen = m.size().to_logical::<f64>(f); let origin = m.position().to_logical::<f64>(f);
@@ -177,7 +175,7 @@ fn companion_toggle(app: AppHandle) -> Result<bool, String> {
 
 /// Fit the window to its content, keeping the top edge where it is.
 #[tauri::command]
-fn companion_height(window: WebviewWindow, height: f64) -> Result<(), String> { window.set_size(LogicalSize::new(WIDTH, height.clamp(68.0, 560.0))).map_err(|e| e.to_string()) }
+fn companion_height(window: WebviewWindow, height: f64) -> Result<(), String> { window.set_size(LogicalSize::new(WIDTH, height.clamp(112.0, 640.0))).map_err(|e| e.to_string()) }
 
 #[tauri::command]
 fn companion_hide(window: WebviewWindow) -> Result<(), String> { window.hide().map_err(|e| e.to_string()) }
@@ -200,6 +198,14 @@ fn main() {
             let hotkey = Shortcut::new(Some(Modifiers::ALT), Code::Space);
             let handle = app.handle().clone();
             app.global_shortcut().on_shortcut(hotkey, move |_, _, ev| { if ev.state() == ShortcutState::Pressed { let _ = companion_toggle(handle.clone()); } })?;
+            // Hold Control+Space anywhere to talk, let go to send (the same gesture as the Corva Mac app). It opens the ask bar
+            // and tells it when the keys go down and up. If another app already owns the keys, Option+Space still works.
+            let talk = Shortcut::new(Some(Modifiers::CONTROL), Code::Space);
+            let h2 = app.handle().clone();
+            let _ = app.global_shortcut().on_shortcut(talk, move |_, _, ev| {
+                let down = ev.state() == ShortcutState::Pressed;
+                if let Ok(w) = companion(&h2) { if down && !w.is_visible().unwrap_or(false) { let _ = w.show(); } let _ = w.emit("companion://talk", if down { "down" } else { "up" }); }
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, app_theme, companion_toggle, companion_height, companion_hide, companion_open_main])
