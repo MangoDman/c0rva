@@ -442,3 +442,10 @@ header.page{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header.page 
 .onb .art{min-height:0;padding:28px 0 16px;flex:none}.onb .sheet{min-height:0}.onb footer{position:sticky;bottom:-22px;background:var(--panel);margin:auto -4px -22px;padding:14px 4px 20px;border-top:1px solid var(--line)}
 @media(max-height:760px){.onb h2{font-size:26px}.onb .sheet{gap:9px}}
 .perm2{grid-template-columns:1fr auto auto;padding:10px 14px}.smain .perms{margin-bottom:10px}
+
+/* native window: overlay title bar, traffic lights sit on the app surface */
+.dragbar{position:fixed;top:0;left:0;right:0;height:30px;z-index:60;-webkit-app-region:drag}
+nav{padding-top:46px!important;background:color-mix(in srgb,var(--panel) 55%,transparent)!important;backdrop-filter:blur(30px) saturate(1.6)!important}
+nav .brand{padding-top:0}
+.top{padding-top:14px}
+body{-webkit-user-select:none}input,textarea,.feed,.bubble,pre,code,p{-webkit-user-select:text}

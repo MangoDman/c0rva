@@ -74,7 +74,8 @@ function App() {
   useEffect(() => { const f = () => { const g = store('corva-goto', ''); if (g) { keep('corva-goto', ''); open(g) } }; addEventListener('focus', f); return () => removeEventListener('focus', f) }) // eslint-disable-line react-hooks/exhaustive-deps
   const asking = items.filter(i => i.kind === 'ask' && i.result === 'open').length
 
-  return <><div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
+  return <><div className="dragbar" data-tauri-drag-region aria-hidden />
+  <div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
     <nav aria-label="Main">
       <div className="brand"><Mark size={24} /><b>Corva</b><IconButton icon="sidebar" label="Hide sidebar" onClick={() => setSide(false)} /></div>
       <Button variant="primary" className="newchat" icon="plus" onClick={newChat}>New chat<kbd className="k-kbd">⌘N</kbd></Button>
