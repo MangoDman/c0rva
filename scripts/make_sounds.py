@@ -6,7 +6,7 @@ import math, random, struct, wave, pathlib
 RATE = 44100
 OUT = pathlib.Path(__file__).resolve().parent.parent / "ui" / "public" / "sounds"
 # D major pentatonic: D E F# A B
-N = {"B2": 123.47, "D3": 146.83, "F#3": 185.0, "A3": 220.0, "B3": 246.94, "D4": 293.66, "E4": 329.63, "F#4": 369.99, "A4": 440.0,
+N = {"G4": 392.0, "C5": 523.25, "G5": 783.99, "C6": 1046.5, "E6": 1318.51, "G6": 1568.0, "E5b": 659.25, "B2": 123.47, "D3": 146.83, "F#3": 185.0, "A3": 220.0, "B3": 246.94, "D4": 293.66, "E4": 329.63, "F#4": 369.99, "A4": 440.0,
      "B4": 493.88, "D5": 587.33, "E5": 659.25, "F#5": 739.99, "A5": 880.0, "B5": 987.77, "D6": 1174.66, "F#6": 1479.98, "A6": 1760.0}
 def at(sec): return int(RATE * sec)
 
@@ -73,18 +73,22 @@ def save(name, samples, peak=0.5, wet=0.2, size=1.0, pan=0.0, soften=9000):
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(data)
 
 OUT.mkdir(parents=True, exist_ok=True)
-# Soft, airy and brief: high glassy "twinkles" that glide upward, like an assistant waking up. Quiet by design.
-def tw(note, length, gain=0.7, frm=None):
-    return pluck(N[note], length, gain, glide=(N[frm] if frm else None), bright=.55, body=0)
-KW = dict(wet=0.10, size=0.7, soften=7500)
-save("open",    mix((0, tw("A5", .26, .6, "E5")), (at(.06), tw("D6", .34, .7, "A5"))), 0.17, **KW)
-save("retract", mix((0, tw("D6", .2, .5)), (at(.05), tw("A5", .26, .5, "D6"))), 0.13, **KW)
-save("start",   mix((0, tw("A5", .2, .6, "F#5")), (at(.05), tw("D6", .3, .65))), 0.15, **KW)
-save("stop",    mix((0, tw("D6", .18, .5)), (at(.05), tw("A5", .26, .5))), 0.12, **KW)
-save("send",    mix((0, tw("D6", .2, .6, "A5"))), 0.13, **KW)
-save("notice",  mix((0, tw("F#6", .3, .6)), (at(.11), tw("A6", .4, .55))), 0.14, **KW)
-save("done",    mix((0, tw("D6", .3, .5)), (at(.07), tw("F#6", .3, .5)), (at(.14), tw("A6", .5, .55))), 0.15, **KW)
-save("error",   mix((0, tw("A5", .26, .6, "D6")), (at(.09), tw("F#5", .36, .6))), 0.13, **KW)
-save("tap",     mix((0, tw("A6", .08, .6))), 0.09, **KW)
-save("hover",   mix((0, tw("D6", .05, .5))), 0.04, **KW)
+# Warm, rich and calm: soft marimba-glass bells in C major with a slow bloom, a gently detuned double for width
+# and a roomy tail. Mid register, never shrill.
+def tw(note, length, gain=0.8, frm=None):
+    f = N[note]; g = N[frm] if frm else None
+    a = pluck(f, length, gain, glide=g, bright=.85, body=.55)
+    b = pluck(f * 1.004, length, gain * .7, glide=(g * 1.004 if g else None), bright=.7, body=.3)
+    return mix((0, a), (at(.004), b))
+KW = dict(wet=0.26, size=1.0, soften=6500)
+save("open",    mix((0, tw("G5", .55, .7, "C5")), (at(.09), tw("C6", .7, .8))), 0.30, **KW)
+save("retract", mix((0, tw("C6", .4, .6)), (at(.08), tw("G5", .55, .6, "C6"))), 0.24, **KW)
+save("start",   mix((0, tw("E5", .4, .7)), (at(.08), tw("G5", .6, .8))), 0.26, **KW)
+save("stop",    mix((0, tw("G5", .4, .6)), (at(.08), tw("E5", .55, .65))), 0.23, **KW)
+save("send",    mix((0, tw("E5", .45, .7, "C5")), (at(.07), tw("G5", .5, .55))), 0.24, **KW)
+save("notice",  mix((0, tw("G5", .6, .7)), (at(.16), tw("C6", .8, .7))), 0.27, **KW)
+save("done",    mix((0, tw("C5", .6, .7)), (at(.1), tw("E5", .6, .7)), (at(.2), tw("G5", .7, .75)), (at(.32), tw("C6", 1.0, .85))), 0.30, **KW)
+save("error",   mix((0, tw("G4", .5, .7)), (at(.12), tw("E5b", .1, .01)), (at(.12), tw("C5", .6, .75))), 0.24, **KW)
+save("tap",     mix((0, tw("C6", .22, .7))), 0.14, wet=0.12, size=.6, soften=6000)
+save("hover",   mix((0, tw("E6", .1, .5))), 0.05, wet=0.08, size=.5, soften=5500)
 print("wrote", sorted(p.name for p in OUT.glob("*.wav")))
