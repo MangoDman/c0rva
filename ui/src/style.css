@@ -101,7 +101,7 @@ nav{padding:12px 10px 8px;background:var(--panel);backdrop-filter:none;border-ri
 .cmd{padding:10px 14px}.cmd input{font-size:14px}.cmdlist button{height:34px;font-size:13px}.keys>div{grid-template-columns:150px 1fr}
 .pill{background:var(--panel);box-shadow:0 8px 24px -8px #1e3a8a66,inset 0 0 0 1px var(--line)}.acursor .tag{background:var(--btn);font-size:11px}
 
-/* ---------- Tidyline frame + GitLab-style structure ---------- */
+/* ---------- Window frame and layout structure ---------- */
 .app{padding:8px 8px 8px 0;gap:0}.app.closed{padding-left:8px}
 nav{background:none;border:0}
 main{background:var(--panel);border-radius:var(--r-l);box-shadow:var(--card);overflow:hidden}
