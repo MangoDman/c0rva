@@ -102,7 +102,7 @@ function App() {
         <div className="chat">{items.length === 0 ? <Empty name={name} pick={t => dispatchEvent(new CustomEvent('corva-prefill', { detail: t }))} /> : <Feed items={items} s={s} agent={agent} focus={focus} setFocus={id => { setFocus(id); setPane(true) }} answer={brain.answer} stopTask={id => brain.task('dismiss', id)} running={running} />}
           <Composer voice={voice} agent={agent} agents={agents} setAgent={setPick} locked={!!thread} mode={mode} setMode={m => { keep('corva-mode', m); setMode(m) }} link={s.link} send={send} running={running} stop={stop} /></div>}
     </main>
-    {pane && view === 'chat' && <Computer s={s} thread={tid} focus={focus} setFocus={setFocus} stop={stop} running={running} />}
+    {view === 'chat' && <Computer open={pane} close={() => { keep('corva-pane', 'off'); setPane(false) }} s={s} thread={tid} focus={focus} setFocus={setFocus} stop={stop} running={running} />}
     <Toasts />
     {dlg === 'welcome' && <Welcome close={() => setDlg('')} engine={voice.engine} setMode={m => { keep('corva-mode', m); setMode(m) }} useDemo={() => { keep('corva-brain', DEMO); setUrl(DEMO) }} openSettings={() => setTimeout(() => setView('settings'), 0)} />}
     {dlg === 'keys' && <Shortcuts close={() => setDlg('')} />}

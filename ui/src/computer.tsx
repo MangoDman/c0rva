@@ -2,20 +2,20 @@
 // map of the screen, in order, with the safety verdict on each. (Live frames come from the macOS,
 // Windows or Linux client; this pane works from the actions the brain plans.)
 import { useEffect, useMemo, useState } from 'react'
-import { Badge, Button, Icon } from './kit'
+import { Badge, Button, Icon, IconButton } from './kit'
 import { verdictTone, verdictWord } from './chat'
 import { AgentCursor } from './art'
 import type { State, Step } from './brain'
 
 const colour = (o: Step['outcome']) => o === 'allow' ? 'var(--good)' : o === 'confirm' ? 'var(--warn-dot)' : o === 'block' ? 'var(--bad)' : 'var(--muted)'
 
-export function Computer({ s, thread, focus, setFocus, stop, running }: { s: State; thread: string; focus: string; setFocus: (id: string) => void; stop: () => void; running: boolean }) {
+export function Computer({ open, close, s, thread, focus, setFocus, stop, running }: { open: boolean; close: () => void; s: State; thread: string; focus: string; setFocus: (id: string) => void; stop: () => void; running: boolean }) {
   const steps = useMemo(() => s.steps.filter(x => x.thread === thread).slice().reverse(), [s.steps, thread])
   const placed = steps.filter(x => x.x !== undefined && x.y !== undefined)
   const W = Math.max(1280, Math.ceil(Math.max(0, ...placed.map(x => x.x!)) * 1.05)); const H = Math.max(800, Math.ceil(Math.max(0, ...placed.map(x => x.y!)) * 1.05))
   const last = steps.at(-1)
-  return <aside className="computer" aria-label="Computer">
-    <header data-tauri-drag-region><h2><Icon name="monitor" size={16} />Computer</h2><Badge tone={running ? 'warn' : 'neutral'}>{running ? s.label : s.link === 'ready' ? 'Resting' : 'Offline'}</Badge></header>
+  return <aside className={`computer${open ? '' : ' shut'}`} aria-label="Computer" aria-hidden={!open} inert={!open}>
+    <header data-tauri-drag-region><h2><Icon name="monitor" size={16} />Computer</h2><Badge tone={running ? 'warn' : 'neutral'}>{running ? s.label : s.link === 'ready' ? 'Resting' : 'Offline'}</Badge><IconButton icon="dock" label="Hide Computer" onClick={close} /></header>
     <figure className="screen" aria-label="Planned actions on the screen">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${placed.length} planned pointer actions`}>
         <rect width={W} height={H} className="wall" /><rect width={W} height="30" className="bar" />

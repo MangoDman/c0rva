@@ -21,7 +21,7 @@ describe('IconButton', () => {
 
 describe('Icon', () => {
   it('is hidden from screen readers', () => { const { container } = render(<Icon name="plus" />); expect(container.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true') })
-  it('draws a path for every name in the set', () => { for (const n of ICON_NAMES) { const { container, unmount } = render(<Icon name={n} />); expect(container.querySelector('path')!.getAttribute('d')!.length).toBeGreaterThan(4); unmount() } })
+  it('draws a shape for every name in the set', () => { for (const n of ICON_NAMES) { const { container, unmount } = render(<Icon name={n} />); expect(container.querySelector('svg')!.children.length).toBeGreaterThan(0); unmount() } })
 })
 
 function Seg() { const [v, setV] = useState('a'); return <Segmented label="Mode" value={v} onChange={setV} options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }]} /> }

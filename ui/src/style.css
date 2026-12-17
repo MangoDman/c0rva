@@ -531,3 +531,41 @@ nav:not(.snav){position:absolute!important;left:0;top:0;bottom:0;width:var(--sw)
 .top{padding-left:18px!important;transition:padding-left .34s var(--ease)}.app.closed .top{padding-left:128px!important}
 nav .brand{padding-left:6px}
 body:has(.onb) .sidetoggle{display:none!important}
+
+/* ===== sidebar, consolidated: one rhythm (8px grid, 32px rows, 16px icons) ===== */
+nav:not(.snav){padding:50px 10px 10px!important;gap:0}
+nav:not(.snav) .brand{display:flex;align-items:center;gap:9px;height:32px;padding:0 8px!important;margin:0 0 10px;font-size:15px;letter-spacing:-.01em}
+nav:not(.snav) .brand b{font-weight:650}
+nav:not(.snav) .newchat{height:32px;margin:0 0 10px;padding:0 10px;border-radius:9px;font-size:13px;font-weight:600;justify-content:flex-start;gap:8px}
+nav:not(.snav) .newchat .k-kbd{margin-left:auto}
+nav:not(.snav) .k-btn.nav{height:32px;padding:0 10px!important;gap:10px;border-radius:9px;font-size:13px;font-weight:500;color:var(--ink-2);margin-bottom:2px}
+nav:not(.snav) .k-btn.nav svg{flex:none;width:16px;height:16px;color:var(--muted)}
+nav:not(.snav) .k-btn.nav:hover,nav:not(.snav) .k-btn.nav[aria-current=page]{translate:none;background:var(--hover)!important;color:var(--ink)}
+nav:not(.snav) .k-btn.nav[aria-current=page] svg{color:var(--accent)}
+nav:not(.snav) .k-btn.nav em,nav:not(.snav) .k-btn.nav .k-kbd{margin-left:auto;font-style:normal;font-size:11.5px;color:var(--muted);font-weight:500}
+nav:not(.snav) h3{font-size:11px;font-weight:600;letter-spacing:.06em;padding:16px 10px 6px}
+.recents{margin:0 -4px;padding:0 4px}
+.thread{height:32px;border-radius:9px}
+.thread>.k-btn:first-child{height:32px;padding:0 10px;gap:10px;font-size:13px;font-weight:500;flex:1;min-width:0;text-align:left}
+.thread>.k-btn:first-child span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thread small{font-size:11px;color:var(--muted);margin-left:auto}
+.thread:hover{translate:none}
+.foot{margin:6px -2px 0;padding:8px 2px 0}
+.status-line{height:28px;padding:0 8px;font-size:11.5px}
+.who{height:36px;padding:0 2px 0 8px;gap:9px}
+.who i{width:24px;height:24px;font-size:11px}
+.who span{flex:1;font-size:13px;font-weight:600}
+.who .k-icon,.who button{width:28px;height:28px}
+
+/* right panel: slides like the left one, has its own hide button */
+.app{--cw:360px;padding-right:0!important;transition:padding-left .34s var(--ease),padding-right .34s var(--ease)}
+.app.withpane{padding-right:var(--cw)!important;grid-template-columns:minmax(0,1fr)!important}
+.computer{position:absolute!important;right:0;top:0;bottom:0;width:var(--cw);z-index:3;transform:translateX(0);transition:transform .34s var(--ease),opacity .28s var(--ease),visibility 0s}
+.computer.shut{transform:translateX(100%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .34s var(--ease),opacity .22s var(--ease),visibility 0s .34s}
+.computer>header{display:flex;align-items:center;gap:8px;padding:0 10px 0 16px!important}
+.computer>header h2{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:650}
+.computer>header .k-badge{margin-left:auto}
+.computer>header .k-icon{width:28px;height:28px}
+.computer>.screen{margin:12px 16px 0}
+.cmeta{padding:10px 18px}
+@media(max-width:1000px){.app{--cw:320px}}
