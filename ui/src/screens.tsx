@@ -3,6 +3,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Badge, Button, Field, Icon, Modal, Switch } from './kit'
 import { keep, store } from './store'
+import { BUILTIN } from './agents'
+
+/** Older stored tasks carry the agent's brief in front of what you asked; show only what you asked. */
+const plain = (t: string) => { let x = t.replace(/^You are Tofu,[^.]*\.[^.]*\.\s*/, ''); for (const a of BUILTIN) if (x.startsWith(a.brief)) x = x.slice(a.brief.length).trim(); return x.replace(/^You are \w+[^.]*\.(\s[A-Z][^.]*\.){0,3}\s*/, m => m.length > 200 ? '' : m) || t }
 import { native, type Item, type State } from './brain'
 
 const run = <T,>(cmd: string): Promise<T> => import('@tauri-apps/api/core').then(c => c.invoke<T>(cmd))
@@ -68,8 +72,8 @@ export function HistoryPage({ feed, open }: { feed: Item[]; open: (thread: strin
   const asks = feed.filter(i => i.kind === 'ask').length
   return <div className="history"><header className="page"><div><h2>History</h2><p>What Corva has done, newest first.</p></div></header>
     {tasks.length === 0 ? <div className="k-empty"><Icon name="clock" size={30} /><b>Nothing yet</b><p>Tasks you give Corva show up here, with how they ended.</p></div> :
-      <><p className="muted">{tasks.length} task{tasks.length === 1 ? '' : 's'} · {asks} time{asks === 1 ? '' : 's'} it asked first</p>
-        <ul className="hist">{tasks.map(t => <li key={t.id}><button type="button" onClick={() => open(t.thread)}><span className="t">{t.title}</span><Badge tone={TONE[t.state] ?? 'neutral'}>{t.state}</Badge><small>{new Date(t.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small></button></li>)}</ul></>}</div>
+      <><p className="muted">{tasks.length} task{tasks.length === 1 ? '' : 's'} · {asks ? `${asks} approval${asks === 1 ? '' : 's'} asked` : 'no approvals needed'}</p>
+        <ul className="hist">{tasks.map(t => <li key={t.id}><button type="button" onClick={() => open(t.thread)}><span className="t">{plain(t.title)}</span><Badge tone={TONE[t.state] ?? 'neutral'}>{t.state}</Badge><small>{new Date(t.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small></button></li>)}</ul></>}</div>
 }
 
 /* ---------------- Welcome ---------------- */

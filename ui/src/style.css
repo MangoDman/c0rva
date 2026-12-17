@@ -25,7 +25,7 @@ button,input,textarea,select{font:inherit;color:inherit}:focus-visible{outline:3
 .k-kbd{font:700 11px var(--font);color:var(--muted);border:1.5px solid var(--line);border-radius:7px;padding:0 6px;margin-left:auto;background:var(--panel)}
 .k-avatar{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;flex:none;box-shadow:inset 0 -3px 6px #0f234030}
 .k-card{background:var(--panel);border-radius:var(--r-m);box-shadow:var(--card);padding:12px 16px;flex:1;min-width:0}
-.k-empty{padding:48px 20px;display:grid;gap:10px;justify-items:center;text-align:center;color:var(--ink-2)}.k-empty svg{color:var(--accent)}.k-empty b{color:var(--ink);font-size:var(--fs-l)}
+.k-empty{padding:48px 20px;display:grid;gap:10px;justify-items:center;text-align:center;color:var(--ink-2)}.k-empty>svg{color:var(--accent)}.k-empty b{color:var(--ink);font-size:var(--fs-l)}
 .k-collapse>button{width:100%;border:0;cursor:pointer;background:none;display:flex;align-items:center;gap:8px;font-weight:800;padding:2px 0;height:36px;border-radius:var(--r-s)}.k-aside{margin-left:auto;font-weight:600;color:var(--muted);font-size:var(--fs-s)}
 .k-ring{position:relative;flex:none}.k-ring svg{display:block;rotate:-90deg}.k-ring circle{fill:none;stroke-width:10}.k-ring .k-track{stroke:var(--sunk)}.k-ring>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.k-ring b{font-size:24px;font-weight:800;line-height:1}.k-ring small{color:var(--muted);font-size:var(--fs-s)}
 /* ---------- layout ---------- */
@@ -242,3 +242,101 @@ header.page{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header.page 
 .cmdfoot{display:flex;gap:16px;padding:8px 16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}.cmdfoot span{display:inline-flex;align-items:center;gap:5px}
 .agentcard>header{display:grid!important;grid-template-columns:44px minmax(0,1fr) 28px;align-items:center;gap:12px}.agentcard>header .k-btn{width:28px;height:28px;color:var(--muted)}.agentcard>header>div>h3,.agentcard>header>div>p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .k-btn.hearing{color:var(--accent)!important;box-shadow:0 0 0 calc(2px + var(--lv,0) * 8px) color-mix(in srgb,var(--accent) 28%,transparent);transition:box-shadow .08s}
+
+/* ---------- Motion: page changes, staggered lists, press and hover feedback, dialogs, toasts ---------- */
+@keyframes pop{0%{opacity:0;transform:translateY(10px) scale(.965)}100%{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes slidein{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@keyframes slideup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes dots{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-4px);opacity:1}}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+@keyframes tick{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@keyframes sheen{from{background-position:-160% 0}to{background-position:260% 0}}
+/* views */
+.agents,.autos,.history,.chat{animation:slideup .32s var(--ease) both}
+/* lists come in one after another */
+.grid>*,.autolist>*,.hist>li,.ideas>*{animation:pop .36s var(--ease) both}
+.grid>:nth-child(1),.autolist>:nth-child(1),.hist>li:nth-child(1),.ideas>:nth-child(1){animation-delay:0ms}
+.grid>:nth-child(2),.autolist>:nth-child(2),.hist>li:nth-child(2),.ideas>:nth-child(2){animation-delay:50ms}
+.grid>:nth-child(3),.autolist>:nth-child(3),.hist>li:nth-child(3),.ideas>:nth-child(3){animation-delay:100ms}
+.grid>:nth-child(4),.autolist>:nth-child(4),.hist>li:nth-child(4){animation-delay:150ms}
+.grid>:nth-child(n+5),.autolist>:nth-child(n+5),.hist>li:nth-child(n+5){animation-delay:200ms}
+.recents .thread{animation:slidein .3s var(--ease) both}
+/* hover lift and press */
+.agentcard,.auto,.idea,.hist button{transition:transform .22s var(--ease),box-shadow .22s var(--ease),background .2s}
+.agentcard:hover,.auto:hover{transform:translateY(-2px);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,var(--line)),0 10px 28px -12px color-mix(in srgb,var(--accent) 40%,transparent)!important}
+.idea:hover{transform:translateY(-2px)}
+.k-btn{transition:transform .12s var(--ease),background .15s,box-shadow .15s,color .15s}.k-btn:active:not(:disabled){transform:scale(.96)}
+.k-btn.primary:hover:not(:disabled),.k-btn[data-variant=primary]:hover:not(:disabled){box-shadow:0 6px 18px -6px color-mix(in srgb,var(--accent) 70%,transparent)}
+.thread .k-btn,.k-btn.nav{transition:background .15s,transform .15s var(--ease),padding .2s var(--ease)}.k-btn.nav:hover{padding-left:14px}
+/* dialogs and menus */
+.k-modal[open]{animation:pop .26s var(--ease) both}.k-modal::backdrop{animation:fadein .25s ease both}
+.k-menu,[role=menu]{animation:pop .16s var(--ease) both;transform-origin:top}
+.cmdlist button{transition:background .12s}.cmdlist .grp{animation:fadein .2s both}.cmdlist>div{animation:slideup .2s var(--ease) both}
+.cmdlist>div:nth-child(2){animation-delay:20ms}.cmdlist>div:nth-child(3){animation-delay:40ms}.cmdlist>div:nth-child(4){animation-delay:60ms}.cmdlist>div:nth-child(n+5){animation-delay:80ms}
+/* toasts */
+.k-toast,.toast{animation:slideup .28s var(--ease) both}
+/* tabs, switches, swatches, segmented */
+.k-tabs button{transition:color .15s,border-color .2s,background .15s}.k-switch,.k-switch i{transition:background .22s,translate .24s var(--ease)}
+.swatches button{transition:transform .18s var(--ease),box-shadow .18s}.swatches button:hover{transform:scale(1.14)}.swatches button.on::after{animation:tick .3s var(--ease) both}
+.k-seg button{transition:background .18s,color .18s,box-shadow .18s}
+/* writing, listening, success */
+.thinking::after{content:"";display:inline-block;width:18px;height:4px;margin-left:6px;vertical-align:middle;background:radial-gradient(circle,currentColor 1.6px,transparent 2px) 0 50%/6px 4px repeat-x;animation:dots 1.2s ease-in-out infinite}
+.k-btn.hearing{animation:ring 1.4s ease-out infinite}
+.acts{transition:opacity .18s,transform .18s}.msg:not(:hover) .acts:not(:focus-within){transform:translateY(-2px)}
+.jump{animation:slideup .25s var(--ease) both}
+.k-progress i{background-image:linear-gradient(90deg,transparent,#ffffff55,transparent);background-size:60% 100%;background-repeat:no-repeat;animation:sheen 1.8s linear infinite}
+.k-badge{transition:background .2s,color .2s}.k-badge.k-good{animation:tick .35s var(--ease) both}
+.orb{transition:transform .3s var(--ease),filter .3s}.brand .orb:hover,.hello .orb:hover{transform:scale(1.08) rotate(8deg)}
+.hello h1,.hello .suggest{animation:slideup .45s var(--ease) both}.suggest button:nth-child(2){animation-delay:70ms}.suggest button:nth-child(3){animation-delay:140ms}
+@media(prefers-reduced-motion:reduce){.agents,.autos,.history,.chat,.grid>*,.autolist>*,.hist>li,.ideas>*,.recents .thread,.k-modal[open],.k-modal::backdrop,[role=menu],.cmdlist>div,.k-toast,.toast,.thinking::after,.k-btn.hearing,.jump,.k-progress i,.k-badge.k-good,.swatches button.on::after,.hello h1,.hello .suggest{animation:none!important}.agentcard:hover,.auto:hover,.idea:hover,.k-btn:active,.swatches button:hover,.orb:hover{transform:none!important}}
+
+/* ---------- Motion from the site and the Mac app: wave bars, drawn tick, shake, bump, countdown, sweep ---------- */
+@keyframes wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+@keyframes shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-2.5px)}80%{transform:translateX(1.5px)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes bump{40%{transform:scale(1.06)}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes sweep{from{transform:translateX(-120%) skewX(-20deg)}to{transform:translateX(420%) skewX(-20deg)}}
+@keyframes burst{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.2)}}
+.wave{display:inline-flex;align-items:center;gap:3px;height:20px;flex:none}.wave i{width:3px;height:100%;border-radius:3px;background:var(--accent);transform-origin:center;animation:wave .9s ease-in-out infinite;animation-delay:calc(var(--k) * -.14s);opacity:calc(.55 + var(--lv,0) * .45)}
+.ok svg path,.ok svg polyline{stroke-dasharray:100;stroke-dashoffset:100;animation:draw .45s .1s ease-out forwards}.ok{position:relative}.ok::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--good,#30b455);animation:burst .7s ease-out both}
+.notice.bad,.status.bad,.msg .k-card.refused,.k-card.error{animation:shake .4s ease both}
+.k-card.approved{animation:bump .45s var(--ease) both}
+.k-card.ask{position:relative;overflow:hidden}.countdown{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--accent);transform-origin:left;animation:drain var(--sec,10s) linear forwards;opacity:.7}
+.composer textarea{caret-color:var(--accent)}
+.composer.working .edge,.ask[data-active=busy] .edge{background-size:200% 100%}
+.btn-sweep,.k-btn.primary.loading{position:relative;overflow:hidden}.k-btn.primary.loading::after{content:"";position:absolute;inset:0;width:30%;background:linear-gradient(90deg,transparent,#ffffff66,transparent);animation:sweep 1.1s linear infinite}
+.agentcard .k-badge.k-good{animation:none}
+@media(prefers-reduced-motion:reduce){.wave i,.ok svg path,.ok::after,.notice.bad,.status.bad,.k-card.error,.k-card.approved,.countdown,.k-btn.primary.loading::after{animation:none!important}.ok svg path{stroke-dashoffset:0}}
+
+/* ---------- History and the new settings panes ---------- */
+.history{padding:0 28px 28px;overflow:auto;height:100%}.history .muted{margin:0 0 12px;font-size:13px}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hist button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;text-align:left;padding:12px 14px;border:0;border-radius:var(--r-lg,14px);background:var(--panel);box-shadow:0 0 0 1px var(--line);color:inherit;font:inherit;cursor:pointer}
+.hist button:hover{background:var(--sunk)}.hist .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.hist small{color:var(--muted);white-space:nowrap}
+.pane{display:grid;gap:14px}.pane h3{margin:0;font-size:13px;color:var(--muted);font-weight:600}
+.vendors{display:flex;flex-wrap:wrap;gap:8px}.facts{display:grid;gap:8px;margin:0;padding:0;list-style:none}.facts li{display:flex;gap:10px;align-items:flex-start}
+.keys2{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}.cmd-line{display:flex;gap:8px;align-items:center;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--sunk);padding:8px 10px;border-radius:10px;overflow:auto}
+.welcome{display:grid;gap:12px;min-width:340px;max-width:420px}.welcome footer{display:flex;gap:8px;align-items:center;margin-top:6px}.welcome pre{white-space:pre-wrap;font-size:12px;max-height:160px;overflow:auto;background:var(--sunk);padding:8px;border-radius:10px;margin:0}
+.dots{display:flex;gap:6px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:background .2s,transform .2s}.dots i.on{background:var(--accent);transform:scale(1.25)}
+
+.k-tabs{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.k-tabs::-webkit-scrollbar{display:none}.k-tabs button{flex:none;white-space:nowrap}
+.k-wide{width:min(680px,94vw)}
+.vendors{display:grid;gap:6px;margin:0;padding:0;list-style:none}.vendors li{display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px;align-items:center}.vendors code{font-size:12px;background:var(--sunk);padding:4px 8px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-tabs button{padding:8px 9px}
+.facts li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:baseline}.facts b{white-space:nowrap;font-weight:600}
+
+/* ---------- Settings as a page: a list on the left, rows on the right ---------- */
+.spage{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 40px;padding:20px 32px 40px;height:100%;overflow:auto;align-content:start;animation:slideup .3s var(--ease) both}
+.snav{display:grid;gap:2px;align-content:start;position:sticky;top:0}.snav h2{font-size:20px;margin:0 0 14px;font-weight:600}.snav .k-btn.nav{justify-content:flex-start}
+.smain{max-width:680px;width:100%}.smain>h3{font-size:18px;font-weight:600;margin:4px 0 8px}
+.smain .settings-tab{min-height:0}
+.smain .k-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);column-gap:28px;row-gap:2px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);margin:0}
+.smain .k-field>label{grid-column:1;grid-row:1;font-weight:500;font-size:14px}.smain .k-field>small{grid-column:1;grid-row:2;color:var(--muted)}
+.smain .k-field>:not(label):not(small){grid-column:2;grid-row:1 / span 2;justify-self:end;max-width:100%}.smain .k-field>.k-input{justify-self:stretch}
+.smain .row2{padding:16px 0;border-bottom:1px solid var(--line)}.smain .pane{gap:0}.smain .pane>*{padding:14px 0;border-bottom:1px solid var(--line)}.smain .pane>h3{border:0;padding-bottom:4px}
+.smain footer{display:flex;padding-top:16px}
+@media(max-width:900px){.spage{grid-template-columns:1fr}.snav{position:static;display:flex;flex-wrap:wrap}.snav h2{width:100%}}
+.smain .k-field:has(.vendors){grid-template-columns:minmax(0,1fr)}.smain .k-field:has(.vendors)>*{grid-column:1!important;grid-row:auto!important;justify-self:stretch!important}.smain .k-field:has(.vendors)>small{order:3;margin-top:8px}

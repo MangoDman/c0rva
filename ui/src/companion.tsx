@@ -62,6 +62,7 @@ export function Companion() {
     <form className="bar" onSubmit={e => { e.preventDefault(); send() }}>
       <Orb size={30} state={active === 'busy' || active === 'listen' ? 'busy' : active === 'off' ? 'off' : 'idle'} />
       <input ref={box} aria-label="Ask Corva" placeholder={hint} value={text} onChange={e => setText(e.target.value)} disabled={s.link !== 'ready'} />
+      {heard && <span className="wave" aria-hidden style={{ ['--lv' as string]: voice.level }}>{[0, 1, 2, 3, 4].map(k => <i key={k} style={{ ['--k' as string]: k }} />)}</span>}
       {done && !text && <span className="ok" aria-hidden><Icon name="check" size={16} /></span>}
       <IconButton icon="mic" label={heard ? 'Stop listening' : 'Talk'} className={heard ? 'hearing' : ''} style={{ ['--lv' as string]: voice.level }} onClick={talk} />
       {live.length > 0 ? <IconButton icon="stop" label="Stop" onClick={stop} /> : text.trim() ? <IconButton icon="send" label="Send" variant="primary" type="submit" disabled={s.link !== 'ready'} /> : null}
