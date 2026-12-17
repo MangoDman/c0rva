@@ -62,6 +62,7 @@ function App() {
   const [ren, setRen] = useState(false)
   const renameThread = (id: string, title: string) => { const all = threads.map(t => t.id === id ? { ...t, title: title.slice(0, 80) } : t); setThreads(all); saveThreads(all) }
   const copyChat = () => { const text = items.filter(i => i.kind === 'you' || i.kind === 'say').map(i => `${i.kind === 'you' ? 'You' : agent.name}: ${(i as { text: string }).text}`).join('\n\n'); void navigator.clipboard?.writeText(text).then(() => toast('Conversation copied'), () => toast('Could not copy')) }
+  const pinThread = (id: string) => { const all = threads.map(t => t.id === id ? { ...t, pinned: !t.pinned } : t); setThreads(all); saveThreads(all); toast(all.find(t => t.id === id)?.pinned ? 'Pinned to the top' : 'Unpinned') }
   const dropThread = (id: string) => { const all = threads.filter(t => t.id !== id); setThreads(all); saveThreads(all); if (tid === id) setTid('') }
   const stopRef = useRef(stop); stopRef.current = stop
 
@@ -93,9 +94,13 @@ function App() {
       <button type="button" className="k-btn nav" aria-current={view === 'autos' ? 'page' : undefined} onClick={() => setView('autos')}><Icon name="clock" size={16} />Automations<em>{autos.length}</em></button>
       <button type="button" className="k-btn nav" aria-current={view === 'history' ? 'page' : undefined} onClick={() => setView('history')}><Icon name="doc" size={16} />History</button>
       <button type="button" className="k-btn nav" onClick={() => setDlg('search')}><Icon name="search" size={16} />Search</button>
-      <h3>Recents</h3>
-      <div className="recents">{threads.length === 0 && <p className="muted pad">Your chats appear here.</p>}
-        {threads.map(t => { const a = agents.find(x => x.id === t.agent) ?? agents[0]; return <div key={t.id} className={`thread${t.id === tid && view === 'chat' ? ' on' : ''}`}><button type="button" className="k-btn" onClick={() => open(t.id)} title={t.title}><Avatar a={a} size={18} /><span>{t.title}</span><small>{ago(t.at)}</small></button><IconButton className="x" icon="trash" size={15} label={`Delete ${t.title}`} onClick={() => dropThread(t.id)} /></div> })}</div>
+      {(() => {
+        const row = (t: Thread) => { const a = agents.find(x => x.id === t.agent) ?? agents[0]; return <div key={t.id} className={`thread${t.id === tid && view === 'chat' ? ' on' : ''}${t.pinned ? ' ispin' : ''}`}><button type="button" className="k-btn" onClick={() => open(t.id)} title={t.title}><Avatar a={a} size={18} /><span>{t.title}</span><small>{ago(t.at)}</small></button><IconButton className="x pin" icon={t.pinned ? 'unpin' : 'pin'} size={14} label={t.pinned ? `Unpin ${t.title}` : `Pin ${t.title}`} onClick={() => pinThread(t.id)} /><IconButton className="x" icon="trash" size={15} label={`Delete ${t.title}`} onClick={() => dropThread(t.id)} /></div> }
+        const pinned = threads.filter(t => t.pinned), rest = threads.filter(t => !t.pinned)
+        return <>{pinned.length > 0 && <><h3>Pinned</h3><div className="recents pins">{pinned.map(row)}</div></>}
+          <h3>Recents</h3>
+          <div className="recents">{threads.length === 0 && <p className="muted pad">Your chats appear here.</p>}{rest.map(row)}</div></>
+      })()}
       <div className="foot"><div className="status-line"><i className={`pulse ${s.link === 'ready' ? 'on' : s.link === 'connecting' ? 'wait' : ''}`} />{s.link === 'ready' ? `${s.provider || 'Brain'} · ${s.mode}` : s.link === 'connecting' ? 'Connecting…' : 'Offline'}</div>
         <div className="who"><i aria-hidden>{(name || 'Y')[0].toUpperCase()}</i><span>{name || 'You'}</span><IconButton icon="help" label="Shortcuts" onClick={() => setDlg('keys')} /><IconButton icon="settings" label="Settings" onClick={() => setView('settings')} /></div></div>
     </nav>
@@ -104,6 +109,7 @@ function App() {
         <div className="crumbs" role="navigation" aria-label="Page title">{view === 'settings' ? <b>Settings</b> : view === 'agents' ? <b>Agents</b> : view === 'history' ? <b>History</b> : view === 'autos' ? <b>Automations</b> : <><Avatar a={agent} size={18} />{thread ? (ren
           ? <input className="rename" aria-label="Chat name" autoFocus defaultValue={thread.title} onFocus={e => e.currentTarget.select()} onBlur={e => { const v = e.currentTarget.value.trim(); if (v) renameThread(thread.id, v); setRen(false) }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { e.currentTarget.value = thread.title; e.currentTarget.blur() } }} />
           : <Menu trigger={({ props }) => <button type="button" className="titlebtn" title="Chat options" {...props}><b>{thread.title}</b><Icon name="down" size={14} /></button>} items={[
+            { label: thread.pinned ? 'Unpin' : 'Pin to the top', icon: thread.pinned ? 'unpin' : 'pin', run: () => pinThread(thread.id) },
             { label: 'Rename', icon: 'edit', run: () => setRen(true) },
             { label: 'Copy conversation', icon: 'copy', run: copyChat },
             { label: 'Delete', icon: 'trash', run: () => dropThread(thread.id) }]} />) : <b>New chat</b>}</>}</div>

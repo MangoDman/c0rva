@@ -4,7 +4,7 @@ import { keep, store } from './store'
 import type { Item } from './brain'
 
 export interface Agent { id: string; name: string; role: string; brief: string; hue: number; builtin?: boolean }
-export interface Thread { id: string; agent: string; title: string; at: number }
+export interface Thread { id: string; agent: string; title: string; at: number; pinned?: boolean }
 
 export const BUILTIN: Agent[] = [
   { id: 'corva', name: 'Corva', role: 'Everyday companion', hue: 205, builtin: true, brief: 'You are Corva, a friendly everyday assistant. Keep steps short, say what you are about to do, and ask before anything that sends, deletes or pays.' },
@@ -18,7 +18,7 @@ export const loadAgents = (): Agent[] => [...BUILTIN, ...read<Agent[]>('corva-ag
 export const saveAgents = (all: Agent[]) => keep('corva-agents', JSON.stringify(all.filter(a => !a.builtin)))
 const old = (id: string) => (id === 'tofu' ? 'corva' : id)
 export const loadThreads = (): Thread[] => read<Thread[]>('corva-threads', []).map(t => ({ ...t, agent: old(t.agent) }))
-export const saveThreads = (t: Thread[]) => keep('corva-threads', JSON.stringify(t.slice(0, 60)))
+export const saveThreads = (t: Thread[]) => keep('corva-threads', JSON.stringify([...t.filter(x => x.pinned), ...t.filter(x => !x.pinned).slice(0, 60)]))
 export const loadFeed = (): Item[] => read<Item[]>('corva-feed', []).map(i => ('agent' in i && typeof (i as { agent?: string }).agent === 'string' ? { ...i, agent: old((i as { agent: string }).agent) } : i) as Item)
 export const saveFeed = (f: Item[]) => { const ok = f.map(i => i.kind === 'ask' && i.result === 'open' ? { ...i, result: 'refused' as const } : i); keep('corva-feed', JSON.stringify(ok.slice(-300))) }
 export const uid = () => Math.random().toString(36).slice(2, 10)

@@ -824,3 +824,14 @@ body:has(.onb) :is(.sidetoggle,.docktoggle,.pilltoggle){display:none!important}
 .onb .pane2>footer{width:100%!important;max-width:none!important;box-sizing:border-box;padding:16px max(40px,calc((100% - 640px)/2))!important;align-self:stretch}
 /* Primary buttons stay blue on hover: a slightly deeper blue, never the pale hover grey with white text. */
 .k-btn.k-primary:hover,.k-btn.primary:hover,.k-btn.k-icon.send:hover{background:color-mix(in srgb,var(--accent) 86%,#000)!important;color:#fff!important}
+
+/* Pinned chats: a short list above Recents; the pin button shows on hover (always on a pinned row, quietly). */
+.recents.pins{flex:none;overflow:visible}
+.thread .x.pin{opacity:0}.thread:hover .x.pin,.thread .x.pin:focus-visible{opacity:1}.thread.ispin .x.pin{opacity:.55}.thread.ispin:hover .x.pin{opacity:1}
+
+/* One typeface across the whole app: the interface font everywhere, including replies, headings and setup. Code stays monospace. */
+:root{--serif:var(--font)}
+button,input,textarea,select{font-family:inherit}
+.msg.agent .body{letter-spacing:-.005em}
+main :is(h1,h2),.hello h1,.onb h2,.onb.hero h1,.onb .rail .rb,.msg.agent .body :is(h1,h2,h3,h4){letter-spacing:-.02em;font-weight:600}
+.hello h1,.onb h2,.onb.hero h1{font-weight:600}
