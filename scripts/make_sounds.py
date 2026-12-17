@@ -73,22 +73,18 @@ def save(name, samples, peak=0.5, wet=0.2, size=1.0, pan=0.0, soften=9000):
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(data)
 
 OUT.mkdir(parents=True, exist_ok=True)
-# The ask bar opens: two notes rising, like a breath in.
-save("open", mix((0, pluck(N["A4"], 0.5, 0.8, glide=N["E4"], bright=.8)), (at(0.075), pluck(N["D5"], 0.7, 0.85, bright=1.0))), 0.42, 0.24, 1.1)
-# ...and puts itself away: the same two, falling and quieter.
-save("retract", mix((0, pluck(N["D5"], 0.3, 0.6, bright=.6)), (at(0.065), pluck(N["A4"], 0.42, 0.6, bright=.5))), 0.3, 0.2)
-# Listening starts / stops.
-save("start", mix((0, pluck(N["D5"], 0.3, 0.7, bright=.8)), (at(0.07), pluck(N["A5"], 0.42, 0.75, bright=.9))), 0.36, 0.2)
-save("stop", mix((0, pluck(N["A5"], 0.28, 0.6, bright=.7)), (at(0.07), pluck(N["D5"], 0.4, 0.65, bright=.6))), 0.32, 0.2)
-# A message is sent: one quick, bright lift.
-save("send", mix((0, pluck(N["F#5"], 0.34, 0.7, glide=N["D5"], bright=.9, body=.2))), 0.3, 0.18)
-# Something needs you: two gentle bells.
-save("notice", mix((0, pluck(N["A5"], 0.8, 0.8)), (at(0.2), pluck(N["D6"], 0.95, 0.7))), 0.38, 0.28, 1.2)
-# All done: a warm rising arpeggio that blooms.
-save("done", mix((0, pluck(N["D5"], 0.9, 0.7)), (at(0.1), pluck(N["F#5"], 0.9, 0.7)), (at(0.2), pluck(N["A5"], 1.0, 0.75)), (at(0.31), pluck(N["D6"], 1.5, 0.85, bright=1.1))), 0.42, 0.3, 1.3)
-# Something went wrong: low, soft, never harsh.
-save("error", mix((0, pluck(N["B3"], 0.5, 0.8, bright=.4, body=.6)), (at(0.13), pluck(N["F#3"], 0.7, 0.8, bright=.35, body=.7))), 0.36, 0.2, soften=5000)
-# Tiny interface sounds.
-save("tap", mix((0, pluck(N["F#6"], 0.12, 0.7, bright=.5, body=0))), 0.22, 0.08, 0.6, soften=7000)
-save("hover", mix((0, pluck(N["A6"], 0.07, 0.6, bright=.3, body=0))), 0.09, 0.05, 0.5, soften=6000)
+# Soft, airy and brief: high glassy "twinkles" that glide upward, like an assistant waking up. Quiet by design.
+def tw(note, length, gain=0.7, frm=None):
+    return pluck(N[note], length, gain, glide=(N[frm] if frm else None), bright=.55, body=0)
+KW = dict(wet=0.10, size=0.7, soften=7500)
+save("open",    mix((0, tw("A5", .26, .6, "E5")), (at(.06), tw("D6", .34, .7, "A5"))), 0.17, **KW)
+save("retract", mix((0, tw("D6", .2, .5)), (at(.05), tw("A5", .26, .5, "D6"))), 0.13, **KW)
+save("start",   mix((0, tw("A5", .2, .6, "F#5")), (at(.05), tw("D6", .3, .65))), 0.15, **KW)
+save("stop",    mix((0, tw("D6", .18, .5)), (at(.05), tw("A5", .26, .5))), 0.12, **KW)
+save("send",    mix((0, tw("D6", .2, .6, "A5"))), 0.13, **KW)
+save("notice",  mix((0, tw("F#6", .3, .6)), (at(.11), tw("A6", .4, .55))), 0.14, **KW)
+save("done",    mix((0, tw("D6", .3, .5)), (at(.07), tw("F#6", .3, .5)), (at(.14), tw("A6", .5, .55))), 0.15, **KW)
+save("error",   mix((0, tw("A5", .26, .6, "D6")), (at(.09), tw("F#5", .36, .6))), 0.13, **KW)
+save("tap",     mix((0, tw("A6", .08, .6))), 0.09, **KW)
+save("hover",   mix((0, tw("D6", .05, .5))), 0.04, **KW)
 print("wrote", sorted(p.name for p in OUT.glob("*.wav")))
