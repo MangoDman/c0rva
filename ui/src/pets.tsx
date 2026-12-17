@@ -8,24 +8,70 @@ import { native } from './brain'
 export type PetState = 'idle' | 'busy' | 'listen' | 'ask' | 'done' | 'error' | 'off'
 export interface PetDef { id: string; name: string; blurb: string; pal: Record<string, string>; rows: string[] }
 
-const W = 14
+// Sprites are built from a few shapes, then shaded with a top-left light, outlined and given a face, so every pet is
+// 24 pixels square with highlights, shadows and a dark edge. Roles pick a colour ramp: 0 body, 1 accent, 2 third.
+const mix = (a: string, b: string, t: number) => { const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); return '#' + [0, 1, 2].map(i => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t).toString(16).padStart(2, '0')).join('') }
+const KEYS = ['hlmsdo', 'HLMSDO', 'tuvxyz']
+const ramp = (c: string, k: string) => ({ [k[0]]: mix(c, '#ffffff', .62), [k[1]]: mix(c, '#ffffff', .28), [k[2]]: c, [k[3]]: mix(c, '#000000', .2), [k[4]]: mix(c, '#000000', .38), [k[5]]: mix(c, '#000000', .64) })
+interface Shape { k?: 'e' | 'r'; x: number; y: number; w: number; h: number; role?: 0 | 1 | 2; cut?: boolean }
+type Mark = [number, number, string]
+const N = 24
+function sprite(shapes: Shape[], marks: Mark[]): string[] {
+  const g: ({ r: number; t: number } | null)[][] = Array.from({ length: N }, () => Array(N).fill(null))
+  for (const s of shapes) {
+    const n = s.k === 'r' ? 4 : 2
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = (x + .5 - s.x) / s.w, dy = (y + .5 - s.y) / s.h
+      if (Math.abs(dx) ** n + Math.abs(dy) ** n <= 1) g[y][x] = s.cut ? null : { r: s.role ?? 0, t: -dx * .55 - dy * .8 }
+    }
+  }
+  const out = Array.from({ length: N }, () => Array(N).fill('.'))
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = g[y][x]; if (!c) continue
+    const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !g[y + b]?.[x + a])
+    const k = KEYS[c.r]; out[y][x] = edge ? k[5] : c.t > .62 ? k[0] : c.t > .2 ? k[1] : c.t > -.25 ? k[2] : c.t > -.6 ? k[3] : k[4]
+  }
+  for (const [x, y, ch] of marks) if (x >= 0 && y >= 0 && x < N && y < N) out[y][x] = ch
+  return out.map(r => r.join(''))
+}
+const eyes = (x: number, y: number): Mark[] => [[x, y, 'e'], [x + 1, y, 'e'], [x, y + 1, 'e'], [x + 1, y + 1, 'e'], [x, y + 2, 'e'], [x + 1, y + 2, 'e'], [x, y, 'W']]
+const blush = (x: number, y: number): Mark[] => [[x, y, 'p'], [x + 1, y, 'p']]
+const smile = (x: number, y: number): Mark[] => [[x, y, 'k'], [x + 1, y + 1, 'k'], [x + 2, y + 1, 'k'], [x + 3, y, 'k']]
+const pal = (c: [string, string?, string?], extra: Record<string, string> = {}) => ({ ...ramp(c[0], KEYS[0]), ...ramp(c[1] ?? c[0], KEYS[1]), ...ramp(c[2] ?? c[0], KEYS[2]), e: '#1b1530', W: '#ffffff', w: '#ffffff', p: '#ff8fab', k: '#3a1a2a', y: '#ffc933', ...extra })
+
 export const PETS: PetDef[] = [
-  { id: 'orbie', name: 'Orbie', blurb: 'The Corva companion.', pal: { o: '#0b3a8f', a: '#2f8dff', b: '#8fd3ff', w: '#ffffff', c: '#1565d8', e: '#0a1f4d', p: '#ffa6c1' }, rows: [
-    '....oooooo....', '..oowwbbaaoo..', '.owwbbaaaaaao.', 'owbbaaaaaaaaco', 'obbaaaaaaaaaco', 'obaeaaaaaaeaco', 'obaeaaaaaaeaco', 'oaaaaaaaaaaaco', 'oapaaaaaaaapco', '.oaaaaaaaaacco.', '..occaaaaaccoo.', '...ooccccccoo...', '....oooooooo....' ] },
-  { id: 'drip', name: 'Drip', blurb: 'A calm companion for focused days.', pal: { o: '#0a5a8a', a: '#38b6ff', b: '#bdeaff', w: '#ffffff', c: '#1b8fd6', e: '#07324d', p: '#ff9fb8' }, rows: [
-    '.......o......', '......owo.....', '.....owbbo....', '....owbbaao...', '...owbbaaaao..', '..owbbaaaaaao.', '..obbaaaaaaaco', '..obaeaaaaeaco', '..obaaaaaaaaco', '..oaapaaaapaco', '..oaaaaaaaacco', '...occaaaaccoo', '....ooccccoo..', '......oooo....' ] },
-  { id: 'ember', name: 'Ember', blurb: 'Quick energy for fast tasks.', pal: { o: '#7a2a0a', a: '#ffb36b', b: '#ffe0b8', c: '#e08a3c', r: '#ff5a2a', y: '#ffd23f', e: '#3a1505', p: '#ff7a7a' }, rows: [
-    '......o.......', '.....oro......', '....orryo.o...', '....orryoro...', '...orryyrro...', '...orrrrrro...', '....oooooo....', '...oaaaaaao...', '..oaaeaaeaao..', '..oaaaaaaaao..', '..oaapaapaao..', '...occaaccoo..', '....ooccoo....', '...oo.oo.oo...' ] },
-  { id: 'owlet', name: 'Owlet', blurb: 'A sharp-eyed owl for careful work.', pal: { o: '#5a3210', a: '#c8843a', b: '#f2d6a2', c: '#9a5f22', w: '#ffffff', e: '#2a1608', y: '#ffc933' }, rows: [
-    '..o........o..', '..oo......oo..', '..oaoooooooao.', '.oaaaaaaaaaaao', '.oawwaaaawwao.', '.oaweaaaaweao.', '.oawwaayaawwao', '.oaaaaayaaaaao', '.obbbbbbbbbbao', '.obbcbbcbbcbbo', '..obbbbbbbbbo.', '...occ....cco.', '....ooo..ooo..' ] },
-  { id: 'pebble', name: 'Pebble', blurb: 'A steady rock for big jobs.', pal: { o: '#3a2f26', a: '#9b8672', b: '#d2c0aa', c: '#6e5c4b', e: '#1c1410', p: '#e29a8e', g: '#6fa05a' }, rows: [
-    '....g.g.......', '...ggogo......', '...ooaaobo....', '..oaaaabbaoo..', '.oaabbaaaaaao.', '.oabbaaaaaaaco', '.oaaeaaaaeaaco', '.oaaaaaaaaaaco', '.oaappaaaappco', '.occaaaaaaaccoo', '..ooccccccccoo.', '....oo....oo...' ] },
-  { id: 'sprout', name: 'Sprout', blurb: 'Small green shoots for new ideas.', pal: { o: '#4a5a2a', a: '#e8dcb0', b: '#fff6d8', c: '#c2b57e', g: '#5fb04a', d: '#3f8a34', e: '#2a2410', p: '#f4a9a0' }, rows: [
-    '.....gg..gg...', '....gggo.ggg..', '.....odgdgo...', '......odo.....', '....oooooo....', '...obbbbbbo...', '..oabbbbbbao..', '..oaeabbaeao..', '..oaaaaaaaao..', '..oaapaapaao..', '...occaaccoo..', '....oo..oo....' ] },
-  { id: 'stack', name: 'Stack', blurb: 'A balanced stack for deep work.', pal: { o: '#1d1d2b', a: '#4a4a66', b: '#8a8ab0', c: '#2e2e44', e: '#7dd3fc', r: '#ff6b6b' }, rows: [
-    '......oo......', '.....o..or....', '..oooooooooo..', '.ocaaaaaaaaco.', '.oaaeaaaaeaao.', '..oooooooooo..', '.ocaaaaaaaaco.', '.oaaeaaaaeaao.', '..oooooooooo..', '.ocaaaaaaaaco.', '.oaaeaaaaeaao.', '..oooooooooo..' ] },
-  { id: 'glim', name: 'Glim', blurb: 'A small ghost of light.', pal: { o: '#4a5a8a', w: '#f4f7ff', a: '#d6e2ff', c: '#b4c6f0', e: '#1d2a55', p: '#ffb3cb' }, rows: [
-    '....oooooo....', '...owwwwwwo...', '..owwwwwwwwo..', '.owwwwwwwwwwo.', '.owweewwweewwo', '.owweewwweewwo', '.owwwwwwwwwwo.', '.owppwwwwppwo.', '.owwwwwwwwwwo.', '.owowwowwowwo.', '..o.oo.oo.oo..' ] },
+  { id: 'orbie', name: 'Orbie', blurb: 'The Corva companion.', pal: pal(['#2f8dff']), rows: sprite(
+    [{ x: 12, y: 13, w: 9.5, h: 9.5 }],
+    [...eyes(8, 11), ...eyes(14, 11), ...smile(10, 16), ...blush(5, 15), ...blush(17, 15), [6, 8, 'W'], [7, 7, 'W'], [8, 6, 'W'], [6, 9, 'W']]) },
+  { id: 'drip', name: 'Drip', blurb: 'A calm companion for focused days.', pal: pal(['#38b6ff']), rows: sprite(
+    [{ x: 12, y: 4.5, w: 1.7, h: 3.4 }, { x: 12, y: 9.5, w: 4.8, h: 5 }, { x: 12, y: 15, w: 8.3, h: 7.6 }],
+    [...eyes(8, 13), ...eyes(14, 13), ...smile(10, 17), ...blush(5, 16), ...blush(17, 16), [6, 11, 'W'], [6, 12, 'W'], [7, 10, 'W']]) },
+  { id: 'ember', name: 'Ember', blurb: 'Quick energy for fast tasks.', pal: pal(['#ffb36b', '#ff5a2a', '#ffd23f']), rows: sprite(
+    [{ x: 12, y: 16, w: 8, h: 6 }, { x: 12, y: 6.5, w: 4.2, h: 6.5, role: 1 }, { x: 7.5, y: 9, w: 2.6, h: 4.5, role: 1 }, { x: 16.5, y: 9, w: 2.6, h: 4.5, role: 1 }, { x: 12, y: 8.5, w: 2.2, h: 3.6, role: 2 },
+      { x: 8, y: 22, w: 2.6, h: 1.4 }, { x: 16, y: 22, w: 2.6, h: 1.4 }],
+    [...eyes(8, 14), ...eyes(14, 14), ...smile(10, 18), ...blush(5, 17), ...blush(17, 17)]) },
+  { id: 'owlet', name: 'Owlet', blurb: 'A sharp-eyed owl for careful work.', pal: pal(['#b9783a', '#8a5222', '#f2d6a2']), rows: sprite(
+    [{ x: 6, y: 4.5, w: 2, h: 3.4 }, { x: 18, y: 4.5, w: 2, h: 3.4 }, { x: 12, y: 13.5, w: 8.6, h: 8.6 }, { x: 3.8, y: 15, w: 2, h: 4.6, role: 1 }, { x: 20.2, y: 15, w: 2, h: 4.6, role: 1 },
+      { x: 12, y: 17.8, w: 5.6, h: 5, role: 2 }, { x: 8.2, y: 10.5, w: 3.4, h: 3.4, role: 2 }, { x: 15.8, y: 10.5, w: 3.4, h: 3.4, role: 2 }],
+    [[8, 10, 'e'], [9, 10, 'e'], [8, 11, 'e'], [9, 11, 'e'], [8, 12, 'e'], [9, 12, 'e'], [8, 10, 'W'], [15, 10, 'e'], [16, 10, 'e'], [15, 11, 'e'], [16, 11, 'e'], [15, 12, 'e'], [16, 12, 'e'], [15, 10, 'W'],
+      [11, 13, 'y'], [12, 13, 'y'], [11, 14, 'y'], [12, 14, 'y'],
+      [9, 17, 'x'], [10, 18, 'x'], [11, 17, 'x'], [12, 18, 'x'], [13, 17, 'x'], [14, 18, 'x'], [9, 20, 'x'], [10, 21, 'x'], [11, 20, 'x'], [12, 21, 'x'], [13, 20, 'x'], [14, 21, 'x'],
+      [8, 22, 'y'], [9, 22, 'y'], [10, 22, 'y'], [14, 22, 'y'], [15, 22, 'y'], [16, 22, 'y']]) },
+  { id: 'pebble', name: 'Pebble', blurb: 'A steady rock for big jobs.', pal: pal(['#9b8672', '#5fb04a', '#6e5c4b']), rows: sprite(
+    [{ x: 12, y: 15, w: 10.5, h: 7.5 }, { x: 12, y: 9, w: 6.8, h: 2.4, role: 1 }, { x: 12, y: 5, w: 0.9, h: 2.4, role: 1 }, { x: 14.6, y: 3.6, w: 2.2, h: 1.1, role: 1 }, { x: 9.4, y: 4.6, w: 1.9, h: 1, role: 1 },
+      { x: 7, y: 22, w: 2.6, h: 1.2, role: 2 }, { x: 17, y: 22, w: 2.6, h: 1.2, role: 2 }],
+    [...eyes(8, 13), ...eyes(14, 13), [11, 18, 'k'], [12, 18, 'k'], ...blush(5, 17), ...blush(17, 17), [18, 12, 'd'], [19, 13, 'd'], [18, 14, 'd'], [5, 20, 'd'], [6, 20, 'd'], [4, 12, 'h'], [5, 11, 'h']]) },
+  { id: 'sprout', name: 'Sprout', blurb: 'Small green shoots for new ideas.', pal: pal(['#f0e4b4', '#5fb04a', '#8a6a3a']), rows: sprite(
+    [{ x: 12, y: 16.5, w: 7.2, h: 6.5 }, { x: 12, y: 9.5, w: 0.8, h: 3, role: 2 }, { x: 8, y: 7.5, w: 3.6, h: 2.1, role: 1 }, { x: 16.2, y: 5.8, w: 3.6, h: 2.1, role: 1 }, { x: 12, y: 6, w: 1.5, h: 1.5, role: 1 },
+      { x: 9, y: 22.5, w: 2, h: 1, role: 2 }, { x: 15, y: 22.5, w: 2, h: 1, role: 2 }],
+    [...eyes(9, 15), ...eyes(14, 15), ...smile(10, 19), ...blush(6, 18), ...blush(16, 18), [6, 7, 'W'], [7, 6, 'W']]) },
+  { id: 'stack', name: 'Stack', blurb: 'A balanced stack for deep work.', pal: pal(['#59597a', '#4b86d6', '#ff6b6b'], { e: '#7dd3fc', k: '#7dd3fc' }), rows: sprite(
+    [{ k: 'r', x: 12, y: 20.2, w: 9.5, h: 3.2 }, { k: 'r', x: 12, y: 14.6, w: 8.5, h: 3.2 }, { k: 'r', x: 12, y: 9, w: 7.5, h: 3.2 }, { x: 12, y: 4, w: 0.8, h: 2 }, { x: 12, y: 2.4, w: 1.6, h: 1.6, role: 2 }],
+    [...eyes(9, 7), ...eyes(14, 7), [11, 11, 'k'], [12, 11, 'k'], [5, 14, 'W'], [18, 14, 'W'], [5, 20, 'W'], [18, 20, 'W'], [9, 14, 'y'], [11, 14, 'y'], [13, 14, 'y'], [9, 20, 'e'], [10, 20, 'e'], [11, 20, 'e'], [12, 20, 'e']]) },
+  { id: 'glim', name: 'Glim', blurb: 'A small ghost of light.', pal: pal(['#dfe8ff'], { e: '#1d2a55' }), rows: sprite(
+    [{ x: 12, y: 10.5, w: 8.6, h: 8.6 }, { k: 'r', x: 12, y: 16, w: 8.6, h: 5.8 }, { x: 3.6, y: 14, w: 1.7, h: 2.4 }, { x: 20.4, y: 14, w: 1.7, h: 2.4 },
+      { x: 7.4, y: 22.2, w: 1.7, h: 1.5, cut: true }, { x: 12, y: 22.2, w: 1.7, h: 1.5, cut: true }, { x: 16.6, y: 22.2, w: 1.7, h: 1.5, cut: true }],
+    [...eyes(8, 9), ...eyes(14, 9), [11, 14, 'k'], [12, 14, 'k'], [11, 15, 'k'], [12, 15, 'k'], ...blush(5, 13), ...blush(17, 13), [6, 6, 'W'], [7, 5, 'W']]) },
 ]
 
 export const petOf = (id: string) => PETS.find(p => p.id === id)
@@ -50,13 +96,13 @@ export async function syncPetWindow(id: string) {
 
 /** One pet, drawn crisp, with a ground shadow. `state` picks how it moves. */
 export function Pet({ pet, state = 'idle', size = 64, label }: { pet: PetDef; state?: PetState; size?: number; label?: string }) {
-  const h = pet.rows.length
+  const h = pet.rows.length, W = pet.rows[0].length
   return <span className="pet" data-state={state} style={{ width: size, height: size * 1.25 }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
     <i className="shadow" />
     <svg className="body" viewBox={`0 0 ${W} ${h}`} shapeRendering="crispEdges">
       {pet.rows.flatMap((row, y) => {
         const pad = Math.max(0, W - row.length), left = Math.floor(pad / 2)
-        return [...row].map((ch, i) => ch === '.' || ch === ' ' ? null : <rect key={`${y}-${i}`} className={ch === 'e' ? 'eye' : undefined} x={left + i} y={y} width={1} height={1} fill={pet.pal[ch] ?? '#000'} />)
+        return [...row].map((ch, i) => ch === '.' || ch === ' ' ? null : <rect key={`${y}-${i}`} className={ch === 'e' || ch === 'W' ? 'eye' : undefined} x={left + i} y={y} width={1} height={1} fill={pet.pal[ch] ?? '#000'} />)
       })}
     </svg>
     {state === 'busy' && <b className="tag dots" aria-hidden><i /><i /><i /></b>}
@@ -81,7 +127,7 @@ export function PetsPane() {
   return <><div className="petgrid" role="radiogroup" aria-label="Mini and pets">
     <button type="button" role="radio" aria-checked={cur === 'none'} className="petcard" onClick={() => pick('none')}><span className="stage"><MiniPill /></span><b>None</b><small>The lightweight Mini, just the pill.</small></button>
     {PETS.map(p => <button key={p.id} type="button" role="radio" aria-checked={cur === p.id} className="petcard" onClick={() => pick(p.id)}>
-      <span className="stage"><Pet pet={p} size={58} state={wave === p.id ? 'done' : cur === p.id ? demo : 'idle'} /></span><b>{p.name}</b><small>{p.blurb}</small></button>)}
+      <span className="stage"><Pet pet={p} size={64} state={wave === p.id ? 'done' : cur === p.id ? demo : 'idle'} /></span><b>{p.name}</b><small>{p.blurb}</small></button>)}
   </div>
   {native && <div className="row2 petfloat"><div><b>Float on the desktop</b><small>Keep your pet above every app. Drag it anywhere on the screen.</small></div><Switch label="Float on the desktop" checked={float} onChange={v => { setFloat(v); keep('corva-pet-float', v ? 'on' : 'off'); void syncPetWindow(cur) }} /></div>}
   <div className="petdemo"><span>Preview how your pet moves</span><div className="k-seg" role="group" aria-label="Pet state">{STATES.map(([k, l]) => <button key={k} type="button" aria-pressed={demo === k} className={demo === k ? 'on' : ''} onClick={() => { setDemo(k); if (k === 'done' || k === 'error') setTimeout(() => setDemo('idle'), 2600) }}>{l}</button>)}</div></div></>
@@ -125,5 +171,5 @@ export function PetWindow() {
     const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); if (!dragged) { setHop(true); setTimeout(() => setHop(false), 800) } }
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
   }
-  return <div className="petwin-root" onPointerDown={down} title={`${pet.name}. Drag me anywhere.`}><Pet pet={pet} size={104} state={hop ? 'done' : state} /></div>
+  return <div className="petwin-root" onPointerDown={down} title={`${pet.name}. Drag me anywhere.`}><Pet pet={pet} size={116} state={hop ? 'done' : state} /></div>
 }
