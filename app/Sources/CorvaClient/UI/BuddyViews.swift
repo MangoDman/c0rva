@@ -9,12 +9,18 @@ public struct DropShape: Shape {
         let k = rect.width / 28
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * k, y: rect.minY + y * k) }
         var path = Path()
+        // The classic macOS cursor arrow: tip at (3, 3), with its tail.
         path.move(to: p(3, 3))
-        path.addLine(to: p(18.43, 7.34))
-        let c = p(16, 16)
-        let a0 = atan2(7.34 - 16, 18.43 - 16)
-        let a1 = atan2(18.43 - 16, 7.34 - 16)
-        path.addArc(center: c, radius: 9 * k, startAngle: .radians(a0), endAngle: .radians(a1), clockwise: false)
+        path.addLine(to: p(3.6, 19.6))
+        path.addQuadCurve(to: p(5.6, 18.6), control: p(4.2, 20.4))
+        path.addLine(to: p(8.2, 15.6))
+        path.addLine(to: p(11.8, 23.4))
+        path.addQuadCurve(to: p(14.4, 22.4), control: p(12.4, 24.6))
+        path.addLine(to: p(10.8, 14.6))
+        path.addLine(to: p(16.4, 14.2))
+        path.addQuadCurve(to: p(17.1, 12.6), control: p(17.8, 13.8))
+        path.addLine(to: p(4.6, 3.4))
+        path.addQuadCurve(to: p(3, 3), control: p(3.6, 2.6))
         path.closeSubpath()
         return path
     }
@@ -88,6 +94,7 @@ public struct BuddyView: View {
         switch state {
         case .waiting, .paused: return (Theme.Palette.hold.opacity(0.45), 7, 4)
         case .error: return (Theme.Palette.cutaway.opacity(0.4), 6, 4)
+        case .done: return (Theme.Palette.landed.opacity(0.4), 6, 4)
         case .working: return (Theme.Palette.canopy.opacity(0.55), 10, 6)
         default: return (Theme.Palette.canopy.opacity(0.40), 6, 4)
         }
@@ -95,39 +102,49 @@ public struct BuddyView: View {
 
     public var body: some View {
         let reduce = Theme.Motion.reduce
+        // The pointer by state. The arrow's tip is the exact point (3, 3); everything else is drawn around it.
+        //   idle       the thick glowing arrow rests and breathes, with a soft halo ring going round it
+        //   listening  sound-wave bars around the pointer, rising and falling with your voice
+        //   thinking   a dotted ring spinning around the arrow
+        //   working    water-drop rings pulse out from the exact spot it is acting on
+        //   paused     amber, with a ring segment spinning around it
+        //   error      the arrow turns red and a red ring draws itself round from the top
+        //   done       blue turns green, with dotted rings that open outward
+        let c = CGPoint(x: 10, y: 13.5)  // the middle of the arrow; every ring is centred here so it goes round the arrow
+                let tone = state.usesCanopy
+        let green = state == .done
         ZStack {
-            if state == .listening {
-                let lv = micLevel
-                Circle().stroke(Theme.Palette.canopy, lineWidth: 1.6)
-                    .frame(width: 15, height: 15)
-                    .scaleEffect(reduce ? 1.3 : 1 + lv * 0.9)
-                    .opacity(reduce ? 0.2 + lv * 0.5 : 0.55)
-                    .position(x: 5, y: 5)
-                if !reduce {
-                    Circle().stroke(Theme.Palette.canopy, lineWidth: 1.2)
-                        .frame(width: 15, height: 15)
-                        .scaleEffect(1.3 + lv * 1.3)
-                        .opacity(0.22)
-                        .position(x: 5, y: 5)
+            ZStack {
+                switch state {
+                case .idle:
+                    EmptyView()
+                case .listening:
+                    ForEach(0..<8, id: \.self) { i in
+                        let wave = reduce ? 0.5 : 0.5 + 0.5 * sin(time * 7 + Double(i) * 1.1)
+                        let h = 3 + CGFloat(wave) * (2 + CGFloat(micLevel) * 5)
+                        Capsule().fill(Theme.Palette.canopy).overlay(Capsule().stroke(.white, lineWidth: 1.1))
+                            .frame(width: 3.2, height: h).offset(y: -(17 + h / 2))
+                            .rotationEffect(.degrees(Double(i) * 45)).position(x: c.x, y: c.y)
+                    }
+                case .thinking:
+                    Ring(color: Theme.Palette.canopy, width: 2.6, dash: [0.1, 6.5]).rotationEffect(.degrees(reduce ? 0 : time * 110)).position(x: c.x, y: c.y)
+                case .working:
+                    if !reduce {
+                        let ph = (time / 1.4).truncatingRemainder(dividingBy: 1)
+                        Ring(color: Theme.Palette.canopy, width: 2.2).frame(width: 12, height: 12).scaleEffect(0.35 + 2.6 * ph).opacity(1 - ph).position(x: 3, y: 3)
+                    }
+                case .paused, .waiting:
+                    Ring(color: Theme.Palette.hold, width: 2.4, trim: 0.72).rotationEffect(.degrees(reduce ? 0 : time * 220)).position(x: c.x, y: c.y)
+                case .error:
+                    let ph = reduce ? 1 : (time / 1.6).truncatingRemainder(dividingBy: 1)
+                    Ring(color: Theme.Palette.cutaway, width: 2.4, trim: min(1, ph / 0.7)).rotationEffect(.degrees(-90))
+                        .opacity(ph < 0.7 ? 1 : 1 - (ph - 0.7) / 0.3).position(x: c.x, y: c.y)
+                case .done:
+                    let ph = min(1, max(0, (burst ?? 1) / 0.7))
+                    Ring(color: Theme.Palette.landed, width: 2.6, dash: [0.1, 6.5]).scaleEffect(0.6 + 0.7 * ph).opacity(burst == nil ? 0 : 1 - ph).position(x: c.x, y: c.y)
                 }
             }
-            if let b = burst, b < 0.6 {
-                Circle().stroke(Theme.Palette.landed, lineWidth: 2)
-                    .frame(width: 15, height: 15)
-                    .scaleEffect(0.6 + 1.6 * (b / 0.6))
-                    .opacity(0.5 * (1 - b / 0.6))
-                    .position(x: 5, y: 5)
-            }
-            // Two stacked fills so state colour crossfades instead of interpolating gradients.
-            // The Corva cursor: an arrow in the sphere's white-to-azure, only the arrow, no badge.
-            // The tip is the exact point (3, 3). The orb is still and carries the state glyph; working shows a soft ripple at the tip.
-            if state == .working && !reduce {
-                // A soft ripple at the exact point Corva is working on.
-                let ph = (time / 1.6).truncatingRemainder(dividingBy: 1)
-                Circle().stroke(Theme.Palette.canopy, lineWidth: 1.4).frame(width: 10, height: 10)
-                    .scaleEffect(0.5 + 1.9 * ph).opacity(0.55 * (1 - ph)).position(x: 3, y: 3)
-            }
-            let tone = state.usesCanopy
+            // Body: the arrow, the same in every state; only its colour and what goes around it change.
             ArrowShape().fill(LinearGradient(colors: tone ? [.white, Theme.Palette.canopyHi, Theme.Palette.canopy] : Theme.Gradient.colors(for: state),
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
             ArrowShape().stroke(.white.opacity(0.95), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
@@ -138,13 +155,13 @@ public struct BuddyView: View {
         .shadow(color: glow.0, radius: glow.1, y: glow.2)
         .scaleEffect(1 + 0.035 * breath, anchor: UnitPoint(x: 16 / 28, y: 16 / 28))
         .offset(y: -1.5 * breath)
-        .animation(.easeInOut(duration: Theme.Duration.fast), value: state)
+        .animation(.spring(response: 0.38, dampingFraction: 0.7), value: state)
         .accessibilityHidden(true)
     }
 }
 
 extension BuddyState {
-    var usesCanopy: Bool { !(self == .waiting || self == .paused || self == .error) }
+    var usesCanopy: Bool { !(self == .waiting || self == .paused || self == .error || self == .done) }
 }
 
 /// A light band sweeping across at 115 degrees every 1.1 s.
@@ -340,5 +357,21 @@ public struct SpeechBubble: View {
         .opacity(bubble.opacity(at: time))
         .offset(y: -4 * (1 - bubble.opacity(at: time)))
         .accessibilityHidden(true)
+    }
+}
+
+/// A thick ring with a white line around it, the same edge the arrow has.
+struct Ring: View {
+    var color: Color
+    var width: CGFloat
+    var trim: CGFloat = 1
+    var dash: [CGFloat] = []
+    var body: some View {
+        let t = max(0.001, trim)
+        ZStack {
+            Circle().trim(from: 0, to: t).stroke(.white, style: StrokeStyle(lineWidth: width + 1.8, lineCap: .round, dash: dash))
+            Circle().trim(from: 0, to: t).stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round, dash: dash))
+        }
+        .frame(width: 32, height: 32)
     }
 }

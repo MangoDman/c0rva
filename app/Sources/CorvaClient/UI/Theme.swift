@@ -38,6 +38,7 @@ public enum Theme {
             switch s {
             case .waiting, .paused: return [Palette.hold.opacity(0.85), Palette.hold, Palette.holdDeep]
             case .error: return [Palette.cutaway.opacity(0.85), Palette.cutaway, Palette.cutaway]
+            case .done: return [.white, Palette.landed.opacity(0.85), Palette.landed]
             default: return [Palette.canopyHi, Palette.canopy, Palette.canopyDeep]
             }
         }

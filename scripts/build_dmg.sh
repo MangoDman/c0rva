@@ -61,7 +61,8 @@ step "Release plan: $MODE ($WHY)"
 
 # ---------------------------------------------------------------- app
 step "Corva.app (release build)"
-CORVA_CONFIG=release "$ROOT/app/scripts/bundle.sh"
+# Never a local identity in a DMG for other Macs: ad hoc, or CORVA_SIGN_ID.
+CORVA_CONFIG=release CORVA_SIGNING=adhoc CORVA_LOCAL_SIGN=0 "$ROOT/app/scripts/bundle.sh"
 mkdir -p "$WORK" "$DIST"
 STAGE="$WORK/stage"
 rm -rf "$STAGE"

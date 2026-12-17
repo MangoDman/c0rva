@@ -9,6 +9,9 @@
 # folder, which needs its own rpath. Extra arguments go to swift test
 # (for example: scripts/test.sh --filter ParserTests).
 set -eu
+# Never the real ai.corva.app Keychain items: a suite that forgets to set
+# KeychainStore.service still reads and writes a throwaway one.
+export CORVA_KEYCHAIN_SERVICE="${CORVA_KEYCHAIN_SERVICE:-ai.corva.tests}"
 cd "$(dirname "$0")/.."
 CLT_FW=/Library/Developer/CommandLineTools/Library/Developer/Frameworks
 CLT_LIB=/Library/Developer/CommandLineTools/Library/Developer/usr/lib

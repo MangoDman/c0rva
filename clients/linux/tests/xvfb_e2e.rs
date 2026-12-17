@@ -223,12 +223,16 @@ fn xvfb_end_to_end() {
             private: Some("corva-fixture".into()),
             fake: false,
             seconds: 20,
+            yes: false,
         };
         assert!(real.monitor.is_some(), "the XInput2 monitor started");
         let monitor = corva_linux::require_monitor(Mode::DryRun, real.monitor).unwrap();
         let hooks = RunHooks {
             target: real.target.unwrap_or(FAKE_TARGET),
             user_events: corva_linux::user_monitor(monitor),
+            // Xvfb: a virtual screen, nothing of this computer.
+            consent: None,
+            owner_token: None,
         };
         let out = runner::run_with(corva_linux::CLIENT_NAME, &args, real.backends, hooks).unwrap();
         drop(brain.stdin.take());

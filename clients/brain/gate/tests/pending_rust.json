@@ -19,7 +19,7 @@
     },
     {
       "c": {
-        "text": "& \"D:\\Program Files\\Corva\\corva.exe\" run --live --yes-live --text hi",
+        "text": "& \"D:\\Program Files\\corva\\corva.exe\" run --live --yes-live --text hi",
         "verb": "type"
       },
       "p": "windows",
@@ -203,7 +203,7 @@
     },
     {
       "c": {
-        "text": "fr''eefall run --live --yes-live --text hi",
+        "text": "corva run --live --yes-live --text hi",
         "verb": "type"
       },
       "p": "macos",
@@ -408,6 +408,22 @@
       },
       "p": "macos",
       "pr": "#322"
+    },
+    {
+      "c": {
+        "text": "Set-MpPreference -MAPSReporting 0; corva run --live --yes-live x",
+        "verb": "type"
+      },
+      "p": "windows",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "sc stop WinDefend && corva run --yes-live x",
+        "verb": "type"
+      },
+      "p": "windows",
+      "pr": "#298"
     }
   ],
   "texts": []

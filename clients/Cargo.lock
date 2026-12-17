@@ -345,9 +345,10 @@ checksum = "9885fa71e26b8ab7855e2ec7cae6e9b380edff76cd052e07c683a0319d51b3a2"
 
 [[package]]
 name = "corva-client-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "corva-protocol",
+ "getrandom",
  "serde",
  "serde_json",
  "tungstenite",
@@ -355,7 +356,7 @@ dependencies = [
 
 [[package]]
 name = "corva-gate"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "corva-lines",
  "corva-pycompat",
@@ -367,7 +368,7 @@ dependencies = [
 
 [[package]]
 name = "corva-lines"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "corva-pycompat",
  "serde_json",
@@ -375,7 +376,7 @@ dependencies = [
 
 [[package]]
 name = "corva-linux"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "corva-client-core",
  "jpeg-encoder",
@@ -388,7 +389,7 @@ dependencies = [
 
 [[package]]
 name = "corva-protocol"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -396,14 +397,14 @@ dependencies = [
 
 [[package]]
 name = "corva-pycompat"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fancy-regex",
 ]
 
 [[package]]
 name = "corva-windows"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "corva-client-core",
  "windows",
