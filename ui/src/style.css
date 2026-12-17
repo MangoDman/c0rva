@@ -844,3 +844,5 @@ body:has(.su) :is(.sidetoggle,.docktoggle,.pilltoggle){display:none!important}
 .ask.nbar .in-orb{position:relative!important;left:auto!important;top:auto!important;flex:none}
 .ask.nbar.pop{animation:askin .32s var(--ease) both}
 .ask.nbar .nact:focus{outline:0}.ask.nbar .nact:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.su .signin{display:flex;align-items:center;gap:14px;margin-top:16px;flex-wrap:wrap}.su .signin small{flex:1;min-width:180px;font-size:13px;color:var(--muted);line-height:1.4}

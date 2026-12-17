@@ -255,6 +255,27 @@ async fn agent_accounts() -> serde_json::Value {
 }
 extern "C" { #[link_name = "getuid"] fn libc_getuid() -> u32; }
 
+/// Start the ChatGPT sign-in. The Codex CLI runs its own sign-in in the browser and keeps its own credentials; Corva never
+/// sees them (it only asks `codex login status` afterwards). Claude has no matching button on purpose: Anthropic's terms do
+/// not let other apps use a Claude plan, so Claude works with an API key instead.
+#[tauri::command]
+fn agent_login() -> Result<String, String> {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let home = std::env::var("HOME").unwrap_or_default();
+    let dirs = [format!("{home}/.local/bin"), "/opt/homebrew/bin".into(), "/usr/local/bin".into(), format!("{home}/.npm-global/bin"), format!("{home}/.bun/bin"), "/usr/bin".into()];
+    let me = unsafe { libc_getuid() };
+    for d in dirs {
+        let p = format!("{d}/codex");
+        let Ok(m) = std::fs::metadata(&p) else { continue };
+        if !m.is_file() || m.permissions().mode() & 0o111 == 0 || m.permissions().mode() & 0o022 != 0 || (m.uid() != me && m.uid() != 0) { continue; }
+        return std::process::Command::new(&p).arg("login").current_dir(&home).env("HOME", &home)
+            .env("PATH", "/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin")
+            .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
+            .spawn().map(|_| "started".to_string()).map_err(|e| e.to_string());
+    }
+    Ok("missing".into())
+}
+
 /// Ask macOS for one permission the way a Mac app should: the system's own prompt, which also adds Corva to the list in
 /// System Settings, so all that is left is the switch. Then open that page. Accessibility and Screen Recording have a
 /// real request call; the microphone prompt appears the first time Corva listens, so it goes straight to its page.
@@ -370,7 +391,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, agent_accounts, open_settings, request_permission, app_theme, companion_toggle, notice_show, notice_hide, companion_height, companion_hide, companion_open_main])
+        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, agent_accounts, agent_login, open_settings, request_permission, app_theme, companion_toggle, notice_show, notice_hide, companion_height, companion_hide, companion_open_main])
         .build(tauri::generate_context!())
         .expect("error while building Corva")
         .run(|app, event| {

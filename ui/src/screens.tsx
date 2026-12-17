@@ -1,6 +1,6 @@
 // The rest of the app's screens, matching the Corva Mac app: Settings panes (Voice, Models, Safety, Shortcuts,
 // Privacy, About), History, and the first-run welcome.
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Badge, Button, Field, Icon, Segmented, Switch } from './kit'
 import { Mark } from './art'
 import { keep, store } from './store'
@@ -84,7 +84,8 @@ export function HistoryPage({ feed, open }: { feed: Item[]; open: (thread: strin
 export const welcomed = () => store('corva-welcomed', '') === '1'
 type Acct = 'signed-in' | 'signed-out' | 'api-key-only' | 'unknown' | 'missing'
 type Choice = 'chatgpt' | 'openai' | 'other' | 'local'
-const OTHER: [string, string, string, string, string][] = [['openrouter', 'OpenRouter', 'OPENROUTER_API_KEY', 'openrouter.ai/keys', 'google/gemini-3.1-flash-lite'], ['anthropic', 'Anthropic', 'ANTHROPIC_API_KEY', 'console.anthropic.com/settings/keys', 'claude-haiku-5-5'], ['gemini', 'Gemini', 'GEMINI_API_KEY', 'aistudio.google.com/apikey', 'gemini-3.1-flash-lite']]
+const OTHER: [string, string, string, string, string][] = [['openrouter', 'OpenRouter', 'OPENROUTER_API_KEY', 'openrouter.ai/keys', 'google/gemini-3.1-flash-lite'], ['anthropic', 'Anthropic', 'ANTHROPIC_API_KEY', 'console.anthropic.com/settings/keys', 'claude-haiku-5-5'], ['gemini', 'Gemini', 'GEMINI_API_KEY', 'aistudio.google.com/apikey', 'gemini-3.1-flash-lite'], ['grok', 'Grok', 'OPENAI_COMPATIBLE_API_KEY', 'console.x.ai', 'grok-4'], ['deepseek', 'DeepSeek', 'DEEPSEEK_API_KEY', 'platform.deepseek.com/api_keys', 'deepseek-chat']]
+const DEST: Record<string, string> = { openrouter: 'OpenRouter', anthropic: 'Anthropic', gemini: 'Google', grok: 'xAI', deepseek: 'DeepSeek' }
 const run2 = <T,>(cmd: string, args?: Record<string, unknown>) => import('@tauri-apps/api/core').then(c => c.invoke<T>(cmd, args))
 
 const STEPS = ['Brain', 'Permissions', 'Voice', 'First task'] as const
@@ -99,8 +100,11 @@ export function Welcome({ close, engine, link = '', provider = '', setMode, useD
   useEffect(() => { if (n !== 1 || !native || !engine) return; let on = true; const poll = () => void run2<string>('engine_doctor').then(t => on && setDoctor(t), () => {}); poll(); const i = setInterval(poll, 2000); return () => { on = false; clearInterval(i) } }, [n, engine])
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') done() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) })   // eslint-disable-line react-hooks/exhaustive-deps
   const o = OTHER.find(x => x[0] === other)!
-  const dest = choice === 'chatgpt' || choice === 'openai' ? 'OpenAI' : choice === 'local' ? 'this computer only' : other === 'openrouter' ? 'OpenRouter' : other === 'anthropic' ? 'Anthropic' : 'Google'
-  const cmd = choice === 'chatgpt' ? 'corva serve --provider chatgpt:MODEL' : choice === 'openai' ? 'corva serve --provider openai:MODEL' : choice === 'local' ? 'corva serve --provider ollama:qwen2.5vl:7b' : `corva serve --provider ${other}:${o[4]}`
+  const dest = choice === 'chatgpt' || choice === 'openai' ? 'OpenAI' : choice === 'local' ? 'this computer only' : (DEST[other] ?? 'Google')
+  const cmd = choice === 'chatgpt' ? 'corva serve --provider chatgpt:MODEL' : choice === 'openai' ? 'corva serve --provider openai:MODEL' : choice === 'local' ? 'corva serve --provider ollama:qwen2.5vl:7b' : (other === 'grok' ? `CORVA_OPENAI_COMPATIBLE_BASE_URL=https://api.x.ai/v1 corva serve --provider openai-compatible:${o[4]}` : `corva serve --provider ${other}:${o[4]}`)
+  const [waiting, setWaiting] = useState(false)
+  const signIn = () => { if (waiting) return; void run2<string>('agent_login').then(r => { if (r !== 'started') { check(); return } setWaiting(true); let t = 0; const iv = setInterval(() => { check(); if (++t > 60) { clearInterval(iv); setWaiting(false) } }, 2000); const stop = setInterval(() => { if (acctRef.current === 'signed-in') { clearInterval(iv); clearInterval(stop); setWaiting(false) } }, 500) }, () => setWaiting(false)) }
+  const acctRef = useRef(''); acctRef.current = acct?.codex ?? ''
   const copy = () => { void navigator.clipboard?.writeText(cmd); setCopied(true); setTimeout(() => setCopied(false), 1400) }
   const has = (k: string) => doctor.split('\n').some(l => l.startsWith('ok') && l.includes(k))
   const perms = [['accessibility', 'Accessibility', 'Press buttons and type for you. It stops the moment you touch the mouse.', has('Accessibility')], ['screen', 'Screen Recording', 'See your screen, so it knows where to click.', has('Screen Recording')], ['mic', 'Microphone', 'Hear you while you hold the talk keys.', has('Microphone')]] as const
@@ -109,7 +113,7 @@ export function Welcome({ close, engine, link = '', provider = '', setMode, useD
   const CHOICES: [Choice, string, string, string][] = [
     ['chatgpt', 'ChatGPT plan', 'Uses your ChatGPT subscription via the Codex CLI.', 'OpenAI'],
     ['openai', 'OpenAI API key', 'Your own key, kept in your environment.', 'OpenAI'],
-    ['other', 'Another provider', 'OpenRouter, Anthropic or Gemini, with your key.', other === 'openrouter' ? 'OpenRouter' : other === 'anthropic' ? 'Anthropic' : 'Google'],
+    ['other', 'Another provider', 'OpenRouter, Anthropic or Gemini, with your key.', DEST[other] ?? 'Google'],
     ['local', 'Fully local', 'Ollama on this computer. No key, no cloud.', 'Stays here']]
   const MODES: ['dry-run' | 'guide' | 'background', string, string][] = [['dry-run', 'Practice', 'Plans every step and checks it. Posts nothing.'], ['guide', 'Show me', 'Explains and points. You do the clicking.'], ['background', 'Background', engine ? 'Works inside the app while your pointer stays put.' : 'Needs the computer engine.']]
 
@@ -128,6 +132,7 @@ export function Welcome({ close, engine, link = '', provider = '', setMode, useD
       {n === 0 && <><h2>Choose a brain</h2><p className="sub">Corva plans every step with a model. Pick where it runs.</p>
         <div className="rows" role="radiogroup" aria-label="Model">{CHOICES.map(([k, t, d, g]) => <button key={k} type="button" role="radio" aria-checked={choice === k} className={`row pick${choice === k ? ' on' : ''}`} onClick={() => setChoice(k)}><i className="radio" /><span className="tx"><b>{t}</b><small>{d}</small></span><span className="side">{g}</span></button>)}</div>
         {choice === 'other' && <div className="note"><Segmented label="Provider" value={other} options={OTHER.map(x => ({ value: x[0], label: x[1] }))} onChange={setOther} /></div>}
+        {choice === 'chatgpt' && native && acct?.codex !== 'signed-in' && !look && <div className="signin"><Button variant="primary" onClick={signIn}>{waiting ? 'Waiting for sign-in…' : 'Sign in with ChatGPT'}</Button><small>{acct?.codex === 'missing' ? 'This needs the Codex CLI. Install it with npm i -g @openai/codex, then come back.' : 'Opens your browser. Your plan sets what you can use.'}</small></div>}
         <p className="fine">{choice === 'chatgpt' ? (native ? (look || !acct ? 'Looking for the Codex CLI…' : acct.codex === 'signed-in' ? 'Codex CLI found, signed in with ChatGPT.' : acct.codex === 'missing' ? 'Codex CLI not found. Install it, then run codex login.' : 'Run codex login in a terminal and choose ChatGPT.') : 'Run codex login in a terminal, then start the brain with the command below.')
           : choice === 'local' ? 'Install Ollama and pull the model once. Corva never downloads it for you.'
           : choice === 'other' && other === 'anthropic' ? `${acct?.claude === 'signed-in' ? 'Claude Code is signed in here. ' : ''}Anthropic does not allow other apps to use a Claude subscription, so Corva uses an API key.`
