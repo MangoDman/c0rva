@@ -462,7 +462,7 @@ This repository now holds the working app, not only the design docs.
 | Brain | `src/corva` | Python 3.11 agent: planning, safety gate, speech, MCP, local WebSocket server (`corva serve`) |
 | macOS app | `app/` | SwiftUI client: capture, input, overlay |
 | Windows and Linux clients | `clients/` | Rust clients speaking the same protocol |
-| Interface | `ui/` | React 19 + Vite app in the Tidyline design system, with light and dark themes |
+| Interface | `ui/` | React 19 + Vite agent workspace (chat, agents, automations, and a Computer pane), light and dark themes |
 | Protocol | `protocol/` | JSON Schema for the client-brain wire contract |
 
 Run the app with `corva serve` in one terminal, then `cd ui && npm install && npx tauri dev` (or `npx tauri build` for `Corva.app`).

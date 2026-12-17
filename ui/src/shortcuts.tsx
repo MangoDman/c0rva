@@ -3,9 +3,8 @@ import { useEffect, useRef } from 'react'
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const CMD = MAC ? '⌘' : 'Ctrl'
 export const GROUPS: [string, [string[][], string][]][] = [
-  ['Everywhere', [[[['/'], [CMD, 'K']], 'Quick actions: go to a page or ask Corva to do something'], [[['?']], 'These shortcuts'], [[['Esc']], 'Close a panel, menu or dialog'], [[['G', 'D']], 'Go to the Dashboard']]],
-  ['Assistant', [[[['Enter']], 'Send your request'], [[['Esc']], 'Refuse a pending approval']]],
-  ['Lists', [[[['Tab']], 'Move from row to row'], [[['Enter'], ['Space']], 'Open the row in the side panel'], [[['Esc']], 'Close the side panel']]],
+  ['Everywhere', [[[['/'], [CMD, 'K']], 'Search chats and agents, or start something'], [[[CMD, 'N']], 'New chat'], [[[CMD, 'J']], 'Show or hide the Computer pane'], [[['?']], 'These shortcuts'], [[['Esc']], 'Close a dialog or menu']]],
+  ['Chat', [[[['Enter']], 'Send'], [[['Shift', 'Enter']], 'New line'], [[[CMD, '.']], 'Stop the running task']]],
 ]
 export function Shortcuts({ close }: { close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null); useEffect(() => { ref.current?.showModal() }, [])
