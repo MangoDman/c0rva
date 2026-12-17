@@ -2,7 +2,7 @@
 
 Every control is built in `ui/src/kit` (no UI library). Each behaviour below is checked by `ui/src/kit/kit.test.tsx`.
 
-**Look.** Tidyline's frame: a calm grey background, one rounded white panel, black actions, one violet accent (`#5b4df0`, lighter in night mode). Structure follows GitLab's current navigation: sidebar with create/search/lists, breadcrumb bar, right-hand drawer for the Computer pane. Type is Geist at 14 px, buttons 32 px, 8 px radii, 1 px borders, for a desktop at 100% zoom. A slow WebGL gradient (`Shader` in `art.tsx`, inspired by the shader category on 21st.dev, written from scratch) sits behind the empty-state hero; it follows the theme, pauses when hidden and draws one still frame under reduced motion.
+**Look.** Tidyline's frame: a calm grey background, one rounded white panel, black actions, one azure accent (`#0071e3`, lighter in night mode). Structure follows GitLab's current navigation: sidebar with create/search/lists, breadcrumb bar, right-hand drawer for the Computer pane. Type is Geist at 14 px, buttons 32 px, 8 px radii, 1 px borders, for a desktop at 100% zoom. A slow WebGL gradient (`Shader` in `art.tsx`, inspired by the shader category on 21st.dev, written from scratch) sits behind the empty-state hero; it follows the theme, pauses when hidden and draws one still frame under reduced motion.
 
 | Component | Behaviour |
 |---|---|
