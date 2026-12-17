@@ -189,6 +189,45 @@ fn app_theme(app: AppHandle, theme: String) {
     app.set_theme(match theme.as_str() { "light" => Some(tauri::Theme::Light), "dark" => Some(tauri::Theme::Dark), _ => None });
 }
 
+/// Which agent CLIs are signed in on this computer. Only each tool's own status command runs, with no API keys in its
+/// environment and a short deadline; the answer is reduced to a word. Corva never opens another tool's credential files.
+#[tauri::command]
+async fn agent_accounts() -> serde_json::Value {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let home = std::env::var("HOME").unwrap_or_default();
+    let dirs = [format!("{home}/.local/bin"), "/opt/homebrew/bin".into(), "/usr/local/bin".into(), format!("{home}/.npm-global/bin"), format!("{home}/.bun/bin"), "/usr/bin".into()];
+    let me = unsafe { libc_getuid() };
+    async fn run(dirs: &[String], bin: &str, args: &[&str], home: &str, me: u32) -> (String, String) {
+        for d in dirs {
+            let p = format!("{d}/{bin}");
+            let Ok(m) = std::fs::metadata(&p) else { continue };
+            if !m.is_file() || m.permissions().mode() & 0o111 == 0 || m.permissions().mode() & 0o022 != 0 || (m.uid() != me && m.uid() != 0) { continue; }
+            let out = tokio::time::timeout(std::time::Duration::from_secs(5), Command::new(&p).args(args).env_clear().env("HOME", home).env("PATH", "/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin").current_dir(home).stdin(std::process::Stdio::null()).output()).await;
+            return match out { Ok(Ok(o)) => { let t = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)); (if o.status.success() { "ok".into() } else { "fail".into() }, t.chars().take(4000).collect()) } _ => ("timeout".into(), String::new()) };
+        }
+        ("missing".into(), String::new())
+    }
+    let (c, ct) = run(&dirs, "codex", &["login", "status"], &home, me).await;
+    let codex = match c.as_str() { "missing" => "missing", "timeout" => "unknown", "fail" => "signed-out", _ => { let t = ct.to_lowercase(); if t.contains("not logged in") { "signed-out" } else if t.contains("chatgpt") { "signed-in" } else if t.contains("api key") { "api-key-only" } else { "unknown" } } };
+    let (k, kt) = run(&dirs, "claude", &["auth", "status"], &home, me).await;
+    let claude = match k.as_str() { "missing" => "missing", "timeout" => "unknown", "fail" => "signed-out", _ => match (kt.find('{'), kt.rfind('}')) { (Some(a), Some(b)) if b > a => serde_json::from_str::<serde_json::Value>(&kt[a..=b]).ok().and_then(|v| v["loggedIn"].as_bool()).map(|l| if l { "signed-in" } else { "signed-out" }).unwrap_or("unknown"), _ => "unknown" } };
+    serde_json::json!({ "codex": codex, "claude": claude })
+}
+extern "C" { #[link_name = "getuid"] fn libc_getuid() -> u32; }
+
+/// Open the System Settings page for one permission.
+#[tauri::command]
+fn open_settings(pane: String) -> Result<(), String> {
+    let url = match pane.as_str() {
+        "accessibility" => "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
+        "screen" => "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+        "mic" => "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
+        "input" => "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent",
+        _ => return Err("unknown pane".into()),
+    };
+    std::process::Command::new("open").arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -208,7 +247,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, app_theme, companion_toggle, companion_height, companion_hide, companion_open_main])
+        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, agent_accounts, open_settings, app_theme, companion_toggle, companion_height, companion_hide, companion_open_main])
         .run(tauri::generate_context!())
         .expect("error while running Corva");
 }
