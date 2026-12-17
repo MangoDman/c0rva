@@ -75,7 +75,7 @@ def save(name, samples, peak=0.5, wet=0.2, size=1.0, pan=0.0, soften=9000):
 OUT.mkdir(parents=True, exist_ok=True)
 # Calm and smooth: low, round, singing-bowl tones. Soft attack, a warm bass underneath, no bright overtones,
 # a long gentle decay and a soft room. Everything sits in the lower middle of the range.
-Y = {"A2": 110.0, "C3": 130.81, "E3": 164.81, "G3": 196.0, "A3": 220.0, "C4": 261.63, "D4": 293.66, "E4": 329.63, "G4": 392.0, "A4": 440.0, "C5": 523.25}
+Y = {"B3": 246.94, "A2": 110.0, "C3": 130.81, "E3": 164.81, "G3": 196.0, "A3": 220.0, "C4": 261.63, "D4": 293.66, "E4": 329.63, "G4": 392.0, "A4": 440.0, "C5": 523.25}
 
 def bowl(note, length, gain=0.8, attack=0.022, tail=3.2, glide=None):
     f0 = Y[note]; g0 = Y[glide] if glide else None; n = at(length); out = [0.0] * n; ph = 0.0
@@ -88,15 +88,18 @@ def bowl(note, length, gain=0.8, attack=0.022, tail=3.2, glide=None):
         out[i] = gain * env * v
     return out
 
-KW = dict(wet=0.3, size=1.3, soften=2300)
-save("open",    mix((0, bowl("C4", 1.4, .7, tail=2.4)), (at(.16), bowl("G4", 1.5, .65, tail=2.2))), 0.30, **KW)
-save("retract", mix((0, bowl("G4", 1.0, .55, tail=3.2)), (at(.14), bowl("C4", 1.3, .65, tail=2.8))), 0.24, **KW)
-save("start",   mix((0, bowl("E4", 1.1, .7, tail=3.0, glide="C4"))), 0.27, **KW)
-save("stop",    mix((0, bowl("C4", 1.1, .7, tail=3.0, glide="E4"))), 0.24, **KW)
-save("send",    mix((0, bowl("D4", 1.0, .7, tail=3.4, glide="A3"))), 0.26, **KW)
-save("notice",  mix((0, bowl("E4", 1.4, .65, tail=2.4)), (at(.22), bowl("A4", 1.6, .6, tail=2.2))), 0.28, **KW)
-save("done",    mix((0, bowl("C4", 1.6, .6, tail=2.0)), (at(.18), bowl("E4", 1.6, .55, tail=2.0)), (at(.36), bowl("G4", 2.0, .6, tail=1.7)), (0, bowl("C3", 2.2, .5, tail=1.7))), 0.31, **KW)
-save("error",   mix((0, bowl("A3", 1.2, .7, tail=3.0)), (at(.16), bowl("E3", 1.4, .7, tail=2.8))), 0.24, **dict(KW, soften=1800))
-save("tap",     mix((0, bowl("G4", .35, .7, attack=.01, tail=8))), 0.14, wet=0.12, size=.7, soften=2200)
-save("hover",   mix((0, bowl("C5", .2, .5, attack=.01, tail=12))), 0.04, wet=0.08, size=.6, soften=2000)
+KW = dict(wet=0.34, size=1.4, soften=1900)
+# Relaxed: no bouncing, no glides, no stepping notes. Each sound is one soft chord that swells in and fades away.
+def chord(notes, length, gain=.6, attack=.1, tail=2.4):
+    return mix(*[(at(.012 * k), bowl(n, length, gain / (1 + .15 * k), attack=attack, tail=tail)) for k, n in enumerate(notes)])
+save("open",    chord(["C3", "G3", "E4"], 2.0, .7, .11, 2.0), 0.26, **KW)
+save("retract", chord(["C3", "G3"], 1.5, .6, .07, 3.0), 0.2, **KW)
+save("start",   chord(["G3", "C4", "E4"], 1.6, .65, .09, 2.6), 0.22, **KW)
+save("stop",    chord(["C3", "G3"], 1.4, .6, .06, 3.2), 0.19, **KW)
+save("send",    chord(["C4", "G4"], 1.3, .55, .05, 3.4), 0.19, **KW)
+save("notice",  chord(["E3", "B3", "G4"], 2.0, .6, .12, 2.1), 0.22, **KW)
+save("done",    chord(["C3", "G3", "E4", "C5"], 2.6, .6, .15, 1.6), 0.26, **KW)
+save("error",   chord(["A2", "E3"], 1.6, .7, .07, 3.0), 0.2, **dict(KW, soften=1500))
+save("tap",     chord(["G3"], .6, .6, .03, 6.0), 0.11, wet=0.18, size=.8, soften=1800)
+save("hover",   chord(["C4"], .3, .4, .03, 9.0), 0.035, wet=0.1, size=.6, soften=1700)
 print("wrote", sorted(p.name for p in OUT.glob("*.wav")))
