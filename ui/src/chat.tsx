@@ -59,14 +59,15 @@ export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode
   useEffect(() => { const f = (e: Event) => { setText((e as CustomEvent).detail as string); box.current?.focus() }; addEventListener('corva-prefill', f); return () => removeEventListener('corva-prefill', f) }, [])
   const go = () => { if (text.trim() && link === 'ready') { send(text); setText('') } }
   return <form className={`composer${running ? ' working' : ''}`} onSubmit={e => { e.preventDefault(); go() }}>
-    <Orb size={28} state={running ? 'busy' : link === 'ready' ? 'idle' : 'off'} className="in-orb" /><i className="edge" aria-hidden />
+    <div className="pill"><Orb size={26} state={running ? 'busy' : link === 'ready' ? 'idle' : 'off'} className="in-orb" /><i className="edge" aria-hidden />
     <textarea ref={box} rows={1} aria-label="Message" placeholder={link === 'ready' ? `Tell ${agent.name} what you would like done…` : 'Waking up the brain… (is it running?)'} value={text} disabled={link !== 'ready'} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } }} />
-    <div className="bar">
+    <div className="end">
+      {voice?.engine && !running && !text.trim() && <IconButton icon="mic" label={voice.state === 'listening' ? 'Stop listening' : 'Talk to Corva'} className={voice.state === 'listening' ? 'hearing' : ''} style={{ ['--lv' as string]: voice.level }} disabled={link !== 'ready'} onClick={voice.toggle} />}
+      {running ? <IconButton icon="stop" label="Stop" variant="primary" className="send" onClick={stop} /> : <IconButton icon="send" label="Send" variant="primary" type="submit" className="send" disabled={link !== 'ready' || !text.trim()} />}
+    </div></div>
+    <div className="meta">
       {locked ? <span className="chip"><Avatar a={agent} size={20} />{agent.name}</span> :
         <Menu up trigger={({ props }) => <button type="button" className="chip" title="Choose an agent" {...props}><Avatar a={agent} size={20} />{agent.name}<Icon name="down" size={14} /></button>} items={agents.map(a => ({ label: a.name, hint: a.role, on: a.id === agent.id, run: () => setAgent(a.id) }))} />}
       <Segmented label="Mode" value={mode as Mode} onChange={setMode} options={[{ value: 'dry-run', label: 'Practice', hint: 'Plan every step, post nothing' }, { value: 'guide', label: 'Show me', hint: 'Explain each step, never act' }, ...(voice?.engine ? [{ value: 'background' as Mode, label: 'Background', hint: 'Works inside the target app. Your pointer stays put.' }, ...(store('corva-drive', 'off') === 'on' ? [{ value: 'drive' as Mode, label: 'Drive', hint: 'Uses your real mouse and keyboard. Esc twice stops.' }] : [])] : [])]} />
-      <span className="grow" />
-      {voice?.engine && !running && !text.trim() && <IconButton icon="mic" label={voice.state === 'listening' ? 'Stop listening' : 'Talk to Corva'} className={voice.state === 'listening' ? 'hearing' : ''} style={{ ['--lv' as string]: voice.level }} disabled={link !== 'ready'} onClick={voice.toggle} />}
-      {running ? <IconButton icon="stop" label="Stop" variant="primary" className="send" onClick={stop} /> : <IconButton icon="send" label="Send" variant="primary" type="submit" className="send" disabled={link !== 'ready' || !text.trim()} />}
     </div></form>
 }

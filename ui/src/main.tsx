@@ -78,11 +78,11 @@ function App() {
   <div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
     <nav aria-label="Main" data-tauri-drag-region>
       <div className="brand" data-tauri-drag-region><Mark size={24} /><b>Corva</b></div>
-      <Button variant="primary" className="newchat" icon="plus" onClick={newChat}>New chat<kbd className="k-kbd"><Icon name="command" size={11} />N</kbd></Button>
-      <button type="button" className="k-btn nav" aria-current={view === 'agents' ? 'page' : undefined} onClick={() => setView('agents')}><Icon name="agents" size={16} />Agents<em>{agents.length}</em><Icon name="right" size={14} className="go" /></button>
-      <button type="button" className="k-btn nav" aria-current={view === 'autos' ? 'page' : undefined} onClick={() => setView('autos')}><Icon name="clock" size={16} />Automations<em>{autos.length}</em><Icon name="right" size={14} className="go" /></button>
-      <button type="button" className="k-btn nav" aria-current={view === 'history' ? 'page' : undefined} onClick={() => setView('history')}><Icon name="doc" size={16} />History<Icon name="right" size={14} className="go" /></button>
-      <button type="button" className="k-btn nav" onClick={() => setDlg('search')}><Icon name="search" size={16} />Search<Icon name="right" size={14} className="go" /></button>
+      <Button variant="primary" className="newchat" icon="plus" onClick={newChat}>New chat<kbd className="k-kbd">⌘N</kbd></Button>
+      <button type="button" className="k-btn nav" aria-current={view === 'agents' ? 'page' : undefined} onClick={() => setView('agents')}><Icon name="agents" size={16} />Agents<em>{agents.length}</em></button>
+      <button type="button" className="k-btn nav" aria-current={view === 'autos' ? 'page' : undefined} onClick={() => setView('autos')}><Icon name="clock" size={16} />Automations<em>{autos.length}</em></button>
+      <button type="button" className="k-btn nav" aria-current={view === 'history' ? 'page' : undefined} onClick={() => setView('history')}><Icon name="doc" size={16} />History</button>
+      <button type="button" className="k-btn nav" onClick={() => setDlg('search')}><Icon name="search" size={16} />Search</button>
       <h3>Recents</h3>
       <div className="recents">{threads.length === 0 && <p className="muted pad">Your chats appear here.</p>}
         {threads.map(t => { const a = agents.find(x => x.id === t.agent) ?? agents[0]; return <div key={t.id} className={`thread${t.id === tid && view === 'chat' ? ' on' : ''}`}><button type="button" className="k-btn" onClick={() => open(t.id)} title={t.title}><Avatar a={a} size={18} /><span>{t.title}</span><small>{ago(t.at)}</small></button><IconButton className="x" icon="trash" size={15} label={`Delete ${t.title}`} onClick={() => dropThread(t.id)} /></div> })}</div>
@@ -91,10 +91,10 @@ function App() {
     </nav>
     <main data-working={running && view === 'chat' ? '' : undefined}>
       <header className="top" data-tauri-drag-region>
-        <div className="crumbs" role="navigation" aria-label="Breadcrumb"><span>Corva</span><i>/</i>{view === 'settings' ? <b>Settings</b> : view === 'agents' ? <b>Agents</b> : view === 'history' ? <b>History</b> : view === 'autos' ? <b>Automations</b> : <><span>Chats</span><i>/</i><Avatar a={agent} size={18} /><b>{thread?.title ?? 'New chat'}</b></>}</div>
+        <div className="crumbs" role="navigation" aria-label="Page title">{view === 'settings' ? <b>Settings</b> : view === 'agents' ? <b>Agents</b> : view === 'history' ? <b>History</b> : view === 'autos' ? <b>Automations</b> : <><Avatar a={agent} size={18} /><b>{thread?.title ?? 'New chat'}</b></>}</div>
         <span className="grow" />{asking > 0 && <Badge tone="warn">{asking} waiting for you</Badge>}
         {native && <Button variant="ghost" title="Show or hide Corva (Option+Space)" onClick={() => void import('@tauri-apps/api/core').then(c => c.invoke('companion_toggle'))}><Mark size={16} />Corva</Button>}
-        {view === 'chat' && <Button variant="ghost" icon="monitor" aria-pressed={pane} className={pane ? 'on' : ''} onClick={() => setPane(p => { keep('corva-pane', p ? 'off' : 'on'); return !p })}>Computer</Button>}
+        {view === 'chat' && <IconButton icon="dock" label={pane ? 'Hide Computer' : 'Show Computer'} aria-pressed={pane} className={pane ? 'on' : ''} onClick={() => setPane(p => { keep('corva-pane', p ? 'off' : 'on'); return !p })} />}
         {view === 'autos' && <Button variant="primary" icon="plus" onClick={() => setAutoEdit({ id: '', name: '', agent: 'corva', prompt: '', every: 'manual', last: Date.now() })}>New automation</Button>}
         {view === 'agents' && <Button variant="primary" icon="plus" onClick={() => setEdit({ id: '', name: '', role: '', brief: '', hue: 214 })}>New agent</Button>}</header>
       {s.link === 'offline' && <div className="notice bad" role="alert">{s.error || 'The Corva brain is not running.'}<span className="grow" /><Button onClick={brain.reconnect}>Try again</Button><Button onClick={() => { keep('corva-brain', DEMO); setUrl(DEMO) }}>Try the demo</Button></div>}

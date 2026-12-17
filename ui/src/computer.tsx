@@ -16,6 +16,11 @@ export function Computer({ open, close, s, thread, focus, setFocus, stop, runnin
   const last = steps.at(-1)
   return <aside className={`computer${open ? '' : ' shut'}`} aria-label="Computer" aria-hidden={!open} inert={!open}>
     <header data-tauri-drag-region><h2><Icon name="monitor" size={16} />Computer</h2><Badge tone={running ? 'warn' : 'neutral'}>{running ? s.label : s.link === 'ready' ? 'Resting' : 'Offline'}</Badge><IconButton icon="dock" label="Hide Computer" onClick={close} /></header>
+    <section className="env"><h3>Environment</h3>
+      <div><Icon name="shield" size={16} />Mode<span>{s.mode === 'dry-run' ? 'Practice' : s.mode === 'guide' ? 'Show me' : s.mode}</span></div>
+      <div><Icon name="sparkle" size={16} />Brain<span>{s.link === 'ready' ? (s.provider || 'Connected') : 'Offline'}</span></div>
+      <div><Icon name="monitor" size={16} />Screen<span>{steps.length ? 'In use' : 'Idle'}</span></div></section>
+    <h3 className="sec">Screen</h3>
     <figure className="screen" aria-label="Planned actions on the screen">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${placed.length} planned pointer actions`}>
         <rect width={W} height={H} className="wall" /><rect width={W} height="30" className="bar" />
@@ -29,6 +34,7 @@ export function Computer({ open, close, s, thread, focus, setFocus, stop, runnin
       {(() => { const at = placed.find(p => p.id === focus) ?? placed.at(-1); return at ? <AgentCursor x={`${(at.x! / W) * 100}%`} y={`${(at.y! / H) * 100}%`} clicking={running} /> : null })()}
       {placed.length === 0 && <figcaption>{s.link === 'ready' ? 'Pointer actions appear here as Corva plans them.' : 'Connect the brain to see actions.'}</figcaption>}
     </figure>
+    <h3 className="sec">Actions</h3>
     <div className="cmeta"><span>{steps.length} action{steps.length === 1 ? '' : 's'}</span><span className="muted">{last ? <code>{last.line}</code> : s.mode}</span>{running && <Button variant="danger" icon="stop" onClick={stop}>Stop</Button>}</div>
     <Now steps={steps.slice().reverse()} running={running} stop={stop} focus={focus} setFocus={setFocus} />
     <p className="foot muted">{s.mode === 'dry-run' ? 'Dry run: every step is planned and checked, nothing is posted.' : s.mode === 'guide' ? 'Guide: Corva explains each step and never acts.' : `Mode: ${s.mode}`} Press Esc twice to stop everything.</p>

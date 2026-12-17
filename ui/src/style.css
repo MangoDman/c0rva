@@ -576,3 +576,36 @@ nav:not(.snav) .newchat .k-kbd{background:#ffffff2e;color:#fff}
 nav:not(.snav) .k-btn.nav svg.go{margin-left:0!important;width:14px;height:14px;opacity:0;translate:-3px 0;transition:opacity .15s,translate .2s var(--ease)}
 nav:not(.snav) .k-btn.nav:hover svg.go{opacity:.7;translate:0}
 nav:not(.snav) .k-btn.nav em{min-width:20px;height:20px;display:inline-grid;place-items:center;padding:0 6px;border-radius:10px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+
+/* ===== layout pass: plain sidebar list, title-only top bar, pill composer + options row, sectioned inspector ===== */
+nav:not(.snav) .newchat.k-btn{background:none!important;color:var(--ink)!important;box-shadow:none!important;height:36px;font-size:14px;font-weight:500;padding:0 10px;gap:10px;margin:0 0 2px}
+nav:not(.snav) .newchat.k-btn:hover{background:var(--hover)!important}
+nav:not(.snav) .newchat .k-kbd{background:none;color:var(--muted);font-weight:500;font-size:12px;padding:0}
+nav:not(.snav) .k-btn.nav{height:36px;font-size:14px;font-weight:500;color:var(--ink);margin-bottom:2px}
+nav:not(.snav) .k-btn.nav svg{width:18px;height:18px;color:var(--ink-2)}
+nav:not(.snav) .k-btn.nav[aria-current=page] svg{color:var(--ink)}
+nav:not(.snav) .k-btn.nav em{background:none;min-width:0;padding:0;height:auto;font-size:12.5px;color:var(--muted)}
+nav:not(.snav) h3{font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);padding:18px 10px 6px}
+.thread .k-avatar,.thread>.k-btn:first-child>:first-child:not(span){display:none}
+.thread>.k-btn:first-child{padding:0 10px;font-size:13.5px;font-weight:450}
+.thread.on{background:var(--hover)}
+.who span{font-size:14px;font-weight:500}.who span::after{content:" · Free";color:var(--muted);font-weight:400;font-size:12.5px}
+/* top bar */
+.top .crumbs{display:flex;align-items:center;gap:8px;font-size:14px}.top .crumbs b{font-weight:600}.top .crumbs span,.top .crumbs i{display:none}
+.top .k-icon.on{background:var(--hover)}
+/* composer */
+.composer{padding:0 24px 14px;max-width:760px}.composer::before{display:none!important}
+.composer .pill{position:relative;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:26px;background:var(--panel);box-shadow:0 0 0 1px var(--line),0 6px 24px -14px #0000003a}
+.composer:focus-within .pill{box-shadow:0 0 0 1.5px var(--accent),0 6px 24px -14px #0000003a}
+.composer .pill .in-orb{position:static!important;flex:none}
+.composer .pill textarea{flex:1;min-width:0;padding:8px 0!important;font-size:15px!important;background:none;border:0;outline:0}
+.composer .pill .edge{inset:0;border-radius:26px}
+.composer .end{display:flex;align-items:center;gap:6px;flex:none}
+.composer .meta{display:flex;align-items:center;gap:10px;padding:8px 6px 0;font-size:12.5px}
+.composer .meta .chip{height:26px;box-shadow:none;background:none;color:var(--ink-2);padding:0 6px 0 2px}
+/* inspector */
+.computer .env{padding:12px 18px 6px}.computer h3{font-size:12.5px;font-weight:500;color:var(--muted);margin:0 0 8px}
+.computer .env>div{display:flex;align-items:center;gap:10px;height:32px;font-size:13.5px;color:var(--ink)}.computer .env>div svg{color:var(--ink-2)}
+.computer .env>div span{margin-left:auto;color:var(--muted);font-size:13px}
+.computer h3.sec{padding:14px 18px 0;margin:6px 0 0;border-top:1px solid var(--line)}
+.computer>.screen{margin:8px 16px 0}
