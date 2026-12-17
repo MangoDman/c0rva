@@ -15,10 +15,12 @@ const SUGGEST: [IconName, string][] = [['note', 'Open Notes and write down my to
 const rated = (): Record<string, number> => { try { return JSON.parse(store('corva-rate', '{}')) } catch { return {} } }
 function copyText(t: string) { void navigator.clipboard?.writeText(t).then(() => toast('Copied'), () => toast('Could not copy')) }
 /** Quiet actions under an answer: copy, and say if it helped. They appear on hover or focus. */
-function Actions({ id, text, you = false }: { id: number; text: string; you?: boolean }) {
+function Actions({ id, text, you = false, again }: { id: number; text: string; you?: boolean; again?: string }) {
   const [r, setR] = useState(() => rated()[id] ?? 0)
   const rate = (v: number) => { const next = r === v ? 0 : v; setR(next); const all = rated(); if (next) all[id] = next; else delete all[id]; keep('corva-rate', JSON.stringify(all)); if (next) toast(next > 0 ? 'Thanks, noted' : 'Thanks, I will try to do better') }
   return <div className={`acts${you ? ' you' : ''}`}><IconButton icon="copy" label="Copy" size={15} onClick={() => copyText(text)} />
+    {you && <IconButton icon="edit" label="Edit and resend" size={15} onClick={() => dispatchEvent(new CustomEvent('corva-prefill', { detail: text }))} />}
+    {!you && again && <IconButton icon="refresh" label="Try again" size={15} onClick={() => dispatchEvent(new CustomEvent('corva-resend', { detail: again }))} />}
     {!you && <><IconButton icon="thumbup" label="Helpful" size={15} aria-pressed={r > 0} className={r > 0 ? 'on' : ''} onClick={() => rate(1)} /><IconButton icon="thumbdown" label="Not helpful" size={15} aria-pressed={r < 0} className={r < 0 ? 'on' : ''} onClick={() => rate(-1)} /></>}</div>
 }
 
@@ -34,15 +36,17 @@ export function Feed({ items, s, agent, focus, setFocus, answer, stopTask, runni
   const end = useRef<HTMLDivElement>(null); const box = useRef<HTMLDivElement>(null); const [away, setAway] = useState(false)
   useEffect(() => { if (!away) end.current?.scrollIntoView?.({ block: 'end' }) }, [items.length, running, away])
   const onScroll = () => { const el = box.current; if (el) setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 160) }
-  return <div className="feedwrap"><div className="feed" ref={box} onScroll={onScroll} role="log" aria-live="polite">{items.map(i => {
+  let lastYou = ''
+  const shown = items.reduce<{ i: Item; n: number; again: string }[]>((acc, i) => { if (i.kind === 'you') lastYou = i.text; const prev = acc.at(-1); if (i.kind === 'error' && prev && prev.i.kind === 'error' && prev.i.text === i.text) { prev.n++; return acc } acc.push({ i, n: 1, again: lastYou }); return acc }, [])
+  return <div className="feedwrap"><div className="feed" ref={box} onScroll={onScroll} role="log" aria-live="polite">{shown.map(({ i, n, again }) => {
     switch (i.kind) {
       case 'you': return <div key={i.id} className="turn you"><div className="msg you">{i.text}</div><Actions id={i.id} text={i.text} you /></div>
-      case 'say': return <div key={i.id} className="msg agent"><Orb size={26} /><div className="body"><Markdown text={i.text} /><Actions id={i.id} text={i.text} /></div></div>
+      case 'say': return <div key={i.id} className="msg agent"><Orb size={26} /><div className="body"><Markdown text={i.text} /><Actions id={i.id} text={i.text} again={again} /></div></div>
       case 'plan': return <div key={i.id} className="msg agent"><span className="gap" /><Plan ids={i.steps} steps={s.steps} focus={focus} setFocus={setFocus} /></div>
       case 'ask': return <div key={i.id} className="msg agent"><span className="gap" /><Card tone="ask" className={i.result}>{i.result === 'open' && <i className="countdown" style={{ ['--sec' as string]: `${i.seconds || 10}s` }} aria-hidden />}<div className="row"><Icon name="shield" size={18} /><b>{i.result === 'open' ? 'Can I do this?' : i.result === 'approved' ? 'You said yes' : 'You said no'}</b></div><p>{i.summary}</p>
         {i.result === 'open' ? <div className="row"><Button variant="secondary" onClick={() => answer(i.ask, false)}>Not now</Button><Button variant="primary" onClick={() => answer(i.ask, true)}>Yes, go ahead</Button><small className="muted">If you do nothing, I will not do it.</small></div> : <small className="muted">{i.result === 'approved' ? 'Okay, going ahead.' : 'Okay, I did not do it.'}</small>}</Card></div>
       case 'task': return <div key={i.id} className="status"><span className={`dot ${i.state}`} />{i.state === 'active' || i.state === 'queued' ? 'Working on it' : i.state === 'done' ? 'All done' : 'Stopped'}: {stripBrief(i.title)}{(i.state === 'active' || i.state === 'queued') && <Button variant="ghost" icon="stop" onClick={() => stopTask(i.task)}>Stop</Button>}</div>
-      case 'error': return <div key={i.id} className="notice bad" role="alert">{i.text}</div>
+      case 'error': return <div key={i.id} className="notice bad" role="alert"><span>{i.text}</span>{n > 1 && <b className="times">×{n}</b>}</div>
     }
   })}{running && <div className="msg agent"><Orb size={26} state="busy" /><div className="body"><p className="thinking">{s.label === 'Listening' ? 'Thinking' : s.label}…</p><Skeleton lines={2} /></div></div>}<div ref={end} /></div>{away && <button type="button" className="jump" onClick={() => { setAway(false); end.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' }) }}><Icon name="arrowdown" size={14} />Latest</button>}</div>
 }
@@ -57,6 +61,7 @@ export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode
   const [text, setText] = useState(''); const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { const el = box.current; if (el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px' } }, [text])
   useEffect(() => { const f = (e: Event) => { setText((e as CustomEvent).detail as string); box.current?.focus() }; addEventListener('corva-prefill', f); return () => removeEventListener('corva-prefill', f) }, [])
+  useEffect(() => { const f = (e: Event) => { if (link === 'ready') send((e as CustomEvent).detail as string) }; addEventListener('corva-resend', f); return () => removeEventListener('corva-resend', f) }, [link, send])
   const go = () => { if (text.trim() && link === 'ready') { send(text); setText('') } }
   return <form className={`composer${running ? ' working' : ''}`} onSubmit={e => { e.preventDefault(); go() }}>
     <div className="pill"><Orb size={26} state={running ? 'busy' : link === 'ready' ? 'idle' : 'off'} className="in-orb" /><i className="edge" aria-hidden />
