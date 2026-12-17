@@ -131,14 +131,16 @@ function Engine() {
     {report && <pre className="report">{report}</pre>}</Field>
 }
 
+const NICON = { general: 'settings', look: 'sun', voice: 'mic', sound: 'play', models: 'sparkle', safety: 'shield', keys: 'command', privacy: 'search', connect: 'monitor', about: 'help' } as const
+const NDESC = { general: 'Your name and first-run setup.', look: 'Theme, colour and density.', voice: 'Talk to Corva and have it talk back.', sound: 'Soft sounds for the ask bar and finished tasks.', models: 'Which model plans your tasks, and who gets your data.', safety: 'When Corva asks first, and how to stop it.', keys: 'Keys that work from any app.', privacy: 'What leaves this computer, and what Corva may use.', connect: 'The Corva brain and the computer engine.', about: 'Version and licence.' } as const
 function Settings({ close, name, setName, url, setUrl, voice, s }: { voice: ReturnType<typeof useVoice>; s: State; close: () => void; name: string; setName: (n: string) => void; url: string; setUrl: (u: string) => void }) {
   const [tab, setTab] = useState<'general' | 'look' | 'voice' | 'sound' | 'models' | 'safety' | 'keys' | 'privacy' | 'connect' | 'about'>('general')
   const [speak, setSpeakState] = useState(() => store('corva-speak', 'off') === 'on')
   const [theme, setTheme] = useState(() => store('corva-theme', 'system')); const [accent, setAccent] = useState(() => store('corva-accent', 'blue')); const [haze, setHaze] = useState(() => store('corva-haze', 'soft')); const [density, setDensity] = useState(() => store('corva-density', 'compact'))
   const [snd, setSnd] = useState(soundOn()); const [vol, setVol] = useState(soundVolume()); const [glass, setGlass] = useState(() => store('corva-glass', 'off') === 'on'); const [draft, setDraft] = useState(url); const [me, setMe] = useState(name)
   const NAV = [['general', 'General'], ['look', 'Appearance'], ['voice', 'Voice'], ['sound', 'Sound'], ['models', 'Models'], ['safety', 'Safety'], ['keys', 'Shortcuts'], ['privacy', 'Privacy'], ['connect', 'Connection'], ['about', 'About']] as const
-  return <div className="spage"><nav className="snav" aria-label="Settings sections"><h2>Settings</h2>{NAV.map(([k, l]) => <button key={k} type="button" className="k-btn nav" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
-    <div className="smain"><h3>{NAV.find(n => n[0] === tab)?.[1]}</h3>
+  return <div className="spage"><nav className="snav" aria-label="Settings sections"><h2>Settings</h2>{NAV.map(([k, l]) => <button key={k} type="button" className="k-btn nav" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}><span className="ni"><Icon name={NICON[k]} size={15} /></span>{l}</button>)}</nav>
+    <div className="smain"><div className="sh"><span className="tile"><Icon name={NICON[tab]} size={22} /></span><div><h3>{NAV.find(n => n[0] === tab)?.[1]}</h3><p>{NDESC[tab]}</p></div></div>
     <div className="settings-tab" key={tab}>
       {tab === 'general' && <><Field label="Your name" hint="Used in the greeting."><Input value={me} onChange={e => setMe(e.target.value)} onBlur={() => setName(me.trim())} maxLength={60} /></Field>
         <Field label="Mode" hint="Practice plans every step and posts nothing. Show me explains each step and never acts."><span className="muted">Choose it under the message box in any chat.</span></Field>
