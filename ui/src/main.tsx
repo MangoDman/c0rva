@@ -74,10 +74,9 @@ function App() {
   useEffect(() => { const f = () => { const g = store('corva-goto', ''); if (g) { keep('corva-goto', ''); open(g) } }; addEventListener('focus', f); return () => removeEventListener('focus', f) }) // eslint-disable-line react-hooks/exhaustive-deps
   const asking = items.filter(i => i.kind === 'ask' && i.result === 'open').length
 
-  return <><div className="dragbar" data-tauri-drag-region aria-hidden />
-  <div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
-    <nav aria-label="Main">
-      <div className="brand"><Mark size={24} /><b>Corva</b><IconButton icon="sidebar" label="Hide sidebar" onClick={() => setSide(false)} /></div>
+  return <><div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
+    <nav aria-label="Main" data-tauri-drag-region>
+      <div className="brand" data-tauri-drag-region><Mark size={24} /><b>Corva</b><IconButton icon="sidebar" label="Hide sidebar" onClick={() => setSide(false)} /></div>
       <Button variant="primary" className="newchat" icon="plus" onClick={newChat}>New chat<kbd className="k-kbd">⌘N</kbd></Button>
       <button type="button" className="k-btn nav" aria-current={view === 'agents' ? 'page' : undefined} onClick={() => setView('agents')}><Icon name="agents" size={16} />Agents<em>{agents.length}</em></button>
       <button type="button" className="k-btn nav" aria-current={view === 'autos' ? 'page' : undefined} onClick={() => setView('autos')}><Icon name="clock" size={16} />Automations<em>{autos.length}</em></button>
@@ -90,7 +89,7 @@ function App() {
         <div className="who"><i aria-hidden>{(name || 'Y')[0].toUpperCase()}</i><span>{name || 'You'}</span><IconButton icon="help" label="Shortcuts" onClick={() => setDlg('keys')} /><IconButton icon="settings" label="Settings" onClick={() => setView('settings')} /></div></div>
     </nav>
     <main data-working={running && view === 'chat' ? '' : undefined}>
-      <header className="top">{!side && <IconButton icon="sidebar" label="Show sidebar" onClick={() => setSide(true)} />}
+      <header className="top" data-tauri-drag-region>{!side && <IconButton icon="sidebar" label="Show sidebar" onClick={() => setSide(true)} />}
         <div className="crumbs" role="navigation" aria-label="Breadcrumb"><span>Corva</span><i>/</i>{view === 'settings' ? <b>Settings</b> : view === 'agents' ? <b>Agents</b> : view === 'history' ? <b>History</b> : view === 'autos' ? <b>Automations</b> : <><span>Chats</span><i>/</i><Avatar a={agent} size={18} /><b>{thread?.title ?? 'New chat'}</b></>}</div>
         <span className="grow" />{asking > 0 && <Badge tone="warn">{asking} waiting for you</Badge>}
         {native && <Button variant="ghost" title="Show or hide Corva (Option+Space)" onClick={() => void import('@tauri-apps/api/core').then(c => c.invoke('companion_toggle'))}><Mark size={16} />Corva</Button>}

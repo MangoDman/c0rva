@@ -15,7 +15,7 @@ export function Computer({ s, thread, focus, setFocus, stop, running }: { s: Sta
   const W = Math.max(1280, Math.ceil(Math.max(0, ...placed.map(x => x.x!)) * 1.05)); const H = Math.max(800, Math.ceil(Math.max(0, ...placed.map(x => x.y!)) * 1.05))
   const last = steps.at(-1)
   return <aside className="computer" aria-label="Computer">
-    <header><h2><Icon name="monitor" size={16} />Computer</h2><Badge tone={running ? 'warn' : 'neutral'}>{running ? s.label : s.link === 'ready' ? 'Resting' : 'Offline'}</Badge></header>
+    <header data-tauri-drag-region><h2><Icon name="monitor" size={16} />Computer</h2><Badge tone={running ? 'warn' : 'neutral'}>{running ? s.label : s.link === 'ready' ? 'Resting' : 'Offline'}</Badge></header>
     <figure className="screen" aria-label="Planned actions on the screen">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${placed.length} planned pointer actions`}>
         <rect width={W} height={H} className="wall" /><rect width={W} height="30" className="bar" />
