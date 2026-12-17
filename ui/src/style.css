@@ -774,3 +774,4 @@ nav:not(.snav) .k-btn.nav[aria-current=page],.thread.on{background:var(--hover)!
 .computer .cmeta{display:flex;align-items:center;gap:10px;padding:6px 18px 10px;font-size:13px}
 .computer .nowempty{padding:4px 18px 12px;font-size:13px}
 .computer .foot{padding:12px 18px 16px;border-top:1px solid var(--line);margin-top:auto;font-size:12.5px}
+.computer .nowempty{text-align:left;padding:4px 18px 12px!important}
