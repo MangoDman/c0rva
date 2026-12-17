@@ -85,7 +85,9 @@ export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode
   const [done, setDone] = useState(false); const was = useRef(false)
   useEffect(() => { if (was.current && !running) { setDone(true); const t = setTimeout(() => setDone(false), 2500); was.current = false; return () => clearTimeout(t) } was.current = running }, [running])
   const hearing = voice?.state === 'listening'
-  const hint = link !== 'ready' ? 'Waking up the brain… (is it running?)' : hearing ? 'Listening…' : voice?.state === 'thinking' ? 'Heard you, working it out…' : running ? (label && label !== 'Listening' ? `${label}…` : 'Working on it…') : done ? 'Done' : `Tell ${agent.name} what you would like done…`
+  const [heard, setHeard] = useState(false)
+  useEffect(() => { if (hearing) setHeard(true); else if (heard) { const t = setTimeout(() => setHeard(false), 8000); return () => clearTimeout(t) } }, [hearing, heard])
+  const hint = link !== 'ready' ? 'Waking up the brain… (is it running?)' : hearing ? 'Listening…' : (voice?.state === 'thinking' && heard) ? 'Heard you, working it out…' : running ? (label && label !== 'Listening' ? `${label}…` : 'Working on it…') : done ? 'Done' : `Tell ${agent.name} what you would like done…`
   const [rel, setRel] = useState(false); const wasHear = useRef(false)
   useEffect(() => { if (wasHear.current && !hearing) { setRel(true); const t = setTimeout(() => setRel(false), 750); wasHear.current = false; return () => clearTimeout(t) } wasHear.current = hearing }, [hearing])
   const talk = () => { if (!voice) return; play(hearing ? 'stop' : 'start'); voice.toggle() }
