@@ -205,6 +205,23 @@ fn pet_show(app: AppHandle, show: bool) -> Result<(), String> {
     if show { w.show().map_err(|e| e.to_string()) } else { w.hide().map_err(|e| e.to_string()) }
 }
 
+/// Resize the pet window around its horizontal centre, keeping the top edge, so the pill and composer can unfold below it.
+#[tauri::command]
+fn pet_resize(window: WebviewWindow, width: f64, height: f64) -> Result<(), String> {
+    let f = window.scale_factor().map_err(|e| e.to_string())?;
+    let pos = window.outer_position().map_err(|e| e.to_string())?.to_logical::<f64>(f);
+    let size = window.outer_size().map_err(|e| e.to_string())?.to_logical::<f64>(f);
+    window.set_size(LogicalSize::new(width, height)).map_err(|e| e.to_string())?;
+    window.set_position(tauri::LogicalPosition::new(pos.x + (size.width - width) / 2.0, pos.y)).map_err(|e| e.to_string())
+}
+
+/// Bring the ask bar up (never hides it), for the pet's compose and voice buttons.
+#[tauri::command]
+fn companion_show(app: AppHandle) -> Result<(), String> {
+    let w = companion(&app).map_err(|e| e.to_string())?;
+    w.show().map_err(|e| e.to_string())?; let _ = w.set_focus(); let _ = w.emit("companion://summon", ()); Ok(())
+}
+
 /// Follow the app's own light/dark choice (or the system's when it is "system"), so glass and window frames match the page.
 #[tauri::command]
 fn app_theme(app: AppHandle, theme: String) {
@@ -222,7 +239,7 @@ fn main() {
             app.global_shortcut().on_shortcut(hotkey, move |_, _, ev| { if ev.state() == ShortcutState::Pressed { let _ = companion_toggle(handle.clone()); } })?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, app_theme, companion_toggle, companion_height, companion_hide, companion_open_main, pet_show])
+        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, app_theme, companion_toggle, companion_height, companion_hide, companion_open_main, pet_show, pet_resize, companion_show])
         .run(tauri::generate_context!())
         .expect("error while running Corva");
 }

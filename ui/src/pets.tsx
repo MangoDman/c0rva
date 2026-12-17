@@ -34,10 +34,10 @@ function sprite(shapes: Shape[], marks: Mark[]): string[] {
   for (const [x, y, ch] of marks) if (x >= 0 && y >= 0 && x < N && y < N) out[y][x] = ch
   return out.map(r => r.join(''))
 }
-const eyes = (x: number, y: number): Mark[] => [[x, y, 'e'], [x + 1, y, 'e'], [x, y + 1, 'e'], [x + 1, y + 1, 'e'], [x, y + 2, 'e'], [x + 1, y + 2, 'e'], [x, y, 'W']]
+const eyes = (x: number, y: number): Mark[] => [[x, y, 'e'], [x + 1, y, 'e'], [x, y + 1, 'e'], [x + 1, y + 1, 'e'], [x, y + 2, 'e'], [x + 1, y + 2, 'e'], [x, y, 'Q']]
 const blush = (x: number, y: number): Mark[] => [[x, y, 'p'], [x + 1, y, 'p']]
 const smile = (x: number, y: number): Mark[] => [[x, y, 'k'], [x + 1, y + 1, 'k'], [x + 2, y + 1, 'k'], [x + 3, y, 'k']]
-const pal = (c: [string, string?, string?], extra: Record<string, string> = {}) => ({ ...ramp(c[0], KEYS[0]), ...ramp(c[1] ?? c[0], KEYS[1]), ...ramp(c[2] ?? c[0], KEYS[2]), e: '#1b1530', W: '#ffffff', w: '#ffffff', p: '#ff8fab', k: '#3a1a2a', y: '#ffc933', ...extra })
+const pal = (c: [string, string?, string?], extra: Record<string, string> = {}) => ({ ...ramp(c[0], KEYS[0]), ...ramp(c[1] ?? c[0], KEYS[1]), ...ramp(c[2] ?? c[0], KEYS[2]), e: '#1b1530', W: '#ffffff', Q: '#ffffff', w: '#ffffff', p: '#ff8fab', k: '#3a1a2a', y: '#ffc933', ...extra })
 
 export const PETS: PetDef[] = [
   { id: 'orbie', name: 'Orbie', blurb: 'The Corva companion.', pal: pal(['#2f8dff']), rows: sprite(
@@ -53,7 +53,7 @@ export const PETS: PetDef[] = [
   { id: 'owlet', name: 'Owlet', blurb: 'A sharp-eyed owl for careful work.', pal: pal(['#b9783a', '#8a5222', '#f2d6a2']), rows: sprite(
     [{ x: 6, y: 4.5, w: 2, h: 3.4 }, { x: 18, y: 4.5, w: 2, h: 3.4 }, { x: 12, y: 13.5, w: 8.6, h: 8.6 }, { x: 3.8, y: 15, w: 2, h: 4.6, role: 1 }, { x: 20.2, y: 15, w: 2, h: 4.6, role: 1 },
       { x: 12, y: 17.8, w: 5.6, h: 5, role: 2 }, { x: 8.2, y: 10.5, w: 3.4, h: 3.4, role: 2 }, { x: 15.8, y: 10.5, w: 3.4, h: 3.4, role: 2 }],
-    [[8, 10, 'e'], [9, 10, 'e'], [8, 11, 'e'], [9, 11, 'e'], [8, 12, 'e'], [9, 12, 'e'], [8, 10, 'W'], [15, 10, 'e'], [16, 10, 'e'], [15, 11, 'e'], [16, 11, 'e'], [15, 12, 'e'], [16, 12, 'e'], [15, 10, 'W'],
+    [[8, 10, 'e'], [9, 10, 'e'], [8, 11, 'e'], [9, 11, 'e'], [8, 12, 'e'], [9, 12, 'e'], [8, 10, 'Q'], [15, 10, 'e'], [16, 10, 'e'], [15, 11, 'e'], [16, 11, 'e'], [15, 12, 'e'], [16, 12, 'e'], [15, 10, 'Q'],
       [11, 13, 'y'], [12, 13, 'y'], [11, 14, 'y'], [12, 14, 'y'],
       [9, 17, 'x'], [10, 18, 'x'], [11, 17, 'x'], [12, 18, 'x'], [13, 17, 'x'], [14, 18, 'x'], [9, 20, 'x'], [10, 21, 'x'], [11, 20, 'x'], [12, 21, 'x'], [13, 20, 'x'], [14, 21, 'x'],
       [8, 22, 'y'], [9, 22, 'y'], [10, 22, 'y'], [14, 22, 'y'], [15, 22, 'y'], [16, 22, 'y']]) },
@@ -84,7 +84,7 @@ const SIDE: Record<string, string[]> = {
       { x: 8, y: 22, w: 2.4, h: 1.4 }, { x: 14.5, y: 22, w: 2.4, h: 1.4 }],
     [...eyes(14, 14), [16, 18, 'k'], [17, 18, 'k'], [18, 17, 'k'], ...blush(12, 17)]),
   owlet: sprite([{ x: 13.5, y: 4.5, w: 2, h: 3.4 }, { x: 4, y: 19, w: 2.4, h: 3, role: 1 }, { x: 11, y: 13.5, w: 7.6, h: 8.6 }, { x: 14.2, y: 17.6, w: 3.6, h: 4.6, role: 2 }, { x: 8, y: 15, w: 3.4, h: 5, role: 1 }, { x: 14.6, y: 10.5, w: 3.4, h: 3.4, role: 2 }],
-    [[14, 10, 'e'], [15, 10, 'e'], [14, 11, 'e'], [15, 11, 'e'], [14, 12, 'e'], [15, 12, 'e'], [14, 10, 'W'], [18, 12, 'y'], [19, 12, 'y'], [18, 13, 'y'], [19, 13, 'y'], [20, 13, 'y'],
+    [[14, 10, 'e'], [15, 10, 'e'], [14, 11, 'e'], [15, 11, 'e'], [14, 12, 'e'], [15, 12, 'e'], [14, 10, 'Q'], [18, 12, 'y'], [19, 12, 'y'], [18, 13, 'y'], [19, 13, 'y'], [20, 13, 'y'],
       [8, 12, 'S'], [8, 15, 'S'], [9, 17, 'S'], [7, 18, 'S'], [13, 17, 'x'], [14, 18, 'x'], [15, 17, 'x'], [14, 20, 'x'], [15, 21, 'x'], [9, 22, 'y'], [10, 22, 'y'], [11, 22, 'y'], [14, 22, 'y'], [15, 22, 'y'], [16, 22, 'y']]),
   pebble: sprite([{ x: 11, y: 15, w: 9.6, h: 7.5 }, { x: 10.5, y: 9, w: 6.2, h: 2.4, role: 1 }, { x: 10.5, y: 5, w: 0.9, h: 2.4, role: 1 }, { x: 13, y: 3.6, w: 2.2, h: 1.1, role: 1 }, { x: 8, y: 4.6, w: 1.9, h: 1, role: 1 },
       { x: 7, y: 22, w: 2.6, h: 1.2, role: 2 }, { x: 15, y: 22, w: 2.6, h: 1.2, role: 2 }],
@@ -121,16 +121,19 @@ export async function syncPetWindow(id: string) {
 }
 
 /** One pet, drawn crisp, with a ground shadow. `state` picks how it moves. */
-export function Pet({ pet, state = 'idle', size = 64, label, face }: { pet: PetDef; state?: PetState; size?: number; label?: string; face?: 'left' | 'right' }) {
+export function Pet({ pet, state = 'idle', size = 64, label, face, look }: { pet: PetDef; state?: PetState; size?: number; label?: string; face?: 'left' | 'right'; look?: [number, number] }) {
   const rows = state === 'walk' && pet.side ? pet.side : pet.rows
   const h = rows.length, W = rows[0].length
   return <span className="pet" data-state={state} data-face={face} style={{ width: size, height: size * 1.25 }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
     <i className="shadow" />
     <svg className="body" viewBox={`0 0 ${W} ${h}`} shapeRendering="crispEdges">
-      {rows.flatMap((row, y) => {
-        const pad = Math.max(0, W - row.length), left = Math.floor(pad / 2)
-        return [...row].map((ch, i) => ch === '.' || ch === ' ' ? null : <rect key={`${y}-${i}`} className={ch === 'e' || ch === 'W' ? 'eye' : undefined} x={left + i} y={y} width={1} height={1} fill={pet.pal[ch] ?? '#000'} />)
-      })}
+      {(['body', 'eyes'] as const).map(layer => <g key={layer} className={layer === 'eyes' ? 'eyes' : undefined} style={layer === 'eyes' && look ? { translate: `${look[0]}px ${look[1]}px` } : undefined}>
+        {rows.flatMap((row, y) => {
+          const pad = Math.max(0, W - row.length), left = Math.floor(pad / 2)
+          return [...row].map((ch, i) => { const isEye = ch === 'e' || ch === 'Q'; if (ch === '.' || ch === ' ' || isEye !== (layer === 'eyes')) return null
+            return <rect key={`${y}-${i}`} className={isEye ? 'eye' : undefined} x={left + i} y={y} width={1} height={1} fill={pet.pal[ch] ?? '#000'} /> })
+        })}
+      </g>)}
     </svg>
     {state === 'busy' && <b className="tag dots" aria-hidden><i /><i /><i /></b>}
     {state === 'ask' && <b className="tag q" aria-hidden>?</b>}
@@ -171,22 +174,39 @@ export function FloatingPet({ state }: { state: PetState }) {
 }
 
 /** The floating pet window: just the pet, draggable anywhere on the screen. Click it and it hops. While Corva is idle it
- *  strolls along the screen now and then, and curls up to sleep when left alone; any touch or news wakes it. */
+ *  strolls along the screen now and then, and curls up to sleep when left alone; any touch or news wakes it. Hover it for
+ *  the pill (compose and talk); right-click for Settings and Hide Mini; its eyes follow your cursor. */
+const SIZES = { base: [132, 160], pill: [132, 214], ask: [372, 214] } as const
 export function PetWindow() {
   const id = usePetId(); const pet = petOf(id)
   const [state, setState] = useState<PetState>(() => store('corva-pet-state', 'idle') as PetState); const [hop, setHop] = useState(false)
   const [mode, setMode] = useState<'walk' | 'sleep' | null>(null); const [face, setFace] = useState<'left' | 'right'>('right')
-  const live = useRef({ state, mode, dragging: false, last: Date.now(), walkId: 0 })
-  live.current.state = state; live.current.mode = mode
+  const [panel, setPanel] = useState<'base' | 'pill' | 'ask'>('base'); const [text, setText] = useState(''); const [look, setLook] = useState<[number, number]>([0, 0])
+  const live = useRef({ state, mode, dragging: false, last: Date.now(), walkId: 0, panel: 'base' as 'base' | 'pill' | 'ask', leave: 0 })
+  live.current.state = state; live.current.mode = mode; live.current.panel = panel
+  const field = useRef<HTMLInputElement>(null)
   const wake = () => { live.current.last = Date.now(); live.current.walkId++; setMode(null) }
+  const call = async (cmd: string, args?: Record<string, unknown>) => { const { invoke } = await import('@tauri-apps/api/core'); return invoke(cmd, args) }
+  const show = (to: 'base' | 'pill' | 'ask') => { if (live.current.panel === to) return; live.current.panel = to; setPanel(to); void call('pet_resize', { width: SIZES[to][0], height: SIZES[to][1] }) }
+  const theme = () => { const t = store('corva-theme', 'system'); const d = document.documentElement.dataset; d.theme = t === 'system' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : t; for (const [k, v] of [['accent', 'blue'], ['haze', 'soft'], ['density', 'compact']]) d[k] = store(`corva-${k}`, v) }
   useEffect(() => {
-    document.getElementById('intro')?.remove(); document.documentElement.classList.add('petwin')
-    const f = () => { setState(store('corva-pet-state', 'idle') as PetState); wake() }; addEventListener('storage', f)
-    let off = () => {}; let timer = 0
+    document.getElementById('intro')?.remove(); document.documentElement.classList.add('petwin'); theme()
+    const f = () => { setState(store('corva-pet-state', 'idle') as PetState); theme(); wake() }; addEventListener('storage', f)
+    let off = () => {}; let timer = 0; let gaze = 0
     void (async () => {
       const w = await import('@tauri-apps/api/window'); const win = w.getCurrentWindow()
       try { const saved = JSON.parse(store('corva-pet-pos', 'null')); if (saved) await win.setPosition(new w.PhysicalPosition(saved.x, saved.y)) } catch { /* first run */ }
       off = await win.onMoved(e => keep('corva-pet-pos', JSON.stringify({ x: e.payload.x, y: e.payload.y })))
+      // The eyes follow the cursor, a pixel at a time.
+      gaze = window.setInterval(async () => {
+        const L = live.current; if (L.mode === 'sleep' || L.state !== 'idle') { setLook(l => l[0] || l[1] ? [0, 0] : l); return }
+        try {
+          const c = await w.cursorPosition(), p = await win.outerPosition(); const k = devicePixelRatio
+          const dx = c.x - (p.x + 66 * k), dy = c.y - (p.y + 70 * k)
+          const nx = Math.abs(dx) > 70 * k ? Math.sign(dx) : 0, ny = Math.abs(dy) > 110 * k ? Math.sign(dy) : 0
+          setLook(l => l[0] === nx && l[1] === ny ? l : [nx, ny])
+        } catch { /* cursor unavailable */ }
+      }, 160)
       // Every few seconds decide: stroll somewhere, nap, or stay put.
       const walk = async () => {
         const L = live.current; const id = ++L.walkId
@@ -198,7 +218,7 @@ export function PetWindow() {
         const speed = 64 * devicePixelRatio, t0 = performance.now(), total = Math.abs(to - from.x) / speed * 1000
         await new Promise<void>(done => {
           const step = (now: number) => {
-            if (L.walkId !== id || L.dragging) return done()
+            if (L.walkId !== id || L.dragging || L.panel !== 'base') return done()
             const k = Math.min(1, (now - t0) / total)
             void win.setPosition(new w.PhysicalPosition(Math.round(from.x + (to - from.x) * k), from.y))
             k < 1 ? requestAnimationFrame(step) : done()
@@ -209,7 +229,7 @@ export function PetWindow() {
       }
       const tick = () => {
         const L = live.current
-        if (L.state === 'idle' && !L.dragging && L.mode !== 'walk') {
+        if (L.state === 'idle' && !L.dragging && L.mode !== 'walk' && L.panel === 'base') {
           if (Date.now() - L.last > 45000) { if (L.mode !== 'sleep') setMode('sleep') }
           else if (L.mode !== 'sleep' && Math.random() < .55) void walk()
         }
@@ -217,11 +237,12 @@ export function PetWindow() {
       }
       timer = window.setTimeout(tick, 9000)
     })()
-    return () => { removeEventListener('storage', f); off(); clearTimeout(timer) }
+    return () => { removeEventListener('storage', f); off(); clearTimeout(timer); clearInterval(gaze) }
   }, [])
   if (!pet) return null
   // Dragging moves the window itself, so the pet can go anywhere on the screen, over any app.
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
     const el = e.currentTarget; el.setPointerCapture(e.pointerId); wake()
     let dx = 0, dy = 0, shown = 0; let dragged = false; let origin: { x: number; y: number } | null = null
     const ready = import('@tauri-apps/api/window').then(async w => { const win = w.getCurrentWindow(); const p = await win.outerPosition(); origin = { x: p.x, y: p.y }; return { w, win } })
@@ -233,6 +254,27 @@ export function PetWindow() {
     const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); live.current.dragging = false; live.current.last = Date.now(); if (!dragged) { setHop(true); setTimeout(() => setHop(false), 800) } }
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
   }
+  const enter = () => { clearTimeout(live.current.leave); wake(); if (live.current.panel === 'base') show('pill') }
+  const leave = () => { clearTimeout(live.current.leave); live.current.leave = window.setTimeout(() => { if (live.current.panel === 'pill' || (live.current.panel === 'ask' && !text)) { show('base'); setText('') } }, 1400) }
+  const open = () => { show('ask'); setTimeout(() => { void import('@tauri-apps/api/window').then(w => w.getCurrentWindow().setFocus()); field.current?.focus() }, 120) }
+  const hand = (note: { t: string; text?: string }) => { keep('corva-pet-say', JSON.stringify(note)); void call('companion_show'); setText(''); show('base') }
+  const menu = async (e: React.MouseEvent) => {
+    e.preventDefault(); const { Menu } = await import('@tauri-apps/api/menu')
+    const m = await Menu.new({ items: [
+      { id: 'settings', text: 'Settings', action: () => { void import('@tauri-apps/api/event').then(ev => ev.emit('pet://settings')) } },
+      { id: 'hide', text: 'Hide Mini', action: () => { keep('corva-pet-float', 'off'); void call('pet_show', { show: false }) } },
+    ] })
+    await m.popup()
+  }
   const shown: PetState = hop ? 'done' : state !== 'idle' ? state : mode ?? 'idle'
-  return <div className="petwin-root" onPointerDown={down} title={`${pet.name}. Drag me anywhere.`}><Pet pet={pet} size={116} state={shown} face={face} /></div>
+  return <div className="petwin-root" onPointerEnter={enter} onPointerLeave={leave} onContextMenu={e => void menu(e)} data-panel={panel}>
+    <div className="petwin-pet" onPointerDown={down} title={`${pet.name}. Drag me anywhere.`}><Pet pet={pet} size={116} state={shown} face={face} look={shown === 'idle' ? look : undefined} /></div>
+    {panel === 'pill' && <div className="petpill" onPointerDown={e => e.stopPropagation()}>
+      <button type="button" aria-label="New chat" title="New chat" onClick={open}><Icon name="edit" size={15} /></button><i />
+      <button type="button" aria-label="Talk to Corva" title="Talk to Corva" onClick={() => hand({ t: 'talk' })}><Icon name="mic" size={15} /></button></div>}
+    {panel === 'ask' && <form className="petask" onSubmit={e => { e.preventDefault(); const v = text.trim(); if (v) hand({ t: 'say', text: v }) }}>
+      <span aria-hidden><Icon name="plus" size={15} /></span>
+      <input ref={field} value={text} placeholder="Start new chat" aria-label="Start new chat" onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') { setText(''); show('base') } }} />
+      <button type="submit" aria-label="Send" className={text.trim() ? 'on' : ''} disabled={!text.trim()}><span style={{ display: 'grid', transform: 'rotate(180deg)' }}><Icon name="arrowdown" size={15} /></span></button></form>}
+  </div>
 }

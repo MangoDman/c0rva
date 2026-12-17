@@ -76,6 +76,8 @@ function App() {
   const [petDone, setPetDone] = useState(false); const wasRunning = useRef(false)
   useEffect(() => { if (wasRunning.current && !running) { setPetDone(true); const t = setTimeout(() => setPetDone(false), 2400); wasRunning.current = false; return () => clearTimeout(t) } if (running) wasRunning.current = true }, [running])
   useEffect(() => { void syncPetWindow(currentPet()) }, [])
+  // The pet's right-click menu asks for Settings.
+  useEffect(() => { if (!native) return; let off = () => {}; void import('@tauri-apps/api/event').then(async e => { off = await e.listen('pet://settings', () => { keep('corva-settings-tab', 'pets'); setView('settings'); void import('@tauri-apps/api/core').then(c => c.invoke('companion_open_main')) }) }); return () => off() }, [])
   const petState: PetState = s.link !== 'ready' ? 'off' : voice.state === 'listening' ? 'listen' : asking ? 'ask' : running ? 'busy' : petDone ? 'done' : 'idle'
   useEffect(() => { shareState(petState) }, [petState])
 
@@ -137,7 +139,8 @@ function Engine() {
 }
 
 function Settings({ close, name, setName, url, setUrl, voice, s }: { voice: ReturnType<typeof useVoice>; s: State; close: () => void; name: string; setName: (n: string) => void; url: string; setUrl: (u: string) => void }) {
-  const [tab, setTab] = useState<'general' | 'look' | 'voice' | 'sound' | 'models' | 'pets' | 'safety' | 'keys' | 'privacy' | 'connect' | 'about'>('general')
+  const [tab, setTab] = useState<'general' | 'look' | 'voice' | 'sound' | 'models' | 'pets' | 'safety' | 'keys' | 'privacy' | 'connect' | 'about'>(store('corva-settings-tab', 'general') as 'general')
+  useEffect(() => { keep('corva-settings-tab', 'general') }, [])
   const [speak, setSpeakState] = useState(() => store('corva-speak', 'off') === 'on')
   const [theme, setTheme] = useState(() => store('corva-theme', 'system')); const [accent, setAccent] = useState(() => store('corva-accent', 'blue')); const [haze, setHaze] = useState(() => store('corva-haze', 'soft')); const [density, setDensity] = useState(() => store('corva-density', 'compact'))
   const [snd, setSnd] = useState(soundOn()); const [vol, setVol] = useState(soundVolume()); const [glass, setGlass] = useState(() => store('corva-glass', 'off') === 'on'); const [draft, setDraft] = useState(url); const [me, setMe] = useState(name)

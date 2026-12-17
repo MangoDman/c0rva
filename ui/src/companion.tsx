@@ -10,7 +10,7 @@ import { loadAgents } from './agents'
 import { Feed } from './chat'
 import { Pet, petOf, shareState, usePetId, type PetState } from './pets'
 import { Orb } from './art'
-import { store } from './store'
+import { keep, store } from './store'
 import { play } from './sounds'
 
 const THREAD = 'companion'
@@ -39,12 +39,15 @@ export function Companion() {
   useEffect(() => { const el = root.current; if (!el) return; const ro = new ResizeObserver(() => void call('companion_height', { height: Math.ceil(el.getBoundingClientRect().height) })); ro.observe(el); return () => ro.disconnect() }, [])
   const close = () => { rec.current?.stop(); play('retract'); void call('companion_hide') }
   useEffect(() => { document.getElementById('intro')?.remove(); document.documentElement.classList.add('companion') }, [])
-  useEffect(() => { if (!native) return; let off = () => {}; void import('@tauri-apps/api/event').then(async m => { off = await m.listen('companion://summon', () => { play('open'); setTimeout(() => box.current?.focus(), 60) }) }); return () => off() }, [])
+  useEffect(() => { if (!native) return; let off = () => {}; void import('@tauri-apps/api/event').then(async m => { off = await m.listen('companion://summon', () => { play('open'); take(); setTimeout(() => box.current?.focus(), 60) }) }); return () => off() }, [])
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
-  useEffect(() => { box.current?.focus() }, [])
+  useEffect(() => { box.current?.focus(); take() }, [])
   // Follow the theme chosen in the main window (the two windows share storage).
   useEffect(() => { const f = () => { const t = store('corva-theme', 'system'); document.documentElement.dataset.theme = t === 'system' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : t; for (const [k, d] of [['accent', 'blue'], ['haze', 'soft'], ['density', 'compact']]) document.documentElement.dataset[k] = store(`corva-${k}`, d); void call('app_theme', { theme: t }) }; f(); addEventListener('storage', f); return () => removeEventListener('storage', f) }, [])
 
+  // The pet's compose and voice buttons leave a note in shared storage, then raise this bar.
+  const [auto, setAuto] = useState<{ t: string; text?: string } | null>(null)
+  const take = () => { try { const j = JSON.parse(store('corva-pet-say', 'null')); if (j) { keep('corva-pet-say', 'null'); setAuto(j) } } catch { /* ignore */ } }
   const send = () => { const v = text.trim(); if (v && s.link === 'ready') { brain.say(v, THREAD, agent.id, agent.brief); setText('') } }
   const stop = () => live.forEach(t => brain.task('dismiss', t.id))
   const talk = () => {
@@ -60,6 +63,12 @@ export function Companion() {
     } catch { setHear(false); toast('Voice is not available here yet') }
   }
 
+  useEffect(() => {
+    if (!auto || s.link !== 'ready') return
+    if (auto.t === 'say' && auto.text) brain.say(auto.text, THREAD, agent.id, agent.brief)
+    if (auto.t === 'talk') talk()
+    setAuto(null)
+  })
   return <div className="ask" ref={root} data-active={active} data-tauri-drag-region>
     <i className="edge" aria-hidden />
     <form className="bar" onSubmit={e => { e.preventDefault(); send() }}>
