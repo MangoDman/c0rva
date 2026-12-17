@@ -738,3 +738,16 @@ nav:not(.snav) .k-btn.nav[aria-current=page],.thread.on{background:var(--hover)!
 .msg.agent .body a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}
 .feed{gap:22px}
 .msg.you{font-family:var(--sans,inherit)}
+
+/* Pill: the mic and the send button trade places smoothly; send is a round, solid blue button. The pill fades and lifts away when you leave it. */
+.ask .swap{position:relative;display:grid;width:30px;height:30px;place-items:center;flex:none}
+.ask .swap>*{grid-area:1/1;transition:opacity .22s var(--ease),transform .3s var(--ease),background-color .2s}
+.ask .swap .sendbtn.k-btn{width:30px;height:30px;padding:0;border-radius:50%!important;border:0!important;background:var(--accent)!important;color:#fff!important;box-shadow:0 2px 8px -2px color-mix(in srgb,var(--accent) 70%,transparent)}
+.ask .swap .sendbtn.k-btn:hover{filter:brightness(1.08)}.ask .swap .sendbtn.k-btn:active{transform:scale(.92)}
+.ask .swap:not(.typed) .sendbtn{opacity:0;transform:scale(.4) rotate(-40deg);pointer-events:none}
+.ask .swap.typed .talkbtn{opacity:0;transform:scale(.5);pointer-events:none}
+.ask .swap.typed .sendbtn{opacity:1;transform:none}
+@keyframes askout{to{opacity:0;transform:translateY(-10px) scale(.965)}}
+.ask.leave{animation:askout .21s cubic-bezier(.4,0,1,1) both!important}
+.askwrap::before{transition:opacity .2s}.askwrap:has(.ask.leave)::before{opacity:0!important}
+@media(prefers-reduced-motion:reduce){.ask.leave{animation:none;opacity:0}.ask .swap>*{transition:none}}
