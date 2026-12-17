@@ -65,11 +65,11 @@ fn brain_send(window: WebviewWindow, relay: State<'_, Relay>, frame: String) -> 
 #[tauri::command]
 fn brain_close(window: WebviewWindow, relay: State<'_, Relay>) { relay.0.lock().unwrap().remove(window.label()); }
 
-/// Cloudy, the floating companion: a pill that hangs just under the notch (or menu bar) at the top
+/// Cloudy, the floating companion: a black shape flush with the top edge, merging with the notch (or menu bar), at the top
 /// centre of the screen, follows you across desktops, and grows into a small chat.
-const PILL: (f64, f64) = (236.0, 56.0);
+const PILL: (f64, f64) = (300.0, 96.0);
 const PANEL: (f64, f64) = (400.0, 580.0);
-const TOP: f64 = 38.0;
+const TOP: f64 = 0.0;
 
 fn place(w: &WebviewWindow, size: (f64, f64)) {
     let _ = w.set_size(LogicalSize::new(size.0, size.1));

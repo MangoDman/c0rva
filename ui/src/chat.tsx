@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar as KitAvatar, Badge, Button, Card, Collapsible, Icon, IconButton, Menu, Segmented, type IconName, type Tone } from './kit'
-import { Cloudy } from './cloud'
+import { Mark, Shader } from './art'
 import type { Agent } from './agents'
 import type { Item, State, Step } from './brain'
 
@@ -31,12 +31,12 @@ export function Feed({ items, s, agent, focus, setFocus, answer, stopTask, runni
       case 'task': return <div key={i.id} className="status"><span className={`dot ${i.state}`} />{i.state === 'active' || i.state === 'queued' ? 'Working on it' : i.state === 'done' ? 'All done' : 'Stopped'}: {i.title}{(i.state === 'active' || i.state === 'queued') && <Button variant="ghost" icon="stop" onClick={() => stopTask(i.task)}>Stop</Button>}</div>
       case 'error': return <div key={i.id} className="notice bad" role="alert">{i.text}</div>
     }
-  })}{running && <div className="msg agent"><Cloudy size={54} mood="think" className="bob" /><p className="thinking">{s.label === 'Listening' ? 'Thinking' : s.label}…</p></div>}<div ref={end} /></div>
+  })}{running && <div className="msg agent"><Mark size={26} className="bob" /><p className="thinking">{s.label === 'Listening' ? 'Thinking' : s.label}…</p></div>}<div ref={end} /></div>
 }
 
 export function Empty({ name, agent, pick }: { name: string; agent: Agent; pick: (t: string) => void }) {
   const h = new Date().getHours(); const greet = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
-  return <div className="hello"><Cloudy size={190} className="float" /><h1>{greet}{name ? `, ${name}` : ''}!</h1><p className="muted">I am {agent.name}, your helper. What shall we do today?</p>
+  return <div className="hello"><Shader /><Mark size={56} /><h1>{greet}{name ? `, ${name}` : ''}!</h1><p className="muted">I am {agent.name}, your helper. What shall we do today?</p>
     <div className="suggest">{SUGGEST.map(([ic, t]) => <button key={t} type="button" onClick={() => pick(t)}><span className="emo"><Icon name={ic} size={20} /></span>{t}</button>)}</div></div>
 }
 

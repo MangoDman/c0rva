@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { demoScript, first, pointOf, reduce } from './brain'
 
-const you = (s = first(), thread = 't1') => reduce(s, { t: 'you', text: 'hi', thread, agent: 'cloudy', now: 1 })
+const you = (s = first(), thread = 't1') => reduce(s, { t: 'you', text: 'hi', thread, agent: 'tofu', now: 1 })
 const ev = (s: ReturnType<typeof first>, type: string, data: Record<string, unknown>) => reduce(s, { t: 'ev', ev: { type, data }, now: 2 })
 
 describe('brain feed', () => {

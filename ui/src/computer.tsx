@@ -4,7 +4,7 @@
 import { useMemo } from 'react'
 import { Badge, Button, Icon } from './kit'
 import { verdictTone, verdictWord } from './chat'
-import { AgentCursor } from './cloud'
+import { AgentCursor } from './art'
 import type { State, Step } from './brain'
 
 const colour = (o: Step['outcome']) => o === 'allow' ? 'var(--good)' : o === 'confirm' ? 'var(--warn-dot)' : o === 'block' ? 'var(--bad)' : 'var(--muted)'

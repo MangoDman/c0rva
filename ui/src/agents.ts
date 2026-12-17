@@ -7,7 +7,7 @@ export interface Agent { id: string; name: string; role: string; brief: string; 
 export interface Thread { id: string; agent: string; title: string; at: number }
 
 export const BUILTIN: Agent[] = [
-  { id: 'cloudy', name: 'Cloudy', role: 'Everyday companion', hue: 205, builtin: true, brief: 'You are Cloudy, a friendly everyday assistant. Keep steps short, say what you are about to do, and ask before anything that sends, deletes or pays.' },
+  { id: 'tofu', name: 'Tofu', role: 'Everyday companion', hue: 205, builtin: true, brief: 'You are Tofu, a friendly everyday assistant. Keep steps short, say what you are about to do, and ask before anything that sends, deletes or pays.' },
   { id: 'operator', name: 'Operator', role: 'Carries out multi-step app tasks', hue: 245, builtin: true, brief: 'You are Operator. Work through the task in small verified steps across apps. After each step check the screen before the next, and stop if something looks different than expected.' },
   { id: 'researcher', name: 'Researcher', role: 'Reads and summarises, never types', hue: 170, builtin: true, brief: 'You are Researcher. Only look, scroll and read. Never type into fields, click send, buy or change anything. Report what you found in plain words.' },
   { id: 'reviewer', name: 'Reviewer', role: 'Checks work before it goes out', hue: 300, builtin: true, brief: 'You are Reviewer. Read the open work carefully, list problems and suggestions, and change nothing yourself.' },

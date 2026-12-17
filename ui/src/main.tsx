@@ -1,13 +1,13 @@
 import { StrictMode, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/nunito'
+import '@fontsource-variable/geist'
 import { Badge, Button, Field, Icon, IconButton, Input, Modal, Segmented, Select, TextArea, toast, Toasts } from './kit'
 import { DEFAULT_URL, DEMO, native, useBrain, type Mode } from './brain'
 import { dueAutos, hue, loadAgents, loadAutos, loadFeed, loadThreads, saveAgents, saveAutos, saveFeed, saveThreads, uid, type Agent, type Automation, type Thread } from './agents'
 import { Avatar, Composer, Empty, Feed } from './chat'
 import { Computer } from './computer'
+import { Mark } from './art'
 import { Companion } from './companion'
-import { Sky } from './cloud'
 import { Shortcuts } from './shortcuts'
 import { keep, store } from './store'
 import './style.css'
@@ -17,7 +17,7 @@ const ago = (t: number) => { const s = Math.max(0, Math.round((Date.now() - t) /
 
 function App() {
   const [agents, setAgents] = useState<Agent[]>(loadAgents); const [threads, setThreads] = useState<Thread[]>(loadThreads)
-  const [view, setView] = useState<'chat' | 'agents' | 'autos'>('chat'); const [tid, setTid] = useState(''); const [pick, setPick] = useState('cloudy')
+  const [view, setView] = useState<'chat' | 'agents' | 'autos'>('chat'); const [tid, setTid] = useState(''); const [pick, setPick] = useState('tofu')
   const [side, setSide] = useState(true); const [pane, setPane] = useState(store('corva-pane', 'on') === 'on'); const [focus, setFocus] = useState('')
   const [dlg, setDlg] = useState<'' | 'settings' | 'keys' | 'search'>(''); const [edit, setEdit] = useState<Agent | null>(null); const [autos, setAutos] = useState<Automation[]>(loadAutos); const [autoEdit, setAutoEdit] = useState<Automation | null>(null)
   const [name, setName] = useState(() => store('corva-name', '')); const [url, setUrl] = useState(() => store('corva-brain', DEFAULT_URL)); const [mode, setMode] = useState<Mode>(() => store('corva-mode', 'dry-run') as Mode)
@@ -57,7 +57,7 @@ function App() {
   const open = (id: string) => { setTid(id); setView('chat'); setFocus('') }
   const asking = items.filter(i => i.kind === 'ask' && i.result === 'open').length
 
-  return <><Sky /><div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
+  return <><div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
     <nav aria-label="Main">
       <div className="brand"><img src="/corva-icon.svg" alt="" /><b>Corva</b><IconButton icon="sidebar" label="Hide sidebar" onClick={() => setSide(false)} /></div>
       <Button variant="primary" className="newchat" icon="plus" onClick={newChat}>New chat<kbd className="k-kbd">⌘N</kbd></Button>
@@ -72,11 +72,11 @@ function App() {
     </nav>
     <main>
       <header className="top">{!side && <IconButton icon="sidebar" label="Show sidebar" onClick={() => setSide(true)} />}
-        <h1>{view === 'agents' ? 'Agents' : view === 'autos' ? 'Automations' : <><Avatar a={agent} size={22} /><span className="title">{thread?.title ?? 'New chat'}</span><span className="muted">with {agent.name}</span></>}</h1>
+        <div className="crumbs" role="navigation" aria-label="Breadcrumb"><span>Corva</span><i>/</i>{view === 'agents' ? <b>Agents</b> : view === 'autos' ? <b>Automations</b> : <><span>Chats</span><i>/</i><Avatar a={agent} size={18} /><b>{thread?.title ?? 'New chat'}</b></>}</div>
         <span className="grow" />{asking > 0 && <Badge tone="warn">{asking} waiting for you</Badge>}
-        {native && <Button variant="ghost" title="Show or hide Cloudy (Option+Space)" onClick={() => void import('@tauri-apps/api/core').then(c => c.invoke('companion_toggle'))}><span className="miniorb" />Cloudy</Button>}
+        {native && <Button variant="ghost" title="Show or hide Tofu (Option+Space)" onClick={() => void import('@tauri-apps/api/core').then(c => c.invoke('companion_toggle'))}><Mark size={16} />Tofu</Button>}
         {view === 'chat' && <Button variant="ghost" icon="monitor" aria-pressed={pane} className={pane ? 'on' : ''} onClick={() => setPane(p => { keep('corva-pane', p ? 'off' : 'on'); return !p })}>Computer</Button>}
-        {view === 'autos' && <Button variant="primary" icon="plus" onClick={() => setAutoEdit({ id: '', name: '', agent: 'cloudy', prompt: '', every: 'manual', last: Date.now() })}>New automation</Button>}
+        {view === 'autos' && <Button variant="primary" icon="plus" onClick={() => setAutoEdit({ id: '', name: '', agent: 'tofu', prompt: '', every: 'manual', last: Date.now() })}>New automation</Button>}
         {view === 'agents' && <Button variant="primary" icon="plus" onClick={() => setEdit({ id: '', name: '', role: '', brief: '', hue: Math.floor(Math.random() * 360) })}>New agent</Button>}</header>
       {s.link === 'offline' && <div className="notice bad" role="alert">{s.error || 'The Corva brain is not running.'}<span className="grow" /><Button onClick={brain.reconnect}>Try again</Button><Button onClick={() => { keep('corva-brain', DEMO); setUrl(DEMO) }}>Try the demo</Button></div>}
       {view === 'autos' ? <AutosPage autos={autos} agents={agents} run={runAuto} edit={setAutoEdit} ready={s.link === 'ready'} /> : view === 'agents' ? <AgentsPage agents={agents} threads={threads} chat={id => { setPick(id); newChat() }} edit={setEdit} /> :
