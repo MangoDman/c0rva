@@ -1,11 +1,11 @@
 // Minis and pets. A Mini is the small companion that floats at the edge of the window. Each pet is
 // drawn here as a pixel grid (nothing is borrowed), and moves by what Corva is doing.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon, Switch } from './kit'
 import { keep, store } from './store'
 import { native } from './brain'
 
-export type PetState = 'idle' | 'busy' | 'listen' | 'ask' | 'done' | 'error' | 'off'
+export type PetState = 'idle' | 'busy' | 'listen' | 'ask' | 'done' | 'error' | 'off' | 'walk' | 'sleep'
 export interface PetDef { id: string; name: string; blurb: string; pal: Record<string, string>; rows: string[] }
 
 // Sprites are built from a few shapes, then shaded with a top-left light, outlined and given a face, so every pet is
@@ -95,9 +95,9 @@ export async function syncPetWindow(id: string) {
 }
 
 /** One pet, drawn crisp, with a ground shadow. `state` picks how it moves. */
-export function Pet({ pet, state = 'idle', size = 64, label }: { pet: PetDef; state?: PetState; size?: number; label?: string }) {
+export function Pet({ pet, state = 'idle', size = 64, label, face }: { pet: PetDef; state?: PetState; size?: number; label?: string; face?: 'left' | 'right' }) {
   const h = pet.rows.length, W = pet.rows[0].length
-  return <span className="pet" data-state={state} style={{ width: size, height: size * 1.25 }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+  return <span className="pet" data-state={state} data-face={face} style={{ width: size, height: size * 1.25 }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
     <i className="shadow" />
     <svg className="body" viewBox={`0 0 ${W} ${h}`} shapeRendering="crispEdges">
       {pet.rows.flatMap((row, y) => {
@@ -110,6 +110,7 @@ export function Pet({ pet, state = 'idle', size = 64, label }: { pet: PetDef; st
     {state === 'done' && <b className="tag ok" aria-hidden><Icon name="check" size={12} /></b>}
     {state === 'listen' && <b className="tag ring" aria-hidden><i /><i /></b>}
     {state === 'error' && <b className="tag bang" aria-hidden>!</b>}
+    {state === 'sleep' && <b className="tag zzz" aria-hidden><i>z</i><i>z</i><i>z</i></b>}
   </span>
 }
 
@@ -123,7 +124,7 @@ export function PetsPane() {
   const cur = usePetId()
   const [wave, setWave] = useState(''); const [demo, setDemo] = useState<PetState>('idle'); const [float, setFloat] = useState(floatOn())
   const pick = (id: string) => { setPet(id); void syncPetWindow(id); setWave(id); setTimeout(() => setWave(''), 900) }
-  const STATES: [PetState, string][] = [['idle', 'Idle'], ['busy', 'Working'], ['listen', 'Listening'], ['ask', 'Asking'], ['done', 'Done'], ['error', 'Error'], ['off', 'Offline']]
+  const STATES: [PetState, string][] = [['idle', 'Idle'], ['busy', 'Working'], ['listen', 'Listening'], ['ask', 'Asking'], ['done', 'Done'], ['error', 'Error'], ['off', 'Offline'], ['walk', 'Walking'], ['sleep', 'Sleeping']]
   return <><div className="petgrid" role="radiogroup" aria-label="Mini and pets">
     <button type="button" role="radio" aria-checked={cur === 'none'} className="petcard" onClick={() => pick('none')}><span className="stage"><MiniPill /></span><b>None</b><small>The lightweight Mini, just the pill.</small></button>
     {PETS.map(p => <button key={p.id} type="button" role="radio" aria-checked={cur === p.id} className="petcard" onClick={() => pick(p.id)}>
@@ -142,34 +143,69 @@ export function FloatingPet({ state }: { state: PetState }) {
   </button>
 }
 
-/** The floating pet window: just the pet, draggable anywhere on the screen. Click it and it hops. */
+/** The floating pet window: just the pet, draggable anywhere on the screen. Click it and it hops. While Corva is idle it
+ *  strolls along the screen now and then, and curls up to sleep when left alone; any touch or news wakes it. */
 export function PetWindow() {
   const id = usePetId(); const pet = petOf(id)
   const [state, setState] = useState<PetState>(() => store('corva-pet-state', 'idle') as PetState); const [hop, setHop] = useState(false)
+  const [mode, setMode] = useState<'walk' | 'sleep' | null>(null); const [face, setFace] = useState<'left' | 'right'>('right')
+  const live = useRef({ state, mode, dragging: false, last: Date.now(), walkId: 0 })
+  live.current.state = state; live.current.mode = mode
+  const wake = () => { live.current.last = Date.now(); live.current.walkId++; setMode(null) }
   useEffect(() => {
     document.getElementById('intro')?.remove(); document.documentElement.classList.add('petwin')
-    const f = () => setState(store('corva-pet-state', 'idle') as PetState); addEventListener('storage', f)
-    let off = () => {}
+    const f = () => { setState(store('corva-pet-state', 'idle') as PetState); wake() }; addEventListener('storage', f)
+    let off = () => {}; let timer = 0
     void (async () => {
       const w = await import('@tauri-apps/api/window'); const win = w.getCurrentWindow()
       try { const saved = JSON.parse(store('corva-pet-pos', 'null')); if (saved) await win.setPosition(new w.PhysicalPosition(saved.x, saved.y)) } catch { /* first run */ }
       off = await win.onMoved(e => keep('corva-pet-pos', JSON.stringify({ x: e.payload.x, y: e.payload.y })))
+      // Every few seconds decide: stroll somewhere, nap, or stay put.
+      const walk = async () => {
+        const L = live.current; const id = ++L.walkId
+        const mon = await w.currentMonitor(); const size = await win.outerSize(); const from = await win.outerPosition(); if (!mon) return
+        const lo = mon.position.x, hi = mon.position.x + mon.size.width - size.width
+        const dist = (160 + Math.random() * 520) * devicePixelRatio * (Math.random() < .5 ? -1 : 1)
+        const to = Math.min(hi, Math.max(lo, from.x + dist)); if (Math.abs(to - from.x) < 40) return
+        setFace(to < from.x ? 'left' : 'right'); setMode('walk')
+        const speed = 64 * devicePixelRatio, t0 = performance.now(), total = Math.abs(to - from.x) / speed * 1000
+        await new Promise<void>(done => {
+          const step = (now: number) => {
+            if (L.walkId !== id || L.dragging) return done()
+            const k = Math.min(1, (now - t0) / total)
+            void win.setPosition(new w.PhysicalPosition(Math.round(from.x + (to - from.x) * k), from.y))
+            k < 1 ? requestAnimationFrame(step) : done()
+          }
+          requestAnimationFrame(step)
+        })
+        if (L.walkId === id) setMode(null)
+      }
+      const tick = () => {
+        const L = live.current
+        if (L.state === 'idle' && !L.dragging && L.mode !== 'walk') {
+          if (Date.now() - L.last > 45000) { if (L.mode !== 'sleep') setMode('sleep') }
+          else if (L.mode !== 'sleep' && Math.random() < .55) void walk()
+        }
+        timer = window.setTimeout(tick, 7000 + Math.random() * 7000)
+      }
+      timer = window.setTimeout(tick, 9000)
     })()
-    return () => { removeEventListener('storage', f); off() }
+    return () => { removeEventListener('storage', f); off(); clearTimeout(timer) }
   }, [])
   if (!pet) return null
   // Dragging moves the window itself, so the pet can go anywhere on the screen, over any app.
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = e.currentTarget; el.setPointerCapture(e.pointerId)
+    const el = e.currentTarget; el.setPointerCapture(e.pointerId); wake()
     let dx = 0, dy = 0, shown = 0; let dragged = false; let origin: { x: number; y: number } | null = null
     const ready = import('@tauri-apps/api/window').then(async w => { const win = w.getCurrentWindow(); const p = await win.outerPosition(); origin = { x: p.x, y: p.y }; return { w, win } })
     const move = (m: PointerEvent) => {
       dx += m.movementX; dy += m.movementY
-      if (!dragged && Math.hypot(dx, dy) > 3) dragged = true
+      if (!dragged && Math.hypot(dx, dy) > 3) { dragged = true; live.current.dragging = true }
       if (dragged) { const at = ++shown; void ready.then(({ w, win }) => { if (origin && at === shown) void win.setPosition(new w.PhysicalPosition(Math.round(origin.x + dx * devicePixelRatio), Math.round(origin.y + dy * devicePixelRatio))) }) }
     }
-    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); if (!dragged) { setHop(true); setTimeout(() => setHop(false), 800) } }
+    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); live.current.dragging = false; live.current.last = Date.now(); if (!dragged) { setHop(true); setTimeout(() => setHop(false), 800) } }
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
   }
-  return <div className="petwin-root" onPointerDown={down} title={`${pet.name}. Drag me anywhere.`}><Pet pet={pet} size={116} state={hop ? 'done' : state} /></div>
+  const shown: PetState = hop ? 'done' : state !== 'idle' ? state : mode ?? 'idle'
+  return <div className="petwin-root" onPointerDown={down} title={`${pet.name}. Drag me anywhere.`}><Pet pet={pet} size={116} state={shown} face={face} /></div>
 }

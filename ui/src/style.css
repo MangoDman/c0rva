@@ -379,3 +379,11 @@ header.page{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header.page 
 .petdemo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--sunk);font-size:13px;color:var(--muted)}
 
 html.petwin,html.petwin body,html.petwin #root{background:transparent!important;height:100%;overflow:hidden}.petwin-root{width:100vw;height:100vh;display:grid;place-items:center;cursor:grab;user-select:none;-webkit-user-select:none}.petwin-root:active{cursor:grabbing}.petwin-root .pet .body{filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}.petfloat{margin-top:14px;padding:12px 4px}
+
+@keyframes petstep{0%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-9%) rotate(0)}100%{transform:translateY(0) rotate(4deg)}}
+@keyframes petbreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.97)}}
+@keyframes petz{0%{transform:translate(0,0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translate(10px,-20px) scale(1.1);opacity:0}}
+.pet[data-face=left] .body{scale:-1 1}
+.pet[data-state=walk] .body{animation:petstep .32s ease-in-out infinite}.pet[data-state=walk] .shadow{animation:petshadow .64s ease-in-out infinite}
+.pet[data-state=sleep] .body{animation:petbreathe 4s ease-in-out infinite}.pet[data-state=sleep] .shadow{animation:none}.pet[data-state=sleep] .eye{animation:none;transform:scaleY(.14)}
+.pet .tag.zzz{background:none;box-shadow:none;top:2%;right:-2%;min-width:0;height:auto;display:block;color:var(--accent);font-size:13px;font-weight:700}.pet .tag.zzz i{position:absolute;right:0;top:0;font-style:normal;animation:petz 2.6s ease-out infinite}.pet .tag.zzz i:nth-child(2){animation-delay:.85s}.pet .tag.zzz i:nth-child(3){animation-delay:1.7s}
