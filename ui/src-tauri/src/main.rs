@@ -170,7 +170,7 @@ fn companion(app: &AppHandle) -> tauri::Result<WebviewWindow> {
 fn companion_toggle(app: AppHandle) -> Result<bool, String> {
     let w = companion(&app).map_err(|e| e.to_string())?;
     if w.is_visible().unwrap_or(false) { w.hide().map_err(|e| e.to_string())?; Ok(false) }
-    else { w.show().map_err(|e| e.to_string())?; let _ = w.set_focus(); let _ = w.emit("companion://summon", ()); Ok(true) }
+    else { tuck_main(&app); w.show().map_err(|e| e.to_string())?; let _ = w.set_focus(); let _ = w.emit("companion://summon", ()); Ok(true) }
 }
 
 /// Fit the window to its content, keeping the top edge where it is.
@@ -228,11 +228,35 @@ fn open_settings(pane: String) -> Result<(), String> {
     std::process::Command::new("open").arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// Showing the pill activates Corva, which would pull the main window up over whatever you are using.
+/// If the main window is open but you are not in it, tuck it away first; the menu bar item brings it back.
+fn tuck_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") { if w.is_visible().unwrap_or(false) && !w.is_focused().unwrap_or(false) { let _ = w.hide(); } }
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Relay::default())
         .setup(|app| {
+            // Corva lives in the menu bar: no Dock icon, no window jumping forward when a shortcut is used.
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            // Closing the window tucks it away; Corva keeps running for the shortcuts. Quit is in the menu bar.
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.center(); // never open off-screen on a display that is no longer attached
+                let w2 = w.clone();
+                w.on_window_event(move |e| { if let tauri::WindowEvent::CloseRequested { api, .. } = e { api.prevent_close(); let _ = w2.hide(); } });
+            }
+            let open_i = tauri::menu::MenuItem::with_id(app, "open", "Open Corva", true, None::<&str>)?;
+            let ask_i = tauri::menu::MenuItem::with_id(app, "ask", "Ask Corva", true, Some("Alt+Space"))?;
+            let quit_i = tauri::menu::PredefinedMenuItem::quit(app, Some("Quit Corva"))?;
+            let sep = tauri::menu::PredefinedMenuItem::separator(app)?;
+            let menu = tauri::menu::Menu::with_items(app, &[&open_i, &ask_i, &sep, &quit_i])?;
+            let mut tray = tauri::tray::TrayIconBuilder::new().tooltip("Corva").menu(&menu)
+                .on_menu_event(|app, ev| match ev.id.as_ref() { "open" => companion_open_main(app.clone()), "ask" => { let _ = companion_toggle(app.clone()); } _ => {} });
+            if let Some(icon) = app.default_window_icon() { tray = tray.icon(icon.clone()); }
+            tray.build(app)?;
             // Option+Space calls the companion from any app.
             let hotkey = Shortcut::new(Some(Modifiers::ALT), Code::Space);
             let handle = app.handle().clone();
@@ -243,13 +267,20 @@ fn main() {
             let h2 = app.handle().clone();
             let _ = app.global_shortcut().on_shortcut(talk, move |_, _, ev| {
                 let down = ev.state() == ShortcutState::Pressed;
-                if let Ok(w) = companion(&h2) { if down && !w.is_visible().unwrap_or(false) { let _ = w.show(); } let _ = w.emit("companion://talk", if down { "down" } else { "up" }); }
+                if let Ok(w) = companion(&h2) { if down && !w.is_visible().unwrap_or(false) { tuck_main(&h2); let _ = w.show(); } let _ = w.emit("companion://talk", if down { "down" } else { "up" }); }
             });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, agent_accounts, open_settings, app_theme, companion_toggle, companion_height, companion_hide, companion_open_main])
-        .run(tauri::generate_context!())
-        .expect("error while running Corva");
+        .build(tauri::generate_context!())
+        .expect("error while building Corva")
+        .run(|app, event| {
+            // Opening Corva again (Finder, Spotlight) while it runs in the background brings the window back.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event { companion_open_main(app.clone()); }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }
 
 #[cfg(test)]
