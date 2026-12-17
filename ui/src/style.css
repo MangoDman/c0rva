@@ -655,3 +655,41 @@ nav:not(.snav) h3{font-size:12.5px;font-weight:500;letter-spacing:0;text-transfo
 .pilltoggle svg{width:20px;height:20px;stroke-width:1.6}
 .top{padding-right:96px!important}
 .computer>header{padding-right:96px!important}
+
+/* ===== Claude-style shell: warm paper surfaces, serif for reading and headings, calm 10px controls, plain replies, soft bubbles ===== */
+:root{--serif:"Iowan Old Style","Charter","Georgia",ui-serif,serif;--sky:#faf9f5;--panel:#fff;--sunk:#f5f4ed;--side:#f2f0e8;--hover:#ebe9e0;--line:#e6e4da;--ink:#1f1e1d;--ink-2:#4a4944;--muted:#85837a;--bubble:#f0eee6;--card:0 0 0 1px #1f1e1d14,0 1px 2px #1f1e1d0a;--r-s:9px;--r-m:12px;--r-l:18px;--haze:.5}
+:root[data-theme=dark]{--sky:#262624;--panel:#30302e;--sunk:#2b2b29;--side:#1f1e1d;--hover:#3a3a37;--line:#3e3e3a;--ink:#f3f1ea;--ink-2:#c9c7bd;--muted:#9a988e;--bubble:#3a3a37;--card:0 0 0 1px #faf9f51a;--haze:.5}
+html,body,:root{background:var(--sky)!important}
+main{background:var(--sky)!important}
+main::before{opacity:calc(var(--haze) * .22)!important}
+nav:not(.snav){background:var(--side)!important;backdrop-filter:none!important}
+.computer{background:var(--sky)!important}
+/* controls: quiet rounded rectangles, not capsules */
+.k-btn{border-radius:10px;height:36px;font-weight:500;padding:0 14px;box-shadow:0 0 0 1px var(--line)}
+.k-btn:hover:not(:disabled){background:var(--hover);box-shadow:0 0 0 1px var(--line)}
+.k-primary{box-shadow:none}
+/* reading: serif replies with no avatar, plain full-width; your messages in a soft bubble */
+.msg.agent>.orb,.msg.agent>.k-orb,.msg.agent>:first-child:is(span.orb,canvas,svg){display:none}
+.msg.agent .body{font-family:var(--serif);font-size:16.5px;line-height:1.65;color:var(--ink)}
+.msg.agent .body :is(code,pre){font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.msg.you{background:var(--bubble)!important;color:var(--ink)!important;border-radius:18px 18px 6px 18px;font-size:15px;box-shadow:none!important}
+main :is(h1,h2){font-family:var(--serif);font-weight:500;letter-spacing:-.01em}
+.hello h1{font-family:var(--serif);font-weight:500;font-size:34px;letter-spacing:-.015em}
+.sh h3,.agents h2,.autos h2{font-family:var(--serif);font-weight:500}
+/* composer: white card on paper */
+.composer .pill{background:var(--panel);box-shadow:0 0 0 1px var(--line),0 2px 10px -4px #1f1e1d22;border-radius:24px}
+.composer:focus-within .pill{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 28%,transparent),0 4px 18px -8px #1f1e1d33}
+/* sidebar rows read like Claude's: 14px, soft selected state */
+nav:not(.snav) .k-btn.nav[aria-current=page],.thread.on{background:var(--hover)!important}
+.top{border-bottom:0!important;background:transparent}
+.computer>header,.computer h3.sec,.computer .env{border-color:var(--line)}
+.k-btn.k-icon,button.k-icon{height:auto;box-shadow:none;background:none;padding:0;border-radius:8px}
+.k-btn.k-icon:hover:not(:disabled){background:var(--hover);box-shadow:none}
+.k-icon.send,.composer .send{box-shadow:none!important}
+.sidetoggle,.docktoggle,.pilltoggle{height:30px!important;width:30px}
+.docktoggle.on{background:var(--hover)}
+.k-btn.k-icon{width:28px;height:28px;min-height:0;display:inline-grid;place-items:center}
+.composer .send.k-icon{width:34px;height:34px}
+.k-btn.k-icon.k-primary,.k-btn.k-icon.send{background:var(--accent);color:#fff}
+.k-btn.k-icon.k-primary:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 88%,#000)}
+.k-btn.k-icon.k-primary:disabled{opacity:.4}
