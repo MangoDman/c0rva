@@ -21,7 +21,7 @@ export function NoticePill() {
     return () => { off(); clearTimeout(timer.current) }
   }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) })   // eslint-disable-line react-hooks/exhaustive-deps
-  const act = () => { if (!n) return; if (n.pane) void call('open_settings', { pane: n.pane }); else void call('companion_open_main'); close() }
+  const act = () => { if (!n) return; if (n.pane) void call('request_permission', { pane: n.pane }); else void call('companion_open_main'); close() }
   if (!n) return null
   return <div className="askwrap notice" data-tauri-drag-region onMouseEnter={() => { hover.current = true }} onMouseLeave={() => { hover.current = false }}>
     <div className={`ask nbar${leave ? ' leave' : ' pop'}`} data-active="ask" role="alert" data-tauri-drag-region>

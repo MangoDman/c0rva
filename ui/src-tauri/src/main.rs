@@ -255,6 +255,43 @@ async fn agent_accounts() -> serde_json::Value {
 }
 extern "C" { #[link_name = "getuid"] fn libc_getuid() -> u32; }
 
+/// Ask macOS for one permission the way a Mac app should: the system's own prompt, which also adds Corva to the list in
+/// System Settings, so all that is left is the switch. Then open that page. Accessibility and Screen Recording have a
+/// real request call; the microphone prompt appears the first time Corva listens, so it goes straight to its page.
+#[cfg(target_os = "macos")]
+mod access {
+    use std::ffi::c_void;
+    #[link(name = "ApplicationServices", kind = "framework")]
+    extern "C" {
+        fn AXIsProcessTrustedWithOptions(options: *const c_void) -> bool;
+        static kAXTrustedCheckOptionPrompt: *const c_void;
+        fn CGRequestScreenCaptureAccess() -> bool;
+    }
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        static kCFBooleanTrue: *const c_void;
+        static kCFTypeDictionaryKeyCallBacks: c_void;
+        static kCFTypeDictionaryValueCallBacks: c_void;
+        fn CFDictionaryCreate(alloc: *const c_void, keys: *const *const c_void, values: *const *const c_void, n: isize, kcb: *const c_void, vcb: *const c_void) -> *const c_void;
+        fn CFRelease(o: *const c_void);
+    }
+    pub fn accessibility() -> bool {
+        unsafe {
+            let k = [kAXTrustedCheckOptionPrompt]; let v = [kCFBooleanTrue];
+            let d = CFDictionaryCreate(std::ptr::null(), k.as_ptr(), v.as_ptr(), 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+            let ok = AXIsProcessTrustedWithOptions(d); if !d.is_null() { CFRelease(d); } ok
+        }
+    }
+    pub fn screen() -> bool { unsafe { CGRequestScreenCaptureAccess() } }
+}
+
+#[tauri::command]
+fn request_permission(pane: String) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    { match pane.as_str() { "accessibility" => { access::accessibility(); } "screen" => { access::screen(); } _ => {} } }
+    open_settings(pane)
+}
+
 /// Open the System Settings page for one permission.
 #[tauri::command]
 fn open_settings(pane: String) -> Result<(), String> {
@@ -315,7 +352,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, agent_accounts, open_settings, app_theme, companion_toggle, notice_show, notice_hide, companion_height, companion_hide, companion_open_main])
+        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, agent_accounts, open_settings, request_permission, app_theme, companion_toggle, notice_show, notice_hide, companion_height, companion_hide, companion_open_main])
         .build(tauri::generate_context!())
         .expect("error while building Corva")
         .run(|app, event| {
