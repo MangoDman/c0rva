@@ -523,14 +523,6 @@ nav .brand :is(button,.k-icon){position:absolute!important;top:8px;right:10px;ma
 .app.closed .top{padding-left:84px!important}
 @media(max-width:1000px){.app.closed.withpane{grid-template-columns:minmax(0,1fr) 340px!important}}
 
-/* rounded floating panels, no straight dividers */
-.app{padding:8px 8px 8px 0!important}.app.closed{padding-left:8px!important}
-main{border-radius:var(--r-l)!important;box-shadow:var(--card)!important;border-left:0!important}
-main::after{border-radius:inherit}
-.computer{border-radius:var(--r-l)!important;box-shadow:var(--card)!important;margin-left:8px!important;border-left:0!important}
-.top,.computer>header{border-bottom:0!important}
-nav:not(.snav){padding-top:46px!important}
-.app.closed .top{padding-left:84px!important}
 /* composer: always centred, orb in line with the chips */
 .composer{margin-inline:auto}
 .composer .in-orb{left:34px}
