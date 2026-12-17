@@ -30,12 +30,12 @@ Rather than functioning as another chatbot, C0rva aims to understand what the us
 
 The long-term vision is a computer companion that understands your working environment, maintains useful context with your permission and helps turn requests into completed, verifiable work.
 
-**Tell Tofu what you want done. Let C0rva coordinate how to make it happen.**
+**Tell Cloudy what you want done. Let C0rva coordinate how to make it happen.**
 
 | | |
 |---|---|
 | Product codename | C0rva |
-| AI companion | Tofu |
+| AI companion | Cloudy |
 | Parent company | Numbers.com |
 | Development stage | Initial planning and architecture |
 | Repository visibility | Private |
@@ -166,7 +166,7 @@ Users should be able to inspect, correct, export and delete retained information
 
 ### Voice Companion
 
-The longer-term vision includes natural voice interaction and a potential wake phrase such as "Hey Tofu".
+The longer-term vision includes natural voice interaction and a potential wake phrase such as "Hey Cloudy".
 
 Voice functionality will depend on operating-system support, microphone permissions, hardware behaviour and implementation constraints.
 
@@ -180,13 +180,13 @@ Potential functionality includes submitting requests, monitoring tasks and retri
 
 Remote access will require secure authentication, device pairing, explicit permissions and a carefully designed communication model.
 
-## Tofu: The AI Companion
+## Cloudy: The AI Companion
 
-Tofu is the companion identity and mascot associated with C0rva.
+Cloudy is the companion identity and mascot associated with C0rva.
 
-Tofu represents the approachable, conversational side of the experience. C0rva provides the underlying orchestration runtime, capability system, permissions, memory, task management and integrations.
+Cloudy represents the approachable, conversational side of the experience. C0rva provides the underlying orchestration runtime, capability system, permissions, memory, task management and integrations.
 
-Tofu is not an individual AI model and is not the name of the orchestration engine itself.
+Cloudy is not an individual AI model and is not the name of the orchestration engine itself.
 
 The longer-term goal is to maintain a consistent companion experience across compatible products and devices while respecting the context and permissions available to each application.
 
@@ -379,7 +379,7 @@ Milestone order and scope may be adjusted following architecture validation. Eac
 |---|---|
 | Product vision | Defined at a high level |
 | Working codename | C0rva |
-| Companion identity | Tofu |
+| Companion identity | Cloudy |
 | GitHub repository | Initial setup |
 | Product specification | Pending M0 |
 | System architecture | Pending M0 |

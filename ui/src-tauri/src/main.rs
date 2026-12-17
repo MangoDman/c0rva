@@ -3,13 +3,16 @@
 // connection itself (a Rust WebSocket sends no Origin) and relays frames to the interface.
 // It connects to loopback addresses only.
 use futures_util::{SinkExt, StreamExt};
+use std::collections::HashMap;
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tokio::sync::mpsc;
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 
+/// One brain session per window: the main window and the companion each have their own link.
 #[derive(Default)]
-struct Relay(Mutex<Option<mpsc::UnboundedSender<String>>>);
+struct Relay(Mutex<HashMap<String, mpsc::UnboundedSender<String>>>);
 
 /// Only ws://127.0.0.1, ws://localhost or ws://[::1] with the brain's session path.
 fn loopback(raw: &str) -> Result<url::Url, String> {
@@ -24,12 +27,13 @@ fn loopback(raw: &str) -> Result<url::Url, String> {
 }
 
 #[tauri::command]
-async fn brain_connect(app: AppHandle, relay: State<'_, Relay>, url: String) -> Result<(), String> {
+async fn brain_connect(app: AppHandle, window: WebviewWindow, relay: State<'_, Relay>, url: String) -> Result<(), String> {
     let target = loopback(&url)?;
     let (stream, _) = connect_async(target.as_str()).await.map_err(|e| format!("could not reach the brain: {e}. Start it with: corva serve"))?;
     let (mut sink, mut source) = stream.split();
     let (tx, mut rx) = mpsc::unbounded_channel::<String>();
-    *relay.0.lock().unwrap() = Some(tx); // replaces, and so closes, any earlier link
+    let label = window.label().to_string();
+    relay.0.lock().unwrap().insert(label.clone(), tx); // replaces, and so closes, this window's earlier link
     tauri::async_runtime::spawn(async move {
         loop {
             tokio::select! {
@@ -38,33 +42,78 @@ async fn brain_connect(app: AppHandle, relay: State<'_, Relay>, url: String) -> 
                     None => { let _ = sink.close().await; break; }
                 },
                 inc = source.next() => match inc {
-                    Some(Ok(Message::Text(t))) => { let _ = app.emit("brain://message", t.to_string()); }
+                    Some(Ok(Message::Text(t))) => { let _ = app.emit_to(label.as_str(), "brain://message", t.to_string()); }
                     Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
                     _ => {} // binary media frames are not shown in this interface
                 },
             }
         }
-        let _ = app.emit("brain://closed", ());
+        let _ = app.emit_to(label.as_str(), "brain://closed", ());
     });
     Ok(())
 }
 
 #[tauri::command]
-fn brain_send(relay: State<'_, Relay>, frame: String) -> Result<(), String> {
+fn brain_send(window: WebviewWindow, relay: State<'_, Relay>, frame: String) -> Result<(), String> {
     serde_json::from_str::<serde_json::Value>(&frame).map_err(|e| format!("not JSON: {e}"))?;
-    match relay.0.lock().unwrap().as_ref() {
+    match relay.0.lock().unwrap().get(window.label()) {
         Some(tx) => tx.send(frame).map_err(|_| "the brain link is closed".to_string()),
         None => Err("not connected".into()),
     }
 }
 
 #[tauri::command]
-fn brain_close(relay: State<'_, Relay>) { *relay.0.lock().unwrap() = None; }
+fn brain_close(window: WebviewWindow, relay: State<'_, Relay>) { relay.0.lock().unwrap().remove(window.label()); }
+
+/// Cloudy, the floating companion: a pill that hangs just under the notch (or menu bar) at the top
+/// centre of the screen, follows you across desktops, and grows into a small chat.
+const PILL: (f64, f64) = (236.0, 56.0);
+const PANEL: (f64, f64) = (400.0, 580.0);
+const TOP: f64 = 38.0;
+
+fn place(w: &WebviewWindow, size: (f64, f64)) {
+    let _ = w.set_size(LogicalSize::new(size.0, size.1));
+    if let Ok(Some(m)) = w.primary_monitor() {
+        let f = m.scale_factor(); let screen = m.size().to_logical::<f64>(f); let origin = m.position().to_logical::<f64>(f);
+        let _ = w.set_position(tauri::LogicalPosition::new(origin.x + (screen.width - size.0) / 2.0, origin.y + TOP));
+    }
+}
+
+fn companion(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+    if let Some(w) = app.get_webview_window("companion") { return Ok(w); }
+    let w = WebviewWindowBuilder::new(app, "companion", WebviewUrl::App("index.html#/companion".into()))
+        .title("Cloudy").inner_size(PILL.0, PILL.1).decorations(false).transparent(true).shadow(false)
+        .always_on_top(true).skip_taskbar(true).resizable(false).visible_on_all_workspaces(true).visible(false).build()?;
+    place(&w, PILL);
+    Ok(w)
+}
+
+#[tauri::command]
+fn companion_toggle(app: AppHandle) -> Result<bool, String> {
+    let w = companion(&app).map_err(|e| e.to_string())?;
+    if w.is_visible().unwrap_or(false) { w.hide().map_err(|e| e.to_string())?; Ok(false) }
+    else { w.show().map_err(|e| e.to_string())?; let _ = w.emit("companion://summon", ()); Ok(true) }
+}
+
+/// Grow to the chat panel or shrink back to the pill, staying centred under the notch.
+#[tauri::command]
+fn companion_size(window: WebviewWindow, expanded: bool) -> Result<(), String> { place(&window, if expanded { PANEL } else { PILL }); Ok(()) }
+
+#[tauri::command]
+fn companion_open_main(app: AppHandle) { if let Some(w) = app.get_webview_window("main") { let _ = w.show(); let _ = w.set_focus(); } }
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Relay::default())
-        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close])
+        .setup(|app| {
+            // Option+Space calls the companion from any app.
+            let hotkey = Shortcut::new(Some(Modifiers::ALT), Code::Space);
+            let handle = app.handle().clone();
+            app.global_shortcut().on_shortcut(hotkey, move |_, _, ev| { if ev.state() == ShortcutState::Pressed { let _ = companion_toggle(handle.clone()); } })?;
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, companion_toggle, companion_size, companion_open_main])
         .run(tauri::generate_context!())
         .expect("error while running Corva");
 }

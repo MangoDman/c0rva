@@ -5,6 +5,7 @@
   "identifier": "com.corva.desktop",
   "build": { "frontendDist": "../dist", "devUrl": "http://localhost:5173", "beforeDevCommand": "npm run dev", "beforeBuildCommand": "npm run build" },
   "app": {
+    "macOSPrivateApi": true,
     "windows": [{ "title": "Corva", "width": 1180, "height": 780, "minWidth": 760, "minHeight": 520 }],
     "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost" }
   },
