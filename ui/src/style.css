@@ -715,3 +715,9 @@ nav:not(.snav) .k-btn.nav[aria-current=page],.thread.on{background:var(--hover)!
 .app:has(.chat) .top{padding-right:56px!important}
 .top .k-btn{height:28px!important;min-height:0!important;padding:0 11px!important;font-size:13px!important;border-radius:8px!important;gap:5px;margin-top:0;align-self:center}
 .top .k-btn svg{width:14px;height:14px}
+
+/* Chat title: a quiet button that opens rename / copy / delete, as in Claude. */
+.top .titlebtn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;cursor:pointer;max-width:420px}
+.top .titlebtn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.top .titlebtn svg{color:var(--muted);flex:none}.top .titlebtn:hover,.top .titlebtn[aria-expanded=true]{background:var(--hover)}
+.top .rename{height:30px;min-width:260px;padding:0 8px;border:1px solid var(--accent);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-weight:600;outline:0}

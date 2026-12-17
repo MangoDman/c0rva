@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/geist'
-import { Badge, Button, Field, Icon, IconButton, Input, Modal, Segmented, Select, Slider, Switch, Tabs, TextArea, toast, Toasts } from './kit'
+import { Badge, Button, Field, Icon, IconButton, Input, Menu, Modal, Segmented, Select, Slider, Switch, Tabs, TextArea, toast, Toasts } from './kit'
 import { DEFAULT_URL, DEMO, native, rememberBrief, useBrain, type Mode, type State } from './brain'
 import { BUILTIN, dueAutos, hue, loadAgents, loadAutos, loadFeed, loadThreads, saveAgents, saveAutos, saveFeed, saveThreads, uid, type Agent, type Automation, type Thread } from './agents'
 import { Avatar, Composer, Empty, Feed } from './chat'
@@ -59,6 +59,9 @@ function App() {
   useEffect(() => { if (s.link === 'ready' && voice.engine && store('corva-speak', 'off') === 'on') voice.speak(true) }, [s.link, voice.engine])   // eslint-disable-line react-hooks/exhaustive-deps
   const stop = () => live.forEach(t => brain.task('dismiss', t.id))
   const mutate = (all: Agent[]) => { setAgents(all); saveAgents(all) }
+  const [ren, setRen] = useState(false)
+  const renameThread = (id: string, title: string) => { const all = threads.map(t => t.id === id ? { ...t, title: title.slice(0, 80) } : t); setThreads(all); saveThreads(all) }
+  const copyChat = () => { const text = items.filter(i => i.kind === 'you' || i.kind === 'say').map(i => `${i.kind === 'you' ? 'You' : agent.name}: ${(i as { text: string }).text}`).join('\n\n'); void navigator.clipboard?.writeText(text).then(() => toast('Conversation copied'), () => toast('Could not copy')) }
   const dropThread = (id: string) => { const all = threads.filter(t => t.id !== id); setThreads(all); saveThreads(all); if (tid === id) setTid('') }
   const stopRef = useRef(stop); stopRef.current = stop
 
@@ -97,7 +100,12 @@ function App() {
     </nav>
     <main data-working={running && view === 'chat' ? '' : undefined}>
       <header className="top" data-tauri-drag-region>
-        <div className="crumbs" role="navigation" aria-label="Page title">{view === 'settings' ? <b>Settings</b> : view === 'agents' ? <b>Agents</b> : view === 'history' ? <b>History</b> : view === 'autos' ? <b>Automations</b> : <><Avatar a={agent} size={18} /><b>{thread?.title ?? 'New chat'}</b></>}</div>
+        <div className="crumbs" role="navigation" aria-label="Page title">{view === 'settings' ? <b>Settings</b> : view === 'agents' ? <b>Agents</b> : view === 'history' ? <b>History</b> : view === 'autos' ? <b>Automations</b> : <><Avatar a={agent} size={18} />{thread ? (ren
+          ? <input className="rename" aria-label="Chat name" autoFocus defaultValue={thread.title} onFocus={e => e.currentTarget.select()} onBlur={e => { const v = e.currentTarget.value.trim(); if (v) renameThread(thread.id, v); setRen(false) }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { e.currentTarget.value = thread.title; e.currentTarget.blur() } }} />
+          : <Menu trigger={({ props }) => <button type="button" className="titlebtn" title="Chat options" {...props}><b>{thread.title}</b><Icon name="down" size={14} /></button>} items={[
+            { label: 'Rename', icon: 'edit', run: () => setRen(true) },
+            { label: 'Copy conversation', icon: 'copy', run: copyChat },
+            { label: 'Delete', icon: 'trash', run: () => dropThread(thread.id) }]} />) : <b>New chat</b>}</>}</div>
         <span className="grow" />{asking > 0 && <Badge tone="warn">{asking} waiting for you</Badge>}
         
         {view === 'autos' && <Button variant="primary" icon="plus" onClick={() => setAutoEdit({ id: '', name: '', agent: 'corva', prompt: '', every: 'manual', last: Date.now() })}>New automation</Button>}
