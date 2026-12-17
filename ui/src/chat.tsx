@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar as KitAvatar, Badge, Skeleton, toast, Button, Card, Collapsible, Icon, IconButton, Menu, Segmented, type IconName, type Tone } from './kit'
 import { AgentOrb, Orb } from './art'
 import type { Agent } from './agents'
@@ -33,8 +33,17 @@ function Plan({ ids, steps, focus, setFocus }: { ids: string[]; steps: Step[]; f
     <ol>{rows.map((r, i) => <li key={r.id}><button type="button" className={focus === r.id ? 'on' : ''} onClick={() => setFocus(r.id)}><b>{i + 1}</b><code>{r.line}</code><Badge tone={verdictTone(r.outcome)}>{verdictWord(r.outcome)}</Badge></button>{r.reason && <small>{r.reason}{r.risk !== null ? `, risk ${r.risk.toFixed(2)}` : ''}</small>}</li>)}</ol></Collapsible></Card>
 }
 
+// Replies appear as they are written, a few words at a time, with a soft caret: like Claude. History and reduced-motion show at once.
+function Stream({ text, live }: { text: string; live: boolean }) {
+  const words = useMemo(() => text.split(/(\s+)/), [text])
+  const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [n, setN] = useState(live && !calm ? 0 : words.length)
+  useEffect(() => { if (n >= words.length) return; const t = setTimeout(() => setN(k => Math.min(words.length, k + 3)), 30); return () => clearTimeout(t) }, [n, words.length])
+  return <div className={n < words.length ? 'streaming' : undefined}><Markdown text={n >= words.length ? text : words.slice(0, n).join('')} /></div>
+}
+
 export function Feed({ items, s, agent, focus, setFocus, answer, stopTask, running }: { items: Item[]; s: State; agent: Agent; focus: string; setFocus: (id: string) => void; answer: (id: string, ok: boolean) => void; stopTask: (id: string) => void; running: boolean }) {
-  const end = useRef<HTMLDivElement>(null); const box = useRef<HTMLDivElement>(null); const [away, setAway] = useState(false)
+  const mountedAt = useRef(Date.now()); const end = useRef<HTMLDivElement>(null); const box = useRef<HTMLDivElement>(null); const [away, setAway] = useState(false)
   useEffect(() => { if (!away) end.current?.scrollIntoView?.({ block: 'end' }) }, [items.length, running, away])
   const onScroll = () => { const el = box.current; if (el) setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 160) }
   let lastYou = ''
@@ -42,14 +51,14 @@ export function Feed({ items, s, agent, focus, setFocus, answer, stopTask, runni
   return <div className="feedwrap"><div className="feed" ref={box} onScroll={onScroll} role="log" aria-live="polite">{shown.map(({ i, n, again }) => {
     switch (i.kind) {
       case 'you': return <div key={i.id} className="turn you"><div className="msg you">{i.text}</div><Actions id={i.id} text={i.text} you /></div>
-      case 'say': return <div key={i.id} className="msg agent"><Orb size={26} /><div className="body"><Markdown text={i.text} /><Actions id={i.id} text={i.text} again={again} /></div></div>
+      case 'say': return <div key={i.id} className="msg agent"><Orb size={26} /><div className="body"><Stream text={i.text} live={i.at > mountedAt.current} /><Actions id={i.id} text={i.text} again={again} /></div></div>
       case 'plan': return <div key={i.id} className="msg agent"><span className="gap" /><Plan ids={i.steps} steps={s.steps} focus={focus} setFocus={setFocus} /></div>
       case 'ask': return <div key={i.id} className="msg agent"><span className="gap" /><Card tone="ask" className={i.result}>{i.result === 'open' && <i className="countdown" style={{ ['--sec' as string]: `${i.seconds || 10}s` }} aria-hidden />}<div className="row"><Icon name="shield" size={18} /><b>{i.result === 'open' ? 'Can I do this?' : i.result === 'approved' ? 'You said yes' : 'You said no'}</b></div><p>{i.summary}</p>
         {i.result === 'open' ? <div className="row"><Button variant="secondary" onClick={() => answer(i.ask, false)}>Not now</Button><Button variant="primary" onClick={() => answer(i.ask, true)}>Yes, go ahead</Button><small className="muted">If you do nothing, I will not do it.</small></div> : <small className="muted">{i.result === 'approved' ? 'Okay, going ahead.' : 'Okay, I did not do it.'}</small>}</Card></div>
       case 'task': return <div key={i.id} className="status"><span className={`dot ${i.state}`} />{i.state === 'active' || i.state === 'queued' ? 'Working on it' : i.state === 'done' ? 'All done' : 'Stopped'}: {stripBrief(i.title)}{(i.state === 'active' || i.state === 'queued') && <Button variant="ghost" icon="stop" onClick={() => stopTask(i.task)}>Stop</Button>}</div>
       case 'error': return <div key={i.id} className="notice bad" role="alert"><span>{i.text}</span>{n > 1 && <b className="times">×{n}</b>}</div>
     }
-  })}{running && <div className="msg agent"><Orb size={26} state="busy" /><div className="body"><p className="thinking">{s.label === 'Listening' ? 'Thinking' : s.label}…</p><Skeleton lines={2} /></div></div>}<div ref={end} /></div>{away && <button type="button" className="jump" onClick={() => { setAway(false); end.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' }) }}><Icon name="arrowdown" size={14} />Latest</button>}</div>
+  })}{running && <div className="msg agent"><Orb size={26} state="busy" /><div className="body"><p className="thinking">{s.label === 'Listening' ? 'Thinking' : s.label}…</p></div></div>}<div ref={end} /></div>{away && <button type="button" className="jump" onClick={() => { setAway(false); end.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' }) }}><Icon name="arrowdown" size={14} />Latest</button>}</div>
 }
 
 export function Empty({ name, pick }: { name: string; pick: (t: string) => void }) {
@@ -66,7 +75,7 @@ export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode
   const go = () => { if (text.trim() && link === 'ready') { play('send'); send(text); setText('') } }
   return <form className={`composer${running ? ' working' : ''}`} onSubmit={e => { e.preventDefault(); go() }}>
     <div className="pill"><Orb size={26} state={running ? 'busy' : link === 'ready' ? 'idle' : 'off'} className="in-orb" /><i className="edge" aria-hidden />
-    <textarea ref={box} rows={1} aria-label="Message" placeholder={link === 'ready' ? `Tell ${agent.name} what you would like done…` : 'Waking up the brain… (is it running?)'} value={text} disabled={link !== 'ready'} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } }} />
+    <textarea ref={box} rows={1} aria-label="Message" placeholder={link === 'ready' ? `Tell ${agent.name} what you would like done…` : 'Waking up the brain… (is it running?)'} value={text} disabled={link !== 'ready'} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } else if (e.key === 'Escape' && running) { e.preventDefault(); stop() } }} />
     <div className="end">
       {voice?.engine && !running && !text.trim() && <IconButton icon="mic" label={voice.state === 'listening' ? 'Stop listening' : 'Talk to Corva'} className={voice.state === 'listening' ? 'hearing' : ''} style={{ ['--lv' as string]: voice.level }} disabled={link !== 'ready'} onClick={voice.toggle} />}
       {running ? <IconButton icon="stop" label="Stop" variant="primary" className="send" onClick={stop} /> : <IconButton icon="send" label="Send" variant="primary" type="submit" className="send" disabled={link !== 'ready' || !text.trim()} />}

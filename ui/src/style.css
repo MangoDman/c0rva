@@ -698,3 +698,9 @@ nav:not(.snav) .k-btn.nav[aria-current=page],.thread.on{background:var(--hover)!
 .feed .notice.bad{box-shadow:none!important;background:transparent!important;border:0!important;border-radius:0;padding:6px 2px;margin:0 0 6px;gap:10px;color:var(--muted);font-size:13.5px;align-items:flex-start}
 .feed .notice.bad::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-top:7px}
 .feed .notice.bad .times{color:var(--muted);font-weight:500}
+
+/* Streaming replies and the thinking line, in the manner of Claude. */
+.streaming>*:last-child::after{content:"";display:inline-block;width:7px;height:1.05em;margin-left:3px;background:var(--ink);opacity:.55;vertical-align:-2px;border-radius:1px;animation:caret 1s steps(2,jump-none) infinite}
+@keyframes caret{50%{opacity:0}}
+.thinking{font-weight:500!important;padding-top:4px!important}
+@media(prefers-reduced-motion:reduce){.streaming>*:last-child::after{animation:none}}
