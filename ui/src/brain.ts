@@ -4,6 +4,7 @@
 // conversation (thread) that started the work, so the UI can show it as a conversation.
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 
+import { store } from './store'
 export type Mode = 'dry-run' | 'guide' | 'background' | 'drive'
 export type Link = 'offline' | 'connecting' | 'ready'
 export type TaskState = 'active' | 'queued' | 'done' | 'stopped'
@@ -121,7 +122,7 @@ export function demoScript(raw: string): [number, Env][] {
   return out
 }
 
-const SESSION = (mode: Mode) => JSON.stringify({ type: 'session.create', data: { client: 'Corva.ui/0.1', modes: ['dry-run', 'guide'], mode, input_backend: 'dry-run', capabilities: [], capture: 'screen', confirmations: true } })
+const SESSION = (mode: Mode) => JSON.stringify({ type: 'session.create', data: { client: 'Corva.ui/0.1', modes: native ? ['dry-run', 'guide', 'background', 'drive'] : ['dry-run', 'guide'], mode, input_backend: mode === 'background' || mode === 'drive' ? 'live' : 'dry-run', capabilities: [], capture: 'screen', confirmations: store('corva-confirm', 'on') !== 'off' } })
 let epoch = 0
 
 export function useBrain(url: string, mode: Mode) {

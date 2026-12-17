@@ -38,6 +38,7 @@ function App() {
   const brain = useBrain(url, mode); const s = brain.state; const voice = useVoice(brain.send, toast)
   useEffect(() => { brain.load(loadFeed()) }, [])           // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const t = setTimeout(() => saveFeed(s.feed), 400); return () => clearTimeout(t) }, [s.feed])
+  useEffect(() => { const f = () => { setView('chat'); setDlg('welcome') }; addEventListener('corva-onboard', f); return () => removeEventListener('corva-onboard', f) }, [])
   useEffect(() => { const el = document.getElementById('intro'); if (el) { setTimeout(() => el.classList.add('gone'), 600); setTimeout(() => el.remove(), 1100) } }, [])
   useEffect(() => { const m = matchMedia('(prefers-color-scheme:dark)'); const f = () => { if (store('corva-theme', 'system') === 'system') applyTheme('system') }; m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
 
@@ -139,7 +140,8 @@ function Settings({ close, name, setName, url, setUrl, voice, s }: { voice: Retu
     <div className="smain"><h3>{NAV.find(n => n[0] === tab)?.[1]}</h3>
     <div className="settings-tab" key={tab}>
       {tab === 'general' && <><Field label="Your name" hint="Used in the greeting."><Input value={me} onChange={e => setMe(e.target.value)} onBlur={() => setName(me.trim())} maxLength={60} /></Field>
-        <Field label="Mode" hint="Practice plans every step and posts nothing. Show me explains each step and never acts."><span className="muted">Choose it under the message box in any chat.</span></Field></>}
+        <Field label="Mode" hint="Practice plans every step and posts nothing. Show me explains each step and never acts."><span className="muted">Choose it under the message box in any chat.</span></Field>
+        <Field label="Setup" hint="Go through the six short first-run steps again."><Button onClick={() => dispatchEvent(new CustomEvent('corva-onboard'))}>Run setup again</Button></Field></>}
       {tab === 'look' && <>
         <Field label="Theme"><Segmented label="Theme" value={theme} onChange={t => { setTheme(t); applyTheme(t) }} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'Automatic' }]} /></Field>
         <Field label="Colour" hint="Changes the orb, the haze, the glows and buttons together."><div className="swatches" role="radiogroup" aria-label="Colour">{ACCENTS.map(([k, label, c]) => <button key={k} type="button" role="radio" aria-checked={accent === k} aria-label={label} title={label} className={accent === k ? 'on' : ''} style={{ ['--sw' as string]: c }} onClick={() => { setAccent(k); setLook('accent', k) }} />)}</div></Field>

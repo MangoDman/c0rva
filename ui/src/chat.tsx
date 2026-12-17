@@ -4,7 +4,7 @@ import { AgentOrb, Orb } from './art'
 import type { Agent } from './agents'
 import { Markdown } from './md'
 import { keep, store } from './store'
-import { stripBrief, type Item, type State, type Step } from './brain'
+import { stripBrief, type Item, type Mode, type State, type Step } from './brain'
 
 export const Avatar = ({ a, size = 28 }: { a: Agent; size?: number }) => <AgentOrb id={a.id} name={a.name} hue={a.hue} size={size} />
 export const verdictTone = (o: Step['outcome']): Tone => o === 'allow' ? 'good' : o === 'confirm' ? 'warn' : o === 'block' ? 'bad' : 'neutral'
@@ -53,7 +53,7 @@ export function Empty({ name, pick }: { name: string; pick: (t: string) => void 
     <div className="suggest">{SUGGEST.slice(0, 3).map(([, t]) => <button key={t} type="button" onClick={() => pick(t)}>{t}</button>)}</div></div>
 }
 
-export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode, link, send, running, stop }: { agent: Agent; agents: Agent[]; setAgent: (id: string) => void; voice?: { state: string; level: number; engine: boolean; toggle: () => void }; locked: boolean; mode: string; setMode: (m: 'dry-run' | 'guide') => void; link: string; send: (t: string) => void; running: boolean; stop: () => void }) {
+export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode, link, send, running, stop }: { agent: Agent; agents: Agent[]; setAgent: (id: string) => void; voice?: { state: string; level: number; engine: boolean; toggle: () => void }; locked: boolean; mode: string; setMode: (m: Mode) => void; link: string; send: (t: string) => void; running: boolean; stop: () => void }) {
   const [text, setText] = useState(''); const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { const el = box.current; if (el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px' } }, [text])
   useEffect(() => { const f = (e: Event) => { setText((e as CustomEvent).detail as string); box.current?.focus() }; addEventListener('corva-prefill', f); return () => removeEventListener('corva-prefill', f) }, [])
@@ -64,7 +64,7 @@ export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode
     <div className="bar">
       {locked ? <span className="chip"><Avatar a={agent} size={20} />{agent.name}</span> :
         <Menu up trigger={({ props }) => <button type="button" className="chip" title="Choose an agent" {...props}><Avatar a={agent} size={20} />{agent.name}<Icon name="down" size={14} /></button>} items={agents.map(a => ({ label: a.name, hint: a.role, on: a.id === agent.id, run: () => setAgent(a.id) }))} />}
-      <Segmented label="Mode" value={mode as 'dry-run' | 'guide'} onChange={setMode} options={[{ value: 'dry-run', label: 'Practice', hint: 'Plan every step, post nothing' }, { value: 'guide', label: 'Show me', hint: 'Explain each step, never act' }]} />
+      <Segmented label="Mode" value={mode as Mode} onChange={setMode} options={[{ value: 'dry-run', label: 'Practice', hint: 'Plan every step, post nothing' }, { value: 'guide', label: 'Show me', hint: 'Explain each step, never act' }, ...(voice?.engine ? [{ value: 'background' as Mode, label: 'Background', hint: 'Works inside the target app. Your pointer stays put.' }, ...(store('corva-drive', 'off') === 'on' ? [{ value: 'drive' as Mode, label: 'Drive', hint: 'Uses your real mouse and keyboard. Esc twice stops.' }] : [])] : [])]} />
       <span className="grow" />
       {voice?.engine && !running && !text.trim() && <IconButton icon="mic" label={voice.state === 'listening' ? 'Stop listening' : 'Talk to Corva'} className={voice.state === 'listening' ? 'hearing' : ''} style={{ ['--lv' as string]: voice.level }} disabled={link !== 'ready'} onClick={voice.toggle} />}
       {running ? <IconButton icon="stop" label="Stop" variant="primary" className="send" onClick={stop} /> : <IconButton icon="send" label="Send" variant="primary" type="submit" className="send" disabled={link !== 'ready' || !text.trim()} />}

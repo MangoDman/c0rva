@@ -1,7 +1,7 @@
 // The Computer pane: what the agent is doing on the machine. It draws the planned actions on a
 // map of the screen, in order, with the safety verdict on each. (Live frames come from the macOS,
 // Windows or Linux client; this pane works from the actions the brain plans.)
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Badge, Button, Icon } from './kit'
 import { verdictTone, verdictWord } from './chat'
 import { AgentCursor } from './art'
@@ -30,8 +30,19 @@ export function Computer({ s, thread, focus, setFocus, stop, running }: { s: Sta
       {placed.length === 0 && <figcaption>{s.link === 'ready' ? 'Pointer actions appear here as Corva plans them.' : 'Connect the brain to see actions.'}</figcaption>}
     </figure>
     <div className="cmeta"><span>{steps.length} action{steps.length === 1 ? '' : 's'}</span><span className="muted">{last ? <code>{last.line}</code> : s.mode}</span>{running && <Button variant="danger" icon="stop" onClick={stop}>Stop</Button>}</div>
-    <ol className="timeline">{steps.map((x, i) => <li key={x.id}><button className={focus === x.id ? 'on' : ''} onClick={() => setFocus(x.id)}><b>{i + 1}</b><code>{x.line}</code><Badge tone={verdictTone(x.outcome)}>{verdictWord(x.outcome)}</Badge></button></li>)}
-      {steps.length === 0 && <li className="muted pad">Nothing yet. Ask an agent to do something.</li>}</ol>
+    <Now steps={steps.slice().reverse()} running={running} stop={stop} focus={focus} setFocus={setFocus} />
     <p className="foot muted">{s.mode === 'dry-run' ? 'Dry run: every step is planned and checked, nothing is posted.' : s.mode === 'guide' ? 'Guide: Corva explains each step and never acts.' : `Mode: ${s.mode}`} Press Esc twice to stop everything.</p>
   </aside>
+}
+
+/** The "Now" card: the task's steps in order, finished ones ticked, the one waiting on you in amber with its countdown. */
+function Now({ steps, running, stop, focus, setFocus }: { steps: Step[]; running: boolean; stop: () => void; focus: string; setFocus: (id: string) => void }) {
+  const [t, setT] = useState(0); const first = steps[0]?.at
+  useEffect(() => { if (!running || !first) return; const k = () => setT(Math.max(0, Math.round((Date.now() - first) / 1000))); k(); const i = setInterval(k, 1000); return () => clearInterval(i) }, [running, first])
+  if (!steps.length) return <p className="muted pad nowempty">Nothing yet. Ask an agent to do something.</p>
+  const cur = steps.findIndex(x => x.outcome === 'confirm' || x.outcome === 'pending')
+  return <section className="now" aria-label="Now"><h3>{running ? 'Now' : 'Last run'}</h3>
+    <div className="nowcard"><header><b>{steps.length} step{steps.length === 1 ? '' : 's'}</b>{running && <><code>{Math.floor(t / 60)}:{String(t % 60).padStart(2, '0')}</code><Button variant="danger" icon="stop" onClick={stop}>Stop</Button></>}</header>
+      <ol>{steps.map((x, i) => { const kind = x.outcome === 'block' ? 'bad' : x.outcome === 'allow' && (!running || i < (cur < 0 ? steps.length : cur)) ? 'done' : i === cur ? 'now' : 'next'
+        return <li key={x.id} className={kind}><button type="button" className={focus === x.id ? 'on' : ''} onClick={() => setFocus(x.id)}><i aria-hidden>{kind === 'done' ? <Icon name="check" size={11} /> : kind === 'bad' ? '!' : ''}</i><span>{x.line}</span><small>{kind === 'now' ? (x.outcome === 'confirm' ? 'waiting for you' : 'checking') : kind === 'bad' ? 'blocked' : ''}</small></button></li> })}</ol></div></section>
 }

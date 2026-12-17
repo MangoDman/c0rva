@@ -1,7 +1,8 @@
 // The rest of the app's screens, matching the Corva Mac app: Settings panes (Voice, Models, Safety, Shortcuts,
 // Privacy, About), History, and the first-run welcome.
 import { useEffect, useState, type ReactNode } from 'react'
-import { Badge, Button, Field, Icon, Modal, Switch } from './kit'
+import { Badge, Button, Field, Icon, Switch } from './kit'
+import { Mark } from './art'
 import { keep, store } from './store'
 import { BUILTIN } from './agents'
 
@@ -35,10 +36,12 @@ export function ModelsPane({ s }: { s: State }) {
 }
 
 export function SafetyPane() {
+  const [ask, setAsk] = useState(() => store('corva-confirm', 'on') !== 'off'); const [drive, setDrive] = useState(() => store('corva-drive', 'off') === 'on')
   return <Pane>
     <Field label="Modes" hint="Practice is the default.">
-      <ul className="facts"><li><b>Practice</b> Plans every step and checks it, posts nothing. Safe to try anything.</li><li><b>Show me</b> Explains each step and points at things. Never acts.</li><li><b>Background</b> Acts only inside one app you pick, with your pointer left alone. Available in the Corva Mac app and the command-line client.</li><li><b>Drive</b> Moves your real pointer and keyboard. Needs your explicit consent each time, so it is not available here.</li></ul></Field>
-    <Field label="Always asks first" hint="Before anything it cannot undo."><span>Sending, deleting, paying and entering a password. A countdown gives you time to cancel.</span></Field>
+      <ul className="facts"><li><b>Practice</b> Plans every step and checks it, posts nothing. Safe to try anything.</li><li><b>Show me</b> Explains each step and points at things. Never acts.</li><li><b>Background</b> Acts only inside the app it is working in, with your pointer left alone. Needs the Corva computer engine.</li><li><b>Drive</b> Moves your real pointer and keyboard. Off until you allow it below; Esc twice stops it.</li></ul></Field>
+    <div className="row2"><div><b>Ask before sending, deleting, paying or entering a password</b><small>Off: Corva asks only before quitting an app or closing a window or tab.</small></div><Switch label="Ask first" checked={ask} onChange={v => { setAsk(v); keep('corva-confirm', v ? 'on' : 'off') }} /></div>
+    <div className="row2"><div><b>Allow Drive mode</b><small>Drive uses your real mouse and keyboard. Takes effect on your next chat.</small></div><Switch label="Allow Drive mode" checked={drive} onChange={v => { setDrive(v); keep('corva-drive', v ? 'on' : 'off') }} /></div>
     <Field label="Stop everything"><span>Press <kbd className="k-kbd">⌘</kbd><kbd className="k-kbd">.</kbd> here, or Esc twice anywhere.</span></Field>
   </Pane>
 }
@@ -79,15 +82,26 @@ export function HistoryPage({ feed, open }: { feed: Item[]; open: (thread: strin
 /* ---------------- Welcome ---------------- */
 export const welcomed = () => store('corva-welcomed', '') === '1'
 export function Welcome({ close, engine, openSettings }: { close: () => void; engine: boolean; openSettings: () => void }) {
-  const [n, setN] = useState(0); const [report, setReport] = useState('')
-  const done = () => { keep('corva-welcomed', '1'); close() }
-  useEffect(() => { if (n === 1 && native && engine) void run<string>('engine_doctor').then(setReport, e => setReport(String(e))) }, [n, engine])
-  const steps = [
-    { title: 'Meet Corva', body: <><p>Tell Corva what you want done. It looks at your screen, plans each step, and asks before anything it cannot undo.</p><p className="muted">Everything starts in Practice mode: it plans and checks, and posts nothing.</p></> },
-    { title: 'Permissions', body: <><p>To see the screen, use the mouse and keyboard and hear you, Corva needs your OK in macOS. You can do this now or later in Settings, Privacy.</p>{engine ? <pre className="report">{report || 'Checking…'}</pre> : <p className="muted">The computer engine is not part of this copy, so Corva can chat and plan but not act.</p>}</> },
-    { title: 'Try it', body: <><p>Press <kbd className="k-kbd">⌥</kbd><kbd className="k-kbd">Space</kbd> for the ask bar, or type in the message box. Press the microphone to talk.</p><p className="muted">Pick colours, haze and sound in Settings.</p></> },
+  const [n, setN] = useState(-1); const [report, setReport] = useState(''); const [prov, setProv] = useState('demo'); const [speak, setSpeak] = useState(() => store('corva-speak', 'off') === 'on'); const [copied, setCopied] = useState(false)
+  const done = (practice = false) => { keep('corva-welcomed', '1'); close(); if (practice) setTimeout(() => dispatchEvent(new CustomEvent('corva-prefill', { detail: 'Open Notes and write down my to-do list' })), 80) }
+  useEffect(() => { if (n === 2 && native && engine) void run<string>('engine_doctor').then(setReport, e => setReport(String(e))) }, [n, engine])
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') done() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) })   // eslint-disable-line react-hooks/exhaustive-deps
+  const PROV: [string, string, string][] = [['demo', 'Demo', 'corva serve --provider fake:demo'], ['local', 'Local', 'corva serve --provider ollama:MODEL'], ['openai', 'OpenAI', 'corva serve --provider openai:MODEL'], ['anthropic', 'Anthropic', 'corva serve --provider anthropic:MODEL'], ['gemini', 'Gemini', 'corva serve --provider gemini:MODEL'], ['openrouter', 'OpenRouter', 'corva serve --provider openrouter:MODEL']]
+  const cmd = PROV.find(p => p[0] === prov)?.[2] ?? ''
+  const T: [string, string][] = [['Pick your agent', 'It plans every step. Choose a model, then start the brain with its command.'], ['What is sent, and to whom', 'Nothing leaves your computer until you agree.'], ['Let Corva see, hear and act', 'Each permission opens the right page in System Settings when macOS asks.'], ['Talk to it', 'Hold the talk shortcut and speak. Answers appear written on screen.'], ['Try it safely', 'Optional. A practice request; nothing on your computer is touched.'], ['You are all set', 'Change anything later in Settings.']]
+  const body = [
+    <><div className="provs">{PROV.map(([k, l]) => <button key={k} type="button" className={prov === k ? 'on' : ''} onClick={() => setProv(k)}>{l}</button>)}</div>
+      <div className="cmdrow"><code>{cmd}</code><Button onClick={() => { void navigator.clipboard?.writeText(cmd); setCopied(true); setTimeout(() => setCopied(false), 1400) }}>{copied ? 'Copied' : 'Copy'}</Button></div>
+      <p className="muted">Keys stay in your environment (for example OPENAI_API_KEY). Corva never writes them into this app.</p></>,
+    <ul className="facts"><li><b>Your screen</b> Fresh frames go to the model you picked, only when something changes.</li><li><b>Your request</b> The words you type or say.</li><li><b>Your voice</b> Goes to the speech model the brain uses, on this computer or a hosted one.</li><li><b>Nothing else.</b> No account, no tracking, no copy of your chats outside this computer.</li></ul>,
+    engine ? <pre className="report">{report || 'Checking…'}</pre> : <p className="muted">The computer engine is not part of this copy, so Corva can chat and plan but not act. Permissions appear here once it is.</p>,
+    <><p className="keys"><span>Hold</span><kbd className="k-kbd">⌃</kbd><kbd className="k-kbd">Space</kbd><span>to talk, in any app.</span></p><div className="row2"><div><b>Also speak replies</b><small>Off by default. Reads answers aloud with the Mac voice.</small></div><Switch label="Speak replies" checked={speak} onChange={v => { setSpeak(v); keep('corva-speak', v ? 'on' : 'off') }} /></div>
+      <p className="muted">Press <kbd className="k-kbd">⌥</kbd><kbd className="k-kbd">Space</kbd> for the ask bar. Speech needs a model: <code>corva serve --stt parakeet:v3</code>.</p></>,
+    <><p>Corva starts in Practice mode: it plans and checks every step and posts nothing.</p><Button variant="primary" onClick={() => done(true)}>Try “Open Notes and write down my to-do list”</Button></>,
+    <p>Press <kbd className="k-kbd">⌘</kbd><kbd className="k-kbd">K</kbd> to search, <kbd className="k-kbd">⌘</kbd><kbd className="k-kbd">N</kbd> for a new chat, and Esc twice to stop everything.</p>,
   ]
-  const st = steps[n]
-  return <Modal title={st.title} onClose={done}><div className="welcome"><div className="dots" aria-hidden>{steps.map((_, i) => <i key={i} className={i === n ? 'on' : ''} />)}</div>{st.body}
-    <footer>{n > 0 && <Button onClick={() => setN(n - 1)}>Back</Button>}<span className="grow" />{n === 2 && <Button onClick={() => { done(); openSettings() }}>Settings</Button>}<Button variant="primary" onClick={() => n < 2 ? setN(n + 1) : done()}>{n < 2 ? 'Continue' : 'Start'}</Button></footer></div></Modal>
+  if (n < 0) return <div className="onb hero" role="dialog" aria-label="Welcome to Corva"><div className="orbit" aria-hidden><i /><i /><i /><Mark size={88} /></div><h1>Corva</h1><p>Say what you want done.<br />Corva sees your screen and does it.</p><Button variant="primary" className="go" onClick={() => setN(0)}>Get started</Button><small>Six short steps. Change anything later in Settings.</small><button type="button" className="skip" onClick={() => done()}>Skip</button></div>
+  return <div className="onb" role="dialog" aria-label="Set up Corva"><div className="art" aria-hidden><div className="orbit small"><i /><i /><Mark size={54} /></div></div>
+    <div className="sheet" key={n}><div className="steps"><span aria-hidden>{T.map((_, i) => <i key={i} className={i <= n ? 'on' : ''} />)}</span><small>Step {n + 1} of 6</small></div><h2>{T[n][0]}</h2><p className="sub">{T[n][1]}</p>{body[n]}
+      <footer>{n > 0 && <Button onClick={() => setN(n - 1)}>Back</Button>}<span className="grow" />{n === 5 && <Button onClick={() => { done(); openSettings() }}>Settings</Button>}<Button variant="primary" onClick={() => n < 5 ? setN(n + 1) : done()}>{n < 5 ? 'Continue' : 'Start'}</Button></footer></div></div>
 }
