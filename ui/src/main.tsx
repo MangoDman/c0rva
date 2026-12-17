@@ -85,8 +85,9 @@ function App() {
   return <>{view === 'chat' && <IconButton className={`docktoggle${pane ? ' on' : ''}`} icon="dock" label={pane ? 'Hide Computer' : 'Show Computer'} aria-pressed={pane} onClick={() => setPane(p => { keep('corva-pane', p ? 'off' : 'on'); return !p })} />}
   <IconButton className="sidetoggle" icon="sidebar" label={side ? 'Hide sidebar' : 'Show sidebar'} onClick={() => setSide(v => !v)} />
   <div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
-    <nav aria-label="Main" data-tauri-drag-region>
-      <div className="brand" data-tauri-drag-region><Mark size={24} /><b>Corva</b></div>
+    <nav aria-label="Main">
+      <div className="dragstrip" data-tauri-drag-region aria-hidden />
+      <div className="brand"><Mark size={24} /><b>Corva</b></div>
       <Button variant="primary" className="newchat" icon="plus" onClick={newChat}>New chat<kbd className="k-kbd">⌘N</kbd></Button>
       <button type="button" className="k-btn nav" aria-current={view === 'agents' ? 'page' : undefined} onClick={() => setView('agents')}><Icon name="agents" size={16} />Agents<em>{agents.length}</em></button>
       <button type="button" className="k-btn nav" aria-current={view === 'autos' ? 'page' : undefined} onClick={() => setView('autos')}><Icon name="clock" size={16} />Automations<em>{autos.length}</em></button>

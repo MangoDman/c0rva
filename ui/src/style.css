@@ -779,3 +779,48 @@ nav:not(.snav) .k-btn.nav[aria-current=page],.thread.on{background:var(--hover)!
 
 /* The rule above the brain status runs edge to edge of the sidebar; its content keeps the usual inset. */
 nav:not(.snav) .foot{margin:6px -10px 0!important;padding:8px 10px 0!important}
+
+/* Only a thin strip at the top of the sidebar moves the window; clicks and slips in the list never drag it. */
+nav .dragstrip{position:absolute;left:0;right:0;top:0;height:40px;z-index:0}
+
+/* Computer header: the status badge sits right beside the title; the collapse button stays alone at the far right. */
+.computer>header{justify-content:flex-start;gap:10px}
+.computer>header .k-badge{margin-left:0!important}
+
+/* ---------- Setup, redesigned: a calm two-column page in Corva's own paper palette, serif titles, one progress line ---------- */
+body:has(.onb) :is(.sidetoggle,.docktoggle,.pilltoggle){display:none!important}
+.onb:not(.hero){background:var(--sky)!important;color:var(--ink)}
+.onb .card{display:grid;grid-template-columns:268px 1fr;width:100%;height:100%;max-width:none;border-radius:0;box-shadow:none;background:transparent}
+.onb .rail{background:var(--side);border-right:1px solid var(--line);padding:52px 16px 18px;display:flex;flex-direction:column;gap:18px}
+.onb .rail .rb{display:flex;align-items:center;gap:10px;padding:0 8px;font-family:var(--serif);font-size:20px}
+.onb .rail ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px;position:relative}
+.onb .rail li button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;height:40px;padding:0 10px;border-radius:10px;font-size:14px;color:var(--muted);cursor:default}
+.onb .rail li.done button{color:var(--ink-2);cursor:pointer}.onb .rail li.on button{background:var(--hover);color:var(--ink);font-weight:600}
+.onb .rail li button:not(:disabled):hover{background:var(--hover)}
+.onb .rail li span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:12px;font-weight:600;border:1.5px solid var(--line);color:var(--muted);flex:none}
+.onb .rail li.on span{border-color:var(--accent);color:var(--accent)}.onb .rail li.done span{background:var(--accent);border-color:var(--accent);color:#fff}
+.onb .rail>.lnk{margin-top:auto;padding:0 8px;color:var(--muted)}
+.onb .pane2{position:relative;display:flex;flex-direction:column;min-height:0;padding:0;background:transparent}
+.onb .pane2>.prog{position:absolute;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,var(--accent) calc(var(--p)*100%),transparent 0);transition:background .5s var(--ease)}
+.onb .ph{display:flex;gap:16px;align-items:flex-start;padding:64px max(40px,calc((100% - 640px)/2)) 6px}
+.onb .ph .tile{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:color-mix(in srgb,var(--accent) 12%,var(--panel));color:var(--accent);flex:none;margin-top:2px}
+.onb .eyebrow{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.onb h2{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.15;letter-spacing:-.01em;margin:0;color:var(--ink)}
+.onb .sub{margin:8px 0 0;font-size:15.5px;line-height:1.5;color:var(--ink-2);max-width:520px}
+.onb .pbody{flex:1;min-height:0;overflow:auto;padding:20px max(40px,calc((100% - 640px)/2)) 24px;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
+.onb .pick{border-radius:14px!important;padding:18px!important;background:var(--panel)!important;border:1px solid var(--line)!important;box-shadow:none!important;transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
+.onb .pick:hover{transform:translateY(-1px);box-shadow:0 6px 18px -12px #0006!important}
+.onb .pick.on{border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 7%,var(--panel))!important;box-shadow:0 0 0 1px var(--accent)!important}
+.onb footer{display:flex;align-items:center;gap:12px;padding:16px max(40px,calc((100% - 640px)/2));border-top:1px solid var(--line);background:var(--sky)}
+.onb .sentcard,.onb .perm,.onb .cmdrow code{background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+.onb .muted,.onb small{color:var(--muted)}
+.onb .keys{font-size:17px;color:var(--ink)}
+.onb.hero{background:radial-gradient(900px 520px at 50% -10%,color-mix(in srgb,var(--accent) 14%,transparent),transparent),var(--sky)!important;color:var(--ink)}
+.onb.hero h1{font-family:var(--serif);font-weight:500;letter-spacing:-.015em}
+@media(max-width:860px){.onb .card{grid-template-columns:1fr}.onb .rail{display:none}}
+.onb .rail li.on span{background:var(--accent);border-color:var(--accent);color:#fff}
+.onb .cmdrow{flex-wrap:wrap}.onb .cmdrow code{flex:1 1 100%;overflow-x:auto;white-space:nowrap}
+.onb .pane2 footer{position:static!important;margin:0!important;inset:auto!important;width:auto!important;box-shadow:none!important}
+.onb .pane2>footer{width:100%!important;max-width:none!important;box-sizing:border-box;padding:16px max(40px,calc((100% - 640px)/2))!important;align-self:stretch}
+/* Primary buttons stay blue on hover: a slightly deeper blue, never the pale hover grey with white text. */
+.k-btn.k-primary:hover,.k-btn.primary:hover,.k-btn.k-icon.send:hover{background:color-mix(in srgb,var(--accent) 86%,#000)!important;color:#fff!important}
