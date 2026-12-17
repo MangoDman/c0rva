@@ -285,10 +285,28 @@ mod access {
     pub fn screen() -> bool { unsafe { CGRequestScreenCaptureAccess() } }
 }
 
+/// The same sequence the Corva Mac app uses: the engine asks macOS (so the prompt appears and Corva is listed in System
+/// Settings), and the Settings page opens next, except for a microphone that has never been asked, where the system
+/// prompt is the whole step. If the engine is not installed, the shell asks for Accessibility and Screen Recording itself.
 #[tauri::command]
-fn request_permission(pane: String) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    { match pane.as_str() { "accessibility" => { access::accessibility(); } "screen" => { access::screen(); } _ => {} } }
+async fn request_permission(pane: String) -> Result<(), String> {
+    let key = match pane.as_str() { "accessibility" | "screen" | "mic" => pane.clone(), _ => return open_settings(pane) };
+    let mut asked_only = false;
+    if let Some(p) = engine_path() {
+        if let Ok(mut child) = Command::new(p).arg("request").arg(&key).stdout(std::process::Stdio::piped()).kill_on_drop(false).spawn() {
+            if let Some(out) = child.stdout.take() {
+                use tokio::io::{AsyncBufReadExt, BufReader};
+                let mut line = String::new();
+                let _ = tokio::time::timeout(std::time::Duration::from_secs(4), BufReader::new(out).read_line(&mut line)).await;
+                asked_only = key == "mic" && line.trim() == "asked";
+            }
+            if key != "mic" { let _ = tokio::time::timeout(std::time::Duration::from_secs(2), child.wait()).await; }
+        }
+    } else {
+        #[cfg(target_os = "macos")]
+        { match key.as_str() { "accessibility" => { access::accessibility(); } "screen" => { access::screen(); } _ => {} } }
+    }
+    if asked_only { return Ok(()); }
     open_settings(pane)
 }
 

@@ -143,3 +143,28 @@ enum Doctor {
         print("     keyboard layout: \(KeyboardLayout.shared.currentLayoutID)  'a' -> key \(KeyboardLayout.shared.keyCode(for: "a").map(String.init) ?? "?")")
     }
 }
+
+/// `corva-client request <accessibility|screen|mic>`: ask macOS for one permission the way the Corva app does, so the
+/// system prompt appears and the app is added to the list in System Settings. Prints "asked" when a prompt was shown
+/// (the Settings page is not needed yet) or "open" when the page is the next step. Nothing is granted by this command.
+enum RequestAccess {
+    static func run(_ args: [String]) {
+        switch args.first ?? "" {
+        case "mic":
+            if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+                print("asked"); fflush(stdout)
+                let done = DispatchSemaphore(value: 0)
+                AVCaptureDevice.requestAccess(for: .audio) { _ in done.signal() }
+                _ = done.wait(timeout: .now() + 120)
+                return
+            }
+            print("open")
+        case "screen":
+            if !CGPreflightScreenCaptureAccess() { _ = CGRequestScreenCaptureAccess(); print("asked") } else { print("open") }
+        case "accessibility":
+            if !AXPermission.trusted { _ = AXPermission.check(prompt: true); print("asked") } else { print("open") }
+        default:
+            print("usage: corva-client request <accessibility|screen|mic>")
+        }
+    }
+}

@@ -96,7 +96,7 @@ export function Welcome({ close, engine, link = '', provider = '', setMode, useD
   const done = (prompt = '') => { keep('corva-welcomed', '1'); close(); if (prompt) setTimeout(() => dispatchEvent(new CustomEvent('corva-prefill', { detail: prompt })), 80) }
   const check = () => { if (!native) return; setLook(true); void run2<{ codex: Acct; claude: Acct }>('agent_accounts').then(setAcct, () => setAcct({ codex: 'unknown', claude: 'unknown' })).finally(() => setLook(false)) }
   useEffect(() => { if (n === 0) check() }, [n])   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (n !== 1 || !native || !engine) return; let on = true; const poll = () => void run2<string>('engine_doctor').then(t => on && setDoctor(t), () => {}); poll(); const i = setInterval(poll, 3000); return () => { on = false; clearInterval(i) } }, [n, engine])
+  useEffect(() => { if (n !== 1 || !native || !engine) return; let on = true; const poll = () => void run2<string>('engine_doctor').then(t => on && setDoctor(t), () => {}); poll(); const i = setInterval(poll, 2000); return () => { on = false; clearInterval(i) } }, [n, engine])
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') done() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) })   // eslint-disable-line react-hooks/exhaustive-deps
   const o = OTHER.find(x => x[0] === other)!
   const dest = choice === 'chatgpt' || choice === 'openai' ? 'OpenAI' : choice === 'local' ? 'this computer only' : other === 'openrouter' ? 'OpenRouter' : other === 'anthropic' ? 'Anthropic' : 'Google'

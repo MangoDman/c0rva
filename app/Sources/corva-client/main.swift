@@ -122,6 +122,8 @@ case "elements":
     Probe.elements(app: app, lines: args.positional, mode: mode)
 case "doctor":
     Doctor.run()
+case "request":
+    RequestAccess.run(Array(CommandLine.arguments.dropFirst(2)))
 case "connect":
     Connect.run(args)
 case "engine":
