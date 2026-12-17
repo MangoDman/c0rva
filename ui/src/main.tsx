@@ -12,6 +12,7 @@ import { AboutPane, HistoryPage, ModelsPane, PrivacyPane, SafetyPane, ShortcutsP
 import type { Action } from './find'
 import { Computer } from './computer'
 import { Mark } from './art'
+import { FloatingPet, PetsPane, PetWindow, currentPet, shareState, syncPetWindow, type PetState } from './pets'
 import { Companion } from './companion'
 import { Shortcuts } from './shortcuts'
 import { keep, store } from './store'
@@ -72,6 +73,11 @@ function App() {
   const open = (id: string) => { setTid(id); setView('chat'); setFocus('') }
   useEffect(() => { const f = () => { const g = store('corva-goto', ''); if (g) { keep('corva-goto', ''); open(g) } }; addEventListener('focus', f); return () => removeEventListener('focus', f) }) // eslint-disable-line react-hooks/exhaustive-deps
   const asking = items.filter(i => i.kind === 'ask' && i.result === 'open').length
+  const [petDone, setPetDone] = useState(false); const wasRunning = useRef(false)
+  useEffect(() => { if (wasRunning.current && !running) { setPetDone(true); const t = setTimeout(() => setPetDone(false), 2400); wasRunning.current = false; return () => clearTimeout(t) } if (running) wasRunning.current = true }, [running])
+  useEffect(() => { void syncPetWindow(currentPet()) }, [])
+  const petState: PetState = s.link !== 'ready' ? 'off' : voice.state === 'listening' ? 'listen' : asking ? 'ask' : running ? 'busy' : petDone ? 'done' : 'idle'
+  useEffect(() => { shareState(petState) }, [petState])
 
   return <><div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
     <nav aria-label="Main">
@@ -101,6 +107,7 @@ function App() {
           <Composer voice={voice} agent={agent} agents={agents} setAgent={setPick} locked={!!thread} mode={mode} setMode={m => { keep('corva-mode', m); setMode(m) }} link={s.link} send={send} running={running} stop={stop} /></div>}
     </main>
     {pane && view === 'chat' && <Computer s={s} thread={tid} focus={focus} setFocus={setFocus} stop={stop} running={running} />}
+    {view !== 'settings' && <FloatingPet state={petState} />}
     <Toasts />
     {dlg === 'welcome' && <Welcome close={() => setDlg('')} engine={voice.engine} openSettings={() => setTimeout(() => setView('settings'), 0)} />}
     {dlg === 'keys' && <Shortcuts close={() => setDlg('')} />}
@@ -130,11 +137,11 @@ function Engine() {
 }
 
 function Settings({ close, name, setName, url, setUrl, voice, s }: { voice: ReturnType<typeof useVoice>; s: State; close: () => void; name: string; setName: (n: string) => void; url: string; setUrl: (u: string) => void }) {
-  const [tab, setTab] = useState<'general' | 'look' | 'voice' | 'sound' | 'models' | 'safety' | 'keys' | 'privacy' | 'connect' | 'about'>('general')
+  const [tab, setTab] = useState<'general' | 'look' | 'voice' | 'sound' | 'models' | 'pets' | 'safety' | 'keys' | 'privacy' | 'connect' | 'about'>('general')
   const [speak, setSpeakState] = useState(() => store('corva-speak', 'off') === 'on')
   const [theme, setTheme] = useState(() => store('corva-theme', 'system')); const [accent, setAccent] = useState(() => store('corva-accent', 'blue')); const [haze, setHaze] = useState(() => store('corva-haze', 'soft')); const [density, setDensity] = useState(() => store('corva-density', 'compact'))
   const [snd, setSnd] = useState(soundOn()); const [vol, setVol] = useState(soundVolume()); const [glass, setGlass] = useState(() => store('corva-glass', 'off') === 'on'); const [draft, setDraft] = useState(url); const [me, setMe] = useState(name)
-  const NAV = [['general', 'General'], ['look', 'Appearance'], ['voice', 'Voice'], ['sound', 'Sound'], ['models', 'Models'], ['safety', 'Safety'], ['keys', 'Shortcuts'], ['privacy', 'Privacy'], ['connect', 'Connection'], ['about', 'About']] as const
+  const NAV = [['general', 'General'], ['look', 'Appearance'], ['voice', 'Voice'], ['sound', 'Sound'], ['models', 'Models'], ['pets', 'Mini & Pets'], ['safety', 'Safety'], ['keys', 'Shortcuts'], ['privacy', 'Privacy'], ['connect', 'Connection'], ['about', 'About']] as const
   return <div className="spage"><nav className="snav" aria-label="Settings sections"><h2>Settings</h2>{NAV.map(([k, l]) => <button key={k} type="button" className="k-btn nav" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
     <div className="smain"><h3>{NAV.find(n => n[0] === tab)?.[1]}</h3>
     <div className="settings-tab">
@@ -150,7 +157,7 @@ function Settings({ close, name, setName, url, setUrl, voice, s }: { voice: Retu
         <Field label="Volume"><Slider label="Volume" value={vol} disabled={!snd} onChange={v => { setVol(v); setVolume(v) }} /></Field>
         <Button onClick={() => play('done')} disabled={!snd}>Play a sound</Button></>}
       {tab === 'voice' && <VoicePane engine={voice.engine} speak={speak} setSpeak={v => { setSpeakState(v); keep('corva-speak', v ? 'on' : 'off'); voice.speak(v) }} />}
-      {tab === 'models' && <ModelsPane s={s} />}{tab === 'safety' && <SafetyPane />}{tab === 'keys' && <ShortcutsPane />}{tab === 'privacy' && <PrivacyPane s={s} engine={voice.engine} />}{tab === 'about' && <AboutPane />}
+      {tab === 'models' && <ModelsPane s={s} />}{tab === 'pets' && <PetsPane />}{tab === 'safety' && <SafetyPane />}{tab === 'keys' && <ShortcutsPane />}{tab === 'privacy' && <PrivacyPane s={s} engine={voice.engine} />}{tab === 'about' && <AboutPane />}
       {tab === 'connect' && <Engine />}
       {tab === 'connect' && <Field label="Brain address" hint="Start the brain with `corva serve`. Use `demo` to try things with nothing running."><Input value={draft} onChange={e => setDraft(e.target.value)} /></Field>}
     </div>
@@ -158,4 +165,4 @@ function Settings({ close, name, setName, url, setUrl, voice, s }: { voice: Retu
 }
 
 if (native) { document.documentElement.classList.add('native'); void import('@tauri-apps/api/core').then(c => c.invoke('app_theme', { theme: store('corva-theme', 'system') })) }
-createRoot(document.getElementById('root')!).render(<StrictMode>{location.hash === '#/companion' ? <Companion /> : <App />}</StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode>{location.hash === '#/companion' ? <Companion /> : location.hash === '#/pet' ? <PetWindow /> : <App />}</StrictMode>)

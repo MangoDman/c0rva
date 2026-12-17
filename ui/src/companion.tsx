@@ -8,6 +8,7 @@ import { DEFAULT_URL, native, useBrain, type Mode } from './brain'
 import { useVoice } from './voice'
 import { loadAgents } from './agents'
 import { Feed } from './chat'
+import { Pet, petOf, shareState, usePetId, type PetState } from './pets'
 import { Orb } from './art'
 import { store } from './store'
 import { play } from './sounds'
@@ -29,7 +30,9 @@ export function Companion() {
   const state = s.link !== 'ready' ? 'off' : asking ? 'ask' : live.length ? 'busy' : 'idle'
   const [done, setDone] = useState(false); const was = useRef(false)
   useEffect(() => { if (was.current && state === 'idle') { setDone(true); play('done'); const t = setTimeout(() => setDone(false), 2500); was.current = false; return () => clearTimeout(t) } if (state === 'ask' && !was.current) play('notice'); was.current = state === 'busy' || state === 'ask' }, [state])
+  const mini = petOf(usePetId())
   const heard = hear || voice.state === 'listening'; const active = heard ? 'listen' : done ? 'done' : state
+  useEffect(() => { shareState((heard ? 'listen' : done ? 'done' : state === 'ask' || state === 'busy' || state === 'off' ? state : 'idle') as PetState) }, [heard, done, state])
   const hint = heard ? 'Listening…' : voice.state === 'thinking' ? 'Heard you, working it out…' : done ? 'Done' : state === 'ask' ? 'Waiting for your answer' : state === 'busy' ? s.label : state === 'off' ? (s.link === 'connecting' ? 'Connecting…' : 'Corva is not running') : 'Ask Corva…'
 
   // The window is exactly as tall as the panel; it follows the panel as answers arrive.
@@ -60,7 +63,7 @@ export function Companion() {
   return <div className="ask" ref={root} data-active={active} data-tauri-drag-region>
     <i className="edge" aria-hidden />
     <form className="bar" onSubmit={e => { e.preventDefault(); send() }}>
-      <Orb size={30} state={active === 'busy' || active === 'listen' ? 'busy' : active === 'off' ? 'off' : 'idle'} />
+      {mini ? <Pet pet={mini} size={40} state={(active === 'ask' || active === 'busy' || active === 'listen' || active === 'done' || active === 'off' ? active : 'idle') as PetState} /> : <Orb size={30} state={active === 'busy' || active === 'listen' ? 'busy' : active === 'off' ? 'off' : 'idle'} />}
       <input ref={box} aria-label="Ask Corva" placeholder={hint} value={text} onChange={e => setText(e.target.value)} disabled={s.link !== 'ready'} />
       {heard && <span className="wave" aria-hidden style={{ ['--lv' as string]: voice.level }}>{[0, 1, 2, 3, 4].map(k => <i key={k} style={{ ['--k' as string]: k }} />)}</span>}
       {done && !text && <span className="ok" aria-hidden><Icon name="check" size={16} /></span>}

@@ -1,1 +1,16 @@
-{ "$schema": "../gen/schemas/desktop-schema.json", "identifier": "default", "description": "Main window: events from the brain relay and the relay commands.", "windows": ["main", "companion"], "permissions": ["core:default", "core:window:allow-start-dragging"] }
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Main window: events from the brain relay and the relay commands.",
+  "windows": [
+    "main",
+    "companion",
+    "pet"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-set-position",
+    "core:window:allow-outer-position"
+  ]
+}
