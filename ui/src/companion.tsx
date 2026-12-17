@@ -42,6 +42,9 @@ export function Companion() {
   const talkRef = useRef<() => void>(() => {}); const heardRef = useRef(false)
   useEffect(() => { if (!native) return; let off = () => {}; void import('@tauri-apps/api/event').then(async m => { off = await m.listen<string>('companion://talk', ev => { if (ev.payload === 'down' && !heardRef.current) talkRef.current(); else if (ev.payload === 'up' && heardRef.current) talkRef.current() }) }); return () => off() }, [])
   useEffect(() => { box.current?.focus() }, [])
+  // Click anywhere else and the pill tucks itself away, unless it is working, listening or has text in it.
+  const idleRef = useRef(true); const emptyRef = useRef(true)
+  useEffect(() => { if (!native) return; let t: ReturnType<typeof setTimeout>; const b = () => { t = setTimeout(() => { if (idleRef.current && emptyRef.current && !document.hasFocus()) close() }, 180) }; const f = () => clearTimeout(t); addEventListener('blur', b); addEventListener('focus', f); return () => { clearTimeout(t); removeEventListener('blur', b); removeEventListener('focus', f) } }, [])
   // Follow the theme chosen in the main window (the two windows share storage).
   useEffect(() => { const f = () => { const t = store('corva-theme', 'system'); document.documentElement.dataset.theme = t === 'system' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : t; for (const [k, d] of [['accent', 'blue'], ['haze', 'soft'], ['density', 'compact']]) document.documentElement.dataset[k] = store(`corva-${k}`, d); void call('app_theme', { theme: t }) }; f(); addEventListener('storage', f); return () => removeEventListener('storage', f) }, [])
 
@@ -60,7 +63,7 @@ export function Companion() {
     } catch { setHear(false); toast('Voice is not available here yet') }
   }
 
-  talkRef.current = talk; heardRef.current = heard
+  talkRef.current = talk; heardRef.current = heard; idleRef.current = state === 'idle' && !heard; emptyRef.current = !text.trim()
   return <div className="askwrap" ref={root} data-tauri-drag-region><div className={`ask${pop ? ' pop' : ''}`} data-active={active} data-tauri-drag-region>
     <i className="edge" aria-hidden />
     <form className="bar" onSubmit={e => { e.preventDefault(); send() }}>
@@ -70,6 +73,7 @@ export function Companion() {
       {done && !text && <span className="ok" aria-hidden><Icon name="check" size={16} /></span>}
       <IconButton icon="mic" label={heard ? 'Stop listening' : 'Talk'} className={heard ? 'hearing' : ''} style={{ ['--lv' as string]: voice.level }} onClick={talk} />
       {live.length > 0 ? <IconButton icon="stop" label="Stop" onClick={stop} /> : text.trim() ? <IconButton icon="send" label="Send" variant="primary" type="submit" disabled={s.link !== 'ready'} /> : null}
+      <IconButton icon="close" label="Put away (Esc)" size={16} className="putaway" onClick={close} />
     </form>
     {items.length > 0 && <div className="answers"><Feed items={items} s={s} agent={agent} focus="" setFocus={() => {}} answer={brain.answer} stopTask={id => brain.task('dismiss', id)} running={live.length > 0} /></div>}
     {s.link === 'offline' && <div className="offline" role="alert">{s.error || 'The Corva brain is not running.'}<button type="button" onClick={brain.reconnect}>Try again</button></div>}
