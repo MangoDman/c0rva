@@ -87,6 +87,24 @@ corva serve --provider deepseek:deepseek-flash
 CORVA_OPENAI_COMPATIBLE_BASE_URL=https://api.x.ai/v1 corva serve --provider openai-compatible:grok-4
 ```
 
+## Voice
+
+Hold **Control+Space** anywhere and talk. Let go and Corva starts the task.
+
+1. **Capture.** The Swift engine records the microphone and streams short chunks of audio to the brain. Corva stops speaking the moment you start.
+2. **Speech detection.** The brain measures loudness to tell speech from pauses.
+3. **Early start.** When you pause, it begins transcribing what you have said so far, so the transcript is usually ready when you let go. If you keep talking it starts over. This is automatic only when speech-to-text stays on your Mac.
+4. **Transcription.** You choose where it runs (Settings, Voice, or setup):
+
+| Where | Options | Your voice leaves the Mac? |
+|---|---|---|
+| On this Mac | A local speech model, or a local Whisper server on `127.0.0.1` | No |
+| Hosted | OpenAI, Groq, Gemini or DeepSeek, with your key | Yes, to that provider |
+
+5. **Then the same path as typed text:** cleanup, safety checks, and a confirmation before anything irreversible.
+
+Set a language or leave it on auto-detect. Corva can also read replies aloud with the system voice (setup, Voice). The first press asks macOS for Microphone access.
+
 ## How it works
 
 ```mermaid
