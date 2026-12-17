@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon, IconButton, toast, Toasts } from './kit'
 import { DEFAULT_URL, native, useBrain, type Mode } from './brain'
+import { useVoice } from './voice'
 import { loadAgents } from './agents'
 import { Feed } from './chat'
 import { Orb } from './art'
@@ -21,15 +22,15 @@ export function Companion() {
   const mode = store('corva-mode', 'dry-run') as Mode
   const [text, setText] = useState(''); const [hear, setHear] = useState(false)
   const root = useRef<HTMLDivElement>(null); const box = useRef<HTMLInputElement>(null); const rec = useRef<Recognition | null>(null)
-  const brain = useBrain(store('corva-brain', DEFAULT_URL), mode); const s = brain.state
+  const brain = useBrain(store('corva-brain', DEFAULT_URL), mode); const s = brain.state; const voice = useVoice(brain.send, toast)
   const items = useMemo(() => s.feed.filter(i => i.thread === THREAD), [s.feed])
   const live = s.tasks.filter(t => (t.state === 'active' || t.state === 'queued') && items.some(i => i.kind === 'task' && i.task === t.id))
   const asking = items.some(i => i.kind === 'ask' && i.result === 'open')
   const state = s.link !== 'ready' ? 'off' : asking ? 'ask' : live.length ? 'busy' : 'idle'
   const [done, setDone] = useState(false); const was = useRef(false)
   useEffect(() => { if (was.current && state === 'idle') { setDone(true); play('done'); const t = setTimeout(() => setDone(false), 2500); was.current = false; return () => clearTimeout(t) } if (state === 'ask' && !was.current) play('notice'); was.current = state === 'busy' || state === 'ask' }, [state])
-  const active = hear ? 'listen' : done ? 'done' : state
-  const hint = hear ? 'Listening…' : done ? 'Done' : state === 'ask' ? 'Waiting for your answer' : state === 'busy' ? s.label : state === 'off' ? (s.link === 'connecting' ? 'Connecting…' : 'Corva is not running') : 'Ask Corva…'
+  const heard = hear || voice.state === 'listening'; const active = heard ? 'listen' : done ? 'done' : state
+  const hint = heard ? 'Listening…' : voice.state === 'thinking' ? 'Heard you, working it out…' : done ? 'Done' : state === 'ask' ? 'Waiting for your answer' : state === 'busy' ? s.label : state === 'off' ? (s.link === 'connecting' ? 'Connecting…' : 'Corva is not running') : 'Ask Corva…'
 
   // The window is exactly as tall as the panel; it follows the panel as answers arrive.
   useEffect(() => { const el = root.current; if (!el) return; const ro = new ResizeObserver(() => void call('companion_height', { height: Math.ceil(el.getBoundingClientRect().height) })); ro.observe(el); return () => ro.disconnect() }, [])
@@ -44,6 +45,7 @@ export function Companion() {
   const send = () => { const v = text.trim(); if (v && s.link === 'ready') { brain.say(v, THREAD, agent.id, agent.brief); setText('') } }
   const stop = () => live.forEach(t => brain.task('dismiss', t.id))
   const talk = () => {
+    if (voice.engine) { voice.toggle(); play(voice.state === 'listening' ? 'stop' : 'start'); return }
     if (hear) { rec.current?.stop(); return }
     const R = SpeechAPI(); if (!R) { toast('Voice is not available here yet'); return }
     try {
@@ -61,7 +63,7 @@ export function Companion() {
       <Orb size={30} state={active === 'busy' || active === 'listen' ? 'busy' : active === 'off' ? 'off' : 'idle'} />
       <input ref={box} aria-label="Ask Corva" placeholder={hint} value={text} onChange={e => setText(e.target.value)} disabled={s.link !== 'ready'} />
       {done && !text && <span className="ok" aria-hidden><Icon name="check" size={16} /></span>}
-      <IconButton icon="mic" label={hear ? 'Stop listening' : 'Talk'} className={hear ? 'hearing' : ''} onClick={talk} />
+      <IconButton icon="mic" label={heard ? 'Stop listening' : 'Talk'} className={heard ? 'hearing' : ''} style={{ ['--lv' as string]: voice.level }} onClick={talk} />
       {live.length > 0 ? <IconButton icon="stop" label="Stop" onClick={stop} /> : text.trim() ? <IconButton icon="send" label="Send" variant="primary" type="submit" disabled={s.link !== 'ready'} /> : null}
     </form>
     {items.length > 0 && <div className="answers"><Feed items={items} s={s} agent={agent} focus="" setFocus={() => {}} answer={brain.answer} stopTask={id => brain.task('dismiss', id)} running={live.length > 0} /></div>}

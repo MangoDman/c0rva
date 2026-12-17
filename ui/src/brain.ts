@@ -156,5 +156,5 @@ export function useBrain(url: string, mode: Mode) {
   const answer = useCallback((id: string, approved: boolean) => { send('confirm.reply', { confirm_id: id, approved }); dispatch({ t: 'asked', id, approved }) }, [send])
   const load = useCallback((feed: Item[]) => dispatch({ t: 'load', feed }), [])
   const task = useCallback((verb: 'activate' | 'dismiss' | 'finish', id: string) => send(`task.${verb}`, { task_id: /^\d+$/.test(id) ? Number(id) : id }), [send])
-  return { state, say, answer, task, load, reconnect: connect }
+  return { state, say, answer, task, load, reconnect: connect, send }
 }

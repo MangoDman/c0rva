@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import CorvaClient
 import CorvaCore
 
@@ -17,6 +18,49 @@ enum Engine {
 
     static func emit(_ line: String) {
         out.write(Data((line + "\n").utf8))
+    }
+
+    // MARK: Voice (push to talk), the same pipeline as the Corva Mac app: the microphone streams 24 kHz PCM to the brain,
+    // which transcribes it and starts the task. Releasing sends the end marker. Replies can be spoken with the system voice.
+    static let mic = MicStreamer()
+    static var listening = false
+    static var seq: UInt32 = 0
+    static var lastLevel = Date.distantPast
+
+    static func voice(_ state: String, level: Double? = nil, note: String? = nil) {
+        var d: [String: Any] = ["state": state]
+        if let level { d["level"] = (level * 100).rounded() / 100 }
+        if let note { d["note"] = note }
+        if let data = try? JSONSerialization.data(withJSONObject: ["type": "engine.voice", "data": d]), let line = String(data: data, encoding: .utf8) { emit(line) }
+    }
+
+    static func voiceStart(_ s: ClientSession) {
+        guard !listening else { return }
+        s.stopSpeaking()  // talking silences Corva at once
+        switch MicStreamer.permission {
+        case .denied, .restricted: voice("denied", note: "Microphone access is off for Corva. Turn it on in System Settings > Privacy & Security > Microphone."); return
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .audio) { ok in DispatchQueue.main.async { if ok { voiceStart(s) } else { voice("denied", note: "Microphone access was not allowed.") } } }
+            return
+        default: break
+        }
+        s.resumeInput()
+        seq = 0
+        mic.onChunk = { c in seq &+= 1; s.sendAudio(c, seq: seq) }
+        mic.onLevel = { lv in
+            let now = Date()
+            guard now.timeIntervalSince(lastLevel) > 0.066 else { return }
+            lastLevel = now
+            DispatchQueue.main.async { if listening { voice("listening", level: lv) } }
+        }
+        do { try mic.start(); listening = true; voice("listening") } catch { voice("error", note: "The microphone could not start: \(error.localizedDescription)") }
+    }
+
+    static func voiceStop(_ s: ClientSession) {
+        guard listening else { return }
+        mic.stop(); listening = false
+        s.endAudio()
+        voice("thinking")
     }
 
     struct Incoming: Decodable { var type: String; var data: JSONValue? }
@@ -84,7 +128,16 @@ enum Engine {
             if let id = d["task_id"]?.string ?? d["task_id"]?.int.map(String.init) { s.taskAction(m.type, id: id) }
         case "live.start": s.startLive(provider: d["provider"]?.string)
         case "live.stop": s.stopLive()
-        case "engine.stop": s.userStop()
+        case "engine.stop": if listening { mic.stop(); listening = false; voice("idle") }; s.userStop()
+        case "voice.start": voiceStart(s)
+        case "voice.stop": voiceStop(s)
+        case "speech.set":
+            // {"on": true, "engine": "system" | "openai"}: speak Corva's replies aloud.
+            if d["on"]?.bool == true {
+                let eng: SpeechSettings.Engine = d["engine"]?.string == "openai" ? .openai : .system
+                s.setSpeech(SpeechSettings(enabled: true, engine: eng), key: { ProcessInfo.processInfo.environment["OPENAI_API_KEY"] })
+            } else { s.setSpeech(nil, key: { nil }) }
+        case "speech.stop": s.stopSpeaking()
         default: s.forward(m.type, d)
         }
     }

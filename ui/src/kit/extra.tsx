@@ -5,8 +5,8 @@ import { Icon, IconButton } from './index'
 const cx = (...a: (string | false | undefined)[]) => a.filter(Boolean).join(' ')
 
 /** An on/off setting. A real button with role=switch, so it works by keyboard and screen reader. */
-export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={cx('k-switch', checked && 'on')} onClick={() => onChange(!checked)}><i /></button>
+export function Switch({ checked, onChange, label, disabled = false }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  return <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} className={cx('k-switch', checked && 'on')} onClick={() => onChange(!checked)}><i /></button>
 }
 
 /** A value between min and max. Native range input, labelled, with the filled part drawn from the value. */
