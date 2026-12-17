@@ -143,7 +143,7 @@ function App() {
       {s.link === 'offline' && !hideOff && <div className="sidenote" role="alert"><div className="hd"><i className="ic" aria-hidden><Icon name="refresh" size={13} /></i><b>Brain is offline</b><button type="button" className="x" aria-label="Dismiss" onClick={() => setHideOff(true)}><Icon name="close" size={12} /></button></div>
         <p>Corva needs a model to think with. Start it and you can carry on.</p>
         <div className="sn-acts"><Button variant="primary" loading={starting} onClick={startBrain}>{native ? (savedPlan() ? 'Start brain' : 'Set up') : 'Try again'}</Button><Button onClick={() => { keep('corva-brain', DEMO); setUrl(DEMO) }}>Use demo</Button></div></div>}
-      <div className="foot"><div className="status-line"><i className={`pulse ${s.link === 'ready' ? 'on' : s.link === 'connecting' ? 'wait' : ''}`} />{s.link === 'ready' ? `${s.provider || 'Brain'} · ${s.mode}` : s.link === 'connecting' ? 'Connecting…' : 'Offline'}</div>
+      <div className="foot"><div className="status-line"><i className={`pulse ${s.link === 'ready' ? 'on' : s.link === 'connecting' ? 'wait' : ''}`} /><span>{s.link === 'ready' ? `${s.provider || 'Brain'} · ${s.mode === 'dry-run' ? 'Practice' : s.mode}` : s.link === 'connecting' ? 'Connecting…' : 'Offline'}</span></div>
         <div className="who"><i aria-hidden>{(name || 'Y')[0].toUpperCase()}</i><span>{name || 'You'}</span><IconButton icon="help" label="Shortcuts" onClick={() => setDlg('keys')} /><IconButton icon="settings" label="Settings" onClick={() => setView('settings')} /></div></div>
     </nav>
     <main data-working={running && view === 'chat' ? '' : undefined}>

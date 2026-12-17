@@ -867,3 +867,6 @@ body:has(.su) :is(.sidetoggle,.docktoggle,.pilltoggle){display:none!important}
 .sidenote .sn-acts .k-btn{width:100%!important;min-width:0!important;height:30px;min-height:30px;padding:0 8px!important;font-size:12.5px;border-radius:9px;white-space:nowrap;justify-content:center;position:static!important}
 .sidenote .x{flex:none;width:22px;height:22px;display:grid;place-items:center;border:0;border-radius:7px;background:none;color:var(--muted);cursor:pointer}.sidenote .x:hover{background:var(--hover);color:var(--ink)}
 .status-line{min-width:0}.status-line>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status-line{height:auto!important;min-height:28px;align-items:flex-start!important;padding-top:6px!important;padding-bottom:6px!important}
+.status-line .pulse{margin-top:5px;flex:none}
+.status-line>span{flex:1;min-width:0;white-space:normal!important;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;line-height:1.35}
