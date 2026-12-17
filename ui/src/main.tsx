@@ -47,7 +47,7 @@ function App() {
   const items = useMemo(() => tid ? s.feed.filter(i => i.thread === tid) : [], [s.feed, tid])
   const live = s.tasks.filter(t => (t.state === 'active' || t.state === 'queued') && items.some(i => i.kind === 'task' && i.task === t.id))
   const running = live.length > 0
-  const newChat = () => { setTid(''); setView('chat'); setFocus(''); setTimeout(() => dispatchEvent(new Event('corva-focus')), 60) }
+  const newChat = () => { setTid(''); setView('chat'); setFocus(''); dispatchEvent(new Event('corva-clear')); setTimeout(() => dispatchEvent(new Event('corva-focus')), 60) }
   const send = (text: string, as: Agent = agent, into = tid) => {
     let id = into
     if (!id) { id = uid(); const t: Thread = { id, agent: as.id, title: text.slice(0, 60), at: Date.now() }; const all = [t, ...threads]; setThreads(all); saveThreads(all); setTid(id); setView('chat') }

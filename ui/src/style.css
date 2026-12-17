@@ -840,3 +840,19 @@ main :is(h1,h2),.hello h1,.onb h2,.onb.hero h1,.onb .rail .rb,.msg.agent .body :
 .composer .end .ok{color:var(--good);display:grid;margin-right:2px;animation:popin .3s var(--ease) both}
 .composer .end{display:flex;align-items:center;gap:6px}
 .composer.working .edge{opacity:1}
+
+/* Prompt bar, same behaviour as the ask pill: leans in while you talk, a ring leaves the orb when you let go, bars while listening,
+   the mic stays put and the round blue send button grows in beside it once there is text. */
+.composer .pill{transition:transform .28s var(--ease),box-shadow .3s}
+.composer .pill.hear{transform:scale(1.01)}
+.composer .pill .burst{position:absolute;left:16px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;border:2px solid var(--accent);pointer-events:none;animation:burst .7s var(--ease) forwards}
+.composer .pill.rel{animation:settle .6s var(--ease)}
+.composer .pill.rel textarea::placeholder{animation:hintin .5s .1s var(--ease) both}
+.composer.listening .edge{opacity:1}
+.composer .wave{margin-right:4px;transition:opacity .2s}
+.composer .end .sendslot{display:grid;place-items:center;width:0;overflow:hidden;opacity:0;transform:scale(.4) rotate(-40deg);pointer-events:none;transition:width .28s var(--ease),opacity .2s var(--ease),transform .32s var(--ease)}
+.composer .end .sendslot.typed{width:30px;opacity:1;transform:none;pointer-events:auto}
+.composer .sendslot .sendbtn.k-btn{width:30px;height:30px;padding:0;border-radius:50%!important;border:0!important;background:var(--accent)!important;color:#fff!important;box-shadow:0 2px 8px -2px color-mix(in srgb,var(--accent) 70%,transparent)}
+.composer .sendslot .sendbtn.k-btn:active{transform:scale(.92)}
+.composer .end .talkbtn.hearing{color:var(--accent)}
+@media(prefers-reduced-motion:reduce){.composer .pill .burst,.composer .pill.rel,.composer .pill.rel textarea::placeholder{animation:none}.composer .pill.hear{transform:none}.composer .end .sendslot{transition:none}}
