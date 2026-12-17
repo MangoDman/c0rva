@@ -7,6 +7,7 @@ import { Icon, IconButton, toast, Toasts } from './kit'
 import { DEFAULT_URL, native, useBrain, type Mode } from './brain'
 import { loadAgents } from './agents'
 import { Feed } from './chat'
+import { Orb } from './art'
 import { store } from './store'
 import { play } from './sounds'
 
@@ -26,7 +27,7 @@ export function Companion() {
   const asking = items.some(i => i.kind === 'ask' && i.result === 'open')
   const state = s.link !== 'ready' ? 'off' : asking ? 'ask' : live.length ? 'busy' : 'idle'
   const [done, setDone] = useState(false); const was = useRef(false)
-  useEffect(() => { if (was.current && state === 'idle') { setDone(true); play('unlock'); const t = setTimeout(() => setDone(false), 2500); was.current = false; return () => clearTimeout(t) } if (state === 'ask' && !was.current) play('notice'); was.current = state === 'busy' || state === 'ask' }, [state])
+  useEffect(() => { if (was.current && state === 'idle') { setDone(true); play('done'); const t = setTimeout(() => setDone(false), 2500); was.current = false; return () => clearTimeout(t) } if (state === 'ask' && !was.current) play('notice'); was.current = state === 'busy' || state === 'ask' }, [state])
   const active = hear ? 'listen' : done ? 'done' : state
   const hint = hear ? 'Listening…' : done ? 'Done' : state === 'ask' ? 'Waiting for your answer' : state === 'busy' ? s.label : state === 'off' ? (s.link === 'connecting' ? 'Connecting…' : 'Corva is not running') : 'Ask Corva…'
 
@@ -47,15 +48,15 @@ export function Companion() {
       const r = new R(); rec.current = r; r.lang = navigator.language || 'en-US'; r.interimResults = true; r.continuous = false
       r.onresult = e => setText(Array.from(e.results).map(x => x[0].transcript).join(' '))
       r.onerror = () => { setHear(false); toast('I could not hear you. Check microphone access.') }
-      r.onend = () => setHear(false)
-      r.start(); setHear(true)
+      r.onend = () => { setHear(false); play('stop') }
+      r.start(); setHear(true); play('start')
     } catch { setHear(false); toast('Voice is not available here yet') }
   }
 
   return <div className="ask" ref={root} data-active={active} data-tauri-drag-region>
     <i className="edge" aria-hidden />
     <form className="bar" onSubmit={e => { e.preventDefault(); send() }}>
-      <span className="orb" aria-hidden />
+      <Orb size={30} state={active === 'busy' || active === 'listen' ? 'busy' : active === 'off' ? 'off' : 'idle'} />
       <input ref={box} aria-label="Ask Corva" placeholder={hint} value={text} onChange={e => setText(e.target.value)} disabled={s.link !== 'ready'} />
       {done && !text && <span className="ok" aria-hidden><Icon name="check" size={16} /></span>}
       <IconButton icon="mic" label={hear ? 'Stop listening' : 'Talk'} className={hear ? 'hearing' : ''} onClick={talk} />

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar as KitAvatar, Badge, Button, Card, Collapsible, Icon, IconButton, Menu, Segmented, type IconName, type Tone } from './kit'
-import { Mark } from './art'
+import { Orb } from './art'
 import type { Agent } from './agents'
 import type { Item, State, Step } from './brain'
 
-export const Avatar = ({ a, size = 28 }: { a: Agent; size?: number }) => <KitAvatar name={a.name} hue={a.hue} size={size} />
+export const Avatar = ({ a, size = 28 }: { a: Agent; size?: number }) => a.id === 'corva' ? <Orb size={size} /> : <KitAvatar name={a.name} hue={a.hue} size={size} />
 export const verdictTone = (o: Step['outcome']): Tone => o === 'allow' ? 'good' : o === 'confirm' ? 'warn' : o === 'block' ? 'bad' : 'neutral'
 export const verdictWord = (o: Step['outcome']) => o === 'allow' ? 'safe' : o === 'confirm' ? 'ask first' : o === 'block' ? 'blocked' : 'checking'
 
@@ -24,19 +24,19 @@ export function Feed({ items, s, agent, focus, setFocus, answer, stopTask, runni
   return <div className="feed" role="log" aria-live="polite">{items.map(i => {
     switch (i.kind) {
       case 'you': return <div key={i.id} className="msg you">{i.text}</div>
-      case 'say': return <div key={i.id} className="msg agent"><Avatar a={agent} /><p>{i.text}</p></div>
+      case 'say': return <div key={i.id} className="msg agent"><Orb size={26} /><p>{i.text}</p></div>
       case 'plan': return <div key={i.id} className="msg agent"><span className="gap" /><Plan ids={i.steps} steps={s.steps} focus={focus} setFocus={setFocus} /></div>
       case 'ask': return <div key={i.id} className="msg agent"><span className="gap" /><Card tone="ask" className={i.result}><div className="row"><Icon name="shield" size={18} /><b>{i.result === 'open' ? 'Can I do this?' : i.result === 'approved' ? 'You said yes' : 'You said no'}</b></div><p>{i.summary}</p>
         {i.result === 'open' ? <div className="row"><Button variant="secondary" onClick={() => answer(i.ask, false)}>Not now</Button><Button variant="primary" onClick={() => answer(i.ask, true)}>Yes, go ahead</Button><small className="muted">If you do nothing, I will not do it.</small></div> : <small className="muted">{i.result === 'approved' ? 'Okay, going ahead.' : 'Okay, I did not do it.'}</small>}</Card></div>
       case 'task': return <div key={i.id} className="status"><span className={`dot ${i.state}`} />{i.state === 'active' || i.state === 'queued' ? 'Working on it' : i.state === 'done' ? 'All done' : 'Stopped'}: {i.title}{(i.state === 'active' || i.state === 'queued') && <Button variant="ghost" icon="stop" onClick={() => stopTask(i.task)}>Stop</Button>}</div>
       case 'error': return <div key={i.id} className="notice bad" role="alert">{i.text}</div>
     }
-  })}{running && <div className="msg agent"><Mark size={26} className="bob" /><p className="thinking">{s.label === 'Listening' ? 'Thinking' : s.label}…</p></div>}<div ref={end} /></div>
+  })}{running && <div className="msg agent"><Orb size={26} state="busy" /><p className="thinking">{s.label === 'Listening' ? 'Thinking' : s.label}…</p></div>}<div ref={end} /></div>
 }
 
 export function Empty({ name, pick }: { name: string; pick: (t: string) => void }) {
   const h = new Date().getHours(); const greet = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
-  return <div className="hello"><h1>{greet}{name ? `, ${name}` : ''}</h1><p className="muted">What would you like done?</p>
+  return <div className="hello"><Orb size={72} /><h1>{greet}{name ? `, ${name}` : ''}</h1><p className="muted">What would you like done?</p>
     <div className="suggest">{SUGGEST.slice(0, 3).map(([, t]) => <button key={t} type="button" onClick={() => pick(t)}>{t}</button>)}</div></div>
 }
 
@@ -45,7 +45,8 @@ export function Composer({ agent, agents, setAgent, locked, mode, setMode, link,
   useEffect(() => { const el = box.current; if (el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px' } }, [text])
   useEffect(() => { const f = (e: Event) => { setText((e as CustomEvent).detail as string); box.current?.focus() }; addEventListener('corva-prefill', f); return () => removeEventListener('corva-prefill', f) }, [])
   const go = () => { if (text.trim() && link === 'ready') { send(text); setText('') } }
-  return <form className="composer" onSubmit={e => { e.preventDefault(); go() }}>
+  return <form className={`composer${running ? ' working' : ''}`} onSubmit={e => { e.preventDefault(); go() }}>
+    <Orb size={28} state={running ? 'busy' : link === 'ready' ? 'idle' : 'off'} className="in-orb" /><i className="edge" aria-hidden />
     <textarea ref={box} rows={1} aria-label="Message" placeholder={link === 'ready' ? `Tell ${agent.name} what you would like done…` : 'Waking up the brain… (is it running?)'} value={text} disabled={link !== 'ready'} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } }} />
     <div className="bar">
       {locked ? <span className="chip"><Avatar a={agent} size={20} />{agent.name}</span> :

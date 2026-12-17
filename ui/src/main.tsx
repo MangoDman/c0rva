@@ -61,7 +61,7 @@ function App() {
 
   return <><div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
     <nav aria-label="Main">
-      <div className="brand"><img src="/corva-icon.svg" alt="" /><b>Corva</b><IconButton icon="sidebar" label="Hide sidebar" onClick={() => setSide(false)} /></div>
+      <div className="brand"><Mark size={24} /><b>Corva</b><IconButton icon="sidebar" label="Hide sidebar" onClick={() => setSide(false)} /></div>
       <Button variant="primary" className="newchat" icon="plus" onClick={newChat}>New chat<kbd className="k-kbd">⌘N</kbd></Button>
       <button type="button" className="k-btn nav" aria-current={view === 'agents' ? 'page' : undefined} onClick={() => setView('agents')}><Icon name="agents" size={16} />Agents<em>{agents.length}</em></button>
       <button type="button" className="k-btn nav" aria-current={view === 'autos' ? 'page' : undefined} onClick={() => setView('autos')}><Icon name="clock" size={16} />Automations<em>{autos.length}</em></button>
@@ -146,4 +146,5 @@ function Settings({ close, name, setName, url, setUrl }: { close: () => void; na
     <footer><span className="grow" /><Button variant="primary" disabled={draft === url} onClick={() => { setUrl(draft); toast('Brain address saved'); close() }}>Save address</Button></footer></Modal>
 }
 
+if (native) document.documentElement.classList.add('native')
 createRoot(document.getElementById('root')!).render(<StrictMode>{location.hash === '#/companion' ? <Companion /> : <App />}</StrictMode>)
