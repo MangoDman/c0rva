@@ -14,7 +14,7 @@ button,input,textarea,select{font:inherit;color:inherit}:focus-visible{outline:3
 .k-danger{background:var(--bad-bg);color:var(--bad);box-shadow:none}.k-danger:hover:not(:disabled){background:var(--bad-bg);box-shadow:0 0 0 1.5px var(--bad)}
 .k-icon{width:36px;height:36px;padding:0;border-radius:50%}.k-icon.k-primary{box-shadow:0 6px 16px -8px var(--btn)}
 .k-spin{width:15px;height:15px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}
-.k-seg{display:inline-flex;background:var(--sunk);border-radius:99px;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}.k-seg button.on{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.14);color:var(--ink)}.k-seg button{border:0;cursor:pointer;height:32px;border-radius:99px;background:none;color:var(--ink-2);padding:0 14px;font-weight:700;font-size:14px}.k-seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 2px 8px -2px #1e3a8a44}
+.k-seg{display:inline-flex;background:var(--sunk);border-radius:99px;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}.k-seg button{border:0;cursor:pointer;height:32px;border-radius:99px;background:none;color:var(--ink-2);padding:0 14px;font-weight:700;font-size:14px}.k-seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 2px 8px -2px #1e3a8a44}
 .k-field{display:grid;gap:6px;margin-bottom:16px}.k-field>label{font-weight:700}.k-field small{color:var(--muted);font-size:var(--fs-s)}.k-field .k-error{color:var(--bad)}
 .k-input{width:100%;border:1.5px solid var(--line);border-radius:var(--r-s);padding:10px 14px;background:var(--panel);transition:border-color .15s,box-shadow .15s}.k-input:focus-visible{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}.k-input[aria-invalid=true]{border-color:var(--bad)}select.k-input{height:44px}
 .k-modal{border:0;border-radius:var(--r-l);padding:20px 24px 24px;width:min(540px,92vw);max-height:90vh;overflow-y:auto;background:var(--panel);color:var(--ink);box-shadow:var(--pop)}.k-modal::backdrop{background:var(--scrim);backdrop-filter:blur(3px)}.k-modal>header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.k-modal h2{font-size:20px;font-weight:800}.k-modal footer{display:flex;gap:10px;margin-top:18px;align-items:center}.k-wide{width:min(640px,94vw)}.k-bare{padding:0;margin-top:14vh}
@@ -340,59 +340,3 @@ header.page{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header.page 
 .smain footer{display:flex;padding-top:16px}
 @media(max-width:900px){.spage{grid-template-columns:1fr}.snav{position:static;display:flex;flex-wrap:wrap}.snav h2{width:100%}}
 .smain .k-field:has(.vendors){grid-template-columns:minmax(0,1fr)}.smain .k-field:has(.vendors)>*{grid-column:1!important;grid-row:auto!important;justify-self:stretch!important}.smain .k-field:has(.vendors)>small{order:3;margin-top:8px}
-
-/* ---------- Minis and pets ---------- */
-@keyframes petbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}
-@keyframes petshadow{0%,100%{transform:scaleX(1);opacity:.2}50%{transform:scaleX(.82);opacity:.1}}
-@keyframes petblink{0%,89%,100%{transform:scaleY(1)}92%,97%{transform:scaleY(.12)}}
-@keyframes petwork{0%{transform:translateY(0) rotate(-3deg)}100%{transform:translateY(-9%) rotate(3deg)}}
-@keyframes petsway{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-4%)}}
-@keyframes petask{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg) translateY(-3%)}}
-@keyframes pethop{0%{transform:translateY(0) scale(1,1)}20%{transform:translateY(0) scale(1.08,.9)}55%{transform:translateY(-34%) scale(.94,1.08)}80%{transform:translateY(0) scale(1.06,.92)}100%{transform:translateY(0) scale(1,1)}}
-@keyframes petshake{20%{transform:translateX(-9%)}40%{transform:translateX(9%)}60%{transform:translateX(-5%)}80%{transform:translateX(3%)}}
-@keyframes tagdot{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-3px);opacity:1}}
-@keyframes tagring{0%{transform:scale(.5);opacity:.8}100%{transform:scale(1.5);opacity:0}}
-@keyframes tagpop{0%{transform:scale(0)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
-.pet{position:relative;display:inline-block;flex:none}
-.pet .body{position:absolute;left:0;bottom:11%;width:100%;height:auto;transform-origin:50% 100%;animation:none;image-rendering:pixelated}
-.pet .shadow{position:absolute;bottom:2%;left:20%;right:20%;height:7%;border-radius:50%;background:#000;opacity:.2;animation:petshadow 2.6s ease-in-out infinite}
-.pet .eye{transform-box:fill-box;transform-origin:center;animation:petblink 5s infinite}
-.pet[data-state=busy] .body{animation:petwork .45s ease-in-out infinite alternate}.pet[data-state=busy] .shadow{animation:petshadow .9s ease-in-out infinite}
-.pet[data-state=listen] .body{animation:petsway 1s ease-in-out infinite}
-.pet[data-state=ask] .body{animation:petask 1.5s ease-in-out infinite}
-.pet[data-state=done] .body{animation:pethop .75s ease-out 1,petbob 2.6s ease-in-out .75s infinite}
-.pet[data-state=error] .body{animation:petshake .4s ease 2,petbob 2.6s ease-in-out .8s infinite}
-.pet[data-state=off] .body{animation:none;filter:grayscale(.8) opacity(.55)}.pet[data-state=off] .shadow{animation:none;opacity:.1}
-.pet .tag{position:absolute;top:-2%;right:-6%;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--accent);box-shadow:0 0 0 2px #fff;animation:tagpop .3s var(--ease) both}
-.pet .tag.dots{display:flex;gap:2px;padding:0 5px;align-items:center}.pet .tag.dots i{width:4px;height:4px;border-radius:50%;background:#fff;animation:tagdot 1s ease-in-out infinite}.pet .tag.dots i:nth-child(2){animation-delay:.15s}.pet .tag.dots i:nth-child(3){animation-delay:.3s}
-.pet .tag.ok{background:var(--good,#30b455)}.pet .tag.bang{background:var(--bad,#ff453a)}.pet .tag.q{background:var(--warn,#ffb30f)}
-.pet .tag.ring{background:none;box-shadow:none;top:12%;right:auto;left:50%;translate:-50% 0;width:100%;height:80%;border-radius:50%}
-.pet .tag.ring i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);animation:tagring 1.4s ease-out infinite}.pet .tag.ring i+i{animation-delay:.7s}
-.floatpet{position:fixed;z-index:6;right:14px;top:36%;border:0;background:none;padding:0;cursor:pointer;filter:drop-shadow(0 6px 10px rgba(0,0,0,.12))}.floatpet:hover .body{animation-duration:1.4s}
-.petgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-top:6px}
-.petcard{all:unset;box-sizing:border-box;cursor:pointer;display:grid;justify-items:center;gap:4px;text-align:center;padding:14px 12px 16px;border-radius:16px;background:var(--panel);box-shadow:0 0 0 1px var(--line);transition:transform .2s var(--ease),box-shadow .2s}
-.petcard:hover{transform:translateY(-2px)}.petcard[aria-checked=true]{box-shadow:0 0 0 2px var(--accent)}.petcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.petcard .stage{height:104px;display:grid;place-items:center}.petcard b{font-size:14px;font-weight:600}.petcard small{color:var(--muted);font-size:12.5px;line-height:1.35}
-.minipill{display:inline-flex;align-items:center;gap:12px;padding:11px 18px;border-radius:99px;background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.12),0 0 0 1px var(--line);color:var(--ink-2)}.minipill i{width:1px;height:16px;background:var(--line)}
-.ask .bar .pet{margin:-6px 0 -6px -4px}
-@media(prefers-reduced-motion:reduce){.pet .body,.pet .shadow,.pet .eye,.pet .tag,.pet .tag i{animation:none!important}}
-.petdemo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--sunk);font-size:13px;color:var(--muted)}
-
-html.petwin,html.petwin body,html.petwin #root{background:transparent!important;height:100%;overflow:hidden}.petwin-root{width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;user-select:none;-webkit-user-select:none}.petwin-pet{cursor:grab;padding-top:4px}.petwin-pet:active{cursor:grabbing}.petwin-root .pet .body{filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}.petfloat{margin-top:14px;padding:12px 4px}
-
-@keyframes petstep{0%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-9%) rotate(0)}100%{transform:translateY(0) rotate(4deg)}}
-@keyframes petbreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.97)}}
-@keyframes petz{0%{transform:translate(0,0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translate(10px,-20px) scale(1.1);opacity:0}}
-.pet[data-face=left] .body{scale:-1 1}
-.pet[data-state=walk] .body{animation:petstep .32s ease-in-out infinite}.pet[data-state=walk] .shadow{animation:petshadow .64s ease-in-out infinite}
-.pet[data-state=sleep] .body{animation:petbreathe 4s ease-in-out infinite}.pet[data-state=sleep] .shadow{animation:none}.pet[data-state=sleep] .eye{animation:none;transform:scaleY(.14)}
-.pet .tag.zzz{background:none;box-shadow:none;top:2%;right:-2%;min-width:0;height:auto;display:block;color:var(--accent);font-size:13px;font-weight:700}.pet .tag.zzz i{position:absolute;right:0;top:0;font-style:normal;animation:petz 2.6s ease-out infinite}.pet .tag.zzz i:nth-child(2){animation-delay:.85s}.pet .tag.zzz i:nth-child(3){animation-delay:1.7s}
-
-.pet .eyes{transition:translate .22s var(--ease)}
-.petpill{display:inline-flex;align-items:center;gap:6px;margin-top:2px;padding:6px 10px;border-radius:99px;background:var(--panel);box-shadow:0 6px 18px rgba(0,0,0,.16),0 0 0 1px var(--line);animation:tagpop .22s var(--ease) both}
-.petpill button{all:unset;cursor:pointer;display:grid;place-items:center;width:30px;height:28px;border-radius:99px;color:var(--ink-2);transition:background .15s,color .15s}.petpill button:hover{background:var(--sunk);color:var(--accent)}.petpill i{width:1px;height:16px;background:var(--line)}
-.petask{display:flex;align-items:center;gap:8px;width:340px;margin-top:2px;padding:6px 6px 6px 12px;border-radius:99px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.18),0 0 0 1px var(--line);animation:tagpop .22s var(--ease) both}
-.petask>span{color:var(--muted);display:grid}.petask input{all:unset;flex:1;min-width:0;font-size:14px;color:var(--ink)}.petask input::placeholder{color:var(--muted)}
-.petask button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--muted);transition:background .18s,color .18s,transform .15s}.petask button.on{background:var(--accent);color:#fff}.petask button.on:active{transform:scale(.92)}
-
-.pet[data-state=busy] .body,.pet[data-state=walk] .body,.pet[data-state=sleep] .body,.pet[data-state=idle] .body{animation:none!important}.pet .eye{animation:none!important}
