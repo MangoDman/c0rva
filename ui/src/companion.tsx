@@ -72,7 +72,7 @@ export function Companion() {
   return <div className="ask" ref={root} data-active={active} data-tauri-drag-region>
     <i className="edge" aria-hidden />
     <form className="bar" onSubmit={e => { e.preventDefault(); send() }}>
-      {mini ? <Pet pet={mini} size={40} state={(active === 'ask' || active === 'busy' || active === 'listen' || active === 'done' || active === 'off' ? active : 'idle') as PetState} /> : <Orb size={30} state={active === 'busy' || active === 'listen' ? 'busy' : active === 'off' ? 'off' : 'idle'} />}
+      {mini ? <Pet pet={mini} size={48} state={(active === 'ask' || active === 'busy' || active === 'listen' || active === 'done' || active === 'off' ? active : 'idle') as PetState} /> : <Orb size={30} state={active === 'busy' || active === 'listen' ? 'busy' : active === 'off' ? 'off' : 'idle'} />}
       <input ref={box} aria-label="Ask Corva" placeholder={hint} value={text} onChange={e => setText(e.target.value)} disabled={s.link !== 'ready'} />
       {heard && <span className="wave" aria-hidden style={{ ['--lv' as string]: voice.level }}>{[0, 1, 2, 3, 4].map(k => <i key={k} style={{ ['--k' as string]: k }} />)}</span>}
       {done && !text && <span className="ok" aria-hidden><Icon name="check" size={16} /></span>}

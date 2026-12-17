@@ -12,7 +12,7 @@ import { AboutPane, HistoryPage, ModelsPane, PrivacyPane, SafetyPane, ShortcutsP
 import type { Action } from './find'
 import { Computer } from './computer'
 import { Mark } from './art'
-import { FloatingPet, PetsPane, PetWindow, currentPet, shareState, syncPetWindow, type PetState } from './pets'
+import { FloatingPet, PetSheet, PetsPane, PetWindow, currentPet, shareState, syncPetWindow, type PetState } from './pets'
 import { Companion } from './companion'
 import { Shortcuts } from './shortcuts'
 import { keep, store } from './store'
@@ -168,4 +168,4 @@ function Settings({ close, name, setName, url, setUrl, voice, s }: { voice: Retu
 }
 
 if (native) { document.documentElement.classList.add('native'); void import('@tauri-apps/api/core').then(c => c.invoke('app_theme', { theme: store('corva-theme', 'system') })) }
-createRoot(document.getElementById('root')!).render(<StrictMode>{location.hash === '#/companion' ? <Companion /> : location.hash === '#/pet' ? <PetWindow /> : <App />}</StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode>{location.hash === '#/companion' ? <Companion /> : location.hash === '#/pet' ? <PetWindow /> : import.meta.env.DEV && location.hash === '#/pets-sheet' ? <PetSheet /> : <App />}</StrictMode>)

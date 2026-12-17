@@ -6,102 +6,135 @@ import { keep, store } from './store'
 import { native } from './brain'
 
 export type PetState = 'idle' | 'busy' | 'listen' | 'ask' | 'done' | 'error' | 'off' | 'walk' | 'sleep'
-export interface PetDef { id: string; name: string; blurb: string; pal: Record<string, string>; rows: string[]; side?: string[] }
+export interface Pose { dy: number; arms: [number, number]; eyes: 'open' | 'blink' | 'happy' | 'sad' | 'wide' | 'down' | 'closed'; mouth: 'smile' | 'open' | 'o' | 'flat' | 'frown' | 'none'; tick: number; step: number; view: 'front' | 'side'; sleepy?: boolean }
+export interface PetDef { id: string; name: string; blurb: string; pal: Record<string, string>; draw: (p: Pose) => string[] }
 
-// Sprites are built from a few shapes, then shaded with a top-left light, outlined and given a face, so every pet is
-// 24 pixels square with highlights, shadows and a dark edge. Roles pick a colour ramp: 0 body, 1 accent, 2 third.
+// Pixel art, drawn in code. Each pet is a few rounded solids on a 24 by 24 grid. Every solid is lit like a small 3D object:
+// a main light from the top left, a dimmer cool rim light from the lower right (reflected light on the shadow side), a
+// pixel of specular glint, a little ordered dither where tones meet, and selective outlines that darken the colour they border.
+// Faces and limbs change frame to frame (breathing, blinking, typing, cheering, stepping).
 const mix = (a: string, b: string, t: number) => { const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); return '#' + [0, 1, 2].map(i => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t).toString(16).padStart(2, '0')).join('') }
-const KEYS = ['hlmsdo', 'HLMSDO', 'tuvxyz']
-const ramp = (c: string, k: string) => ({ [k[0]]: mix(c, '#ffffff', .62), [k[1]]: mix(c, '#ffffff', .28), [k[2]]: c, [k[3]]: mix(c, '#000000', .2), [k[4]]: mix(c, '#000000', .38), [k[5]]: mix(c, '#000000', .64) })
-interface Shape { k?: 'e' | 'r'; x: number; y: number; w: number; h: number; role?: 0 | 1 | 2; cut?: boolean }
+// per role: shadow, deep shadow, mid, light, glint, dark outline, lit outline
+const KEYS = ['smlhoad', 'SMLHOAD', '2345678', 'TUVWXYZ']
+const ramp = (c: string, k: string) => ({
+  [k[0]]: mix(c, '#1a3a8a', .3), [k[1]]: mix(c, '#0d1f5c', .5), [k[2]]: c, [k[3]]: mix(c, '#c9f1ff', .42), [k[4]]: mix(c, '#f2fcff', .85),
+  [k[5]]: mix(c, '#07163f', .74), [k[6]]: mix(c, '#0d2a73', .46),
+})
+interface Shape { k?: 'e' | 'r'; x: number; y: number; w: number; h: number; role?: 0 | 1 | 2 | 3; cut?: boolean }
 type Mark = [number, number, string]
-const N = 24
+const N = 24, CX = 12
+const BAYER = [[0, 2], [3, 1]]
+const LIGHT = (() => { const v = [-.5, -.7, .55], m = Math.hypot(...v); return v.map(a => a / m) })()
 function sprite(shapes: Shape[], marks: Mark[]): string[] {
-  const g: ({ r: number; t: number } | null)[][] = Array.from({ length: N }, () => Array(N).fill(null))
+  type Cell = { r: number; nx: number; ny: number; nz: number }
+  const g: (Cell | null)[][] = Array.from({ length: N }, () => Array(N).fill(null))
   for (const s of shapes) {
     const n = s.k === 'r' ? 4 : 2
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const dx = (x + .5 - s.x) / s.w, dy = (y + .5 - s.y) / s.h
-      if (Math.abs(dx) ** n + Math.abs(dy) ** n <= 1) g[y][x] = s.cut ? null : { r: s.role ?? 0, t: -dx * .55 - dy * .8 }
+      if (Math.abs(dx) ** n + Math.abs(dy) ** n > 1) continue
+      if (s.cut) { g[y][x] = null; continue }
+      const nx = Math.sign(dx) * Math.abs(dx) ** (n - 1), ny = Math.sign(dy) * Math.abs(dy) ** (n - 1)
+      const nz = Math.sqrt(Math.max(.02, 1 - Math.min(1, nx * nx + ny * ny)))
+      g[y][x] = { r: s.role ?? 0, nx, ny, nz }
     }
   }
   const out = Array.from({ length: N }, () => Array(N).fill('.'))
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const c = g[y][x]; if (!c) continue
+    const k = KEYS[c.r]
+    const diffuse = Math.max(0, c.nx * LIGHT[0] + c.ny * LIGHT[1] + c.nz * LIGHT[2])
     const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !g[y + b]?.[x + a])
-    const k = KEYS[c.r]; out[y][x] = edge ? k[5] : c.t > .62 ? k[0] : c.t > .2 ? k[1] : c.t > -.25 ? k[2] : c.t > -.6 ? k[3] : k[4]
+    if (edge) { out[y][x] = diffuse > .45 ? k[6] : k[5]; continue }
+    const rim = Math.max(0, c.nx * .7 + c.ny * .5) * Math.max(0, 1 - c.nz) ** 1.6   // cool light from behind, lower right
+    const spec = Math.max(0, (c.nx * (LIGHT[0]) + c.ny * LIGHT[1] + c.nz * (LIGHT[2] + 1)) / Math.hypot(LIGHT[0], LIGHT[1], LIGHT[2] + 1)) ** 26
+    const v = .22 + .72 * diffuse + rim * .75
+    const t = Math.max(0, Math.min(3, Math.floor(v * 4 + (BAYER[y & 1][x & 1] / 4 - .375) * .28)))
+    out[y][x] = spec > .55 && diffuse > .6 ? k[4] : [k[1], k[0], k[2], k[3]][t]
   }
   for (const [x, y, ch] of marks) if (x >= 0 && y >= 0 && x < N && y < N) out[y][x] = ch
   return out.map(r => r.join(''))
 }
-const eyes = (x: number, y: number): Mark[] => [[x, y, 'e'], [x + 1, y, 'e'], [x, y + 1, 'e'], [x + 1, y + 1, 'e'], [x, y + 2, 'e'], [x + 1, y + 2, 'e'], [x, y, 'Q']]
-const blush = (x: number, y: number): Mark[] => [[x, y, 'p'], [x + 1, y, 'p']]
-const smile = (x: number, y: number): Mark[] => [[x, y, 'k'], [x + 1, y + 1, 'k'], [x + 2, y + 1, 'k'], [x + 3, y, 'k']]
-const pal = (c: [string, string?, string?], extra: Record<string, string> = {}) => ({ ...ramp(c[0], KEYS[0]), ...ramp(c[1] ?? c[0], KEYS[1]), ...ramp(c[2] ?? c[0], KEYS[2]), e: '#1b1530', W: '#ffffff', Q: '#ffffff', w: '#ffffff', p: '#ff8fab', k: '#3a1a2a', y: '#ffc933', ...extra })
+const pal = (c: [string, string?, string?, string?], extra: Record<string, string> = {}) => ({ ...ramp(c[0], KEYS[0]), ...ramp(c[1] ?? c[0], KEYS[1]), ...ramp(c[2] ?? c[0], KEYS[2]), ...ramp(c[3] ?? c[0], KEYS[3]), e: '#10224f', Q: '#ffffff', w: '#ffffff', p: '#ff9bb8', k: '#10224f', y: '#ffc933', r: '#ff6b81', c: '#9be7ff', g: '#6ee7a0', ...extra })
+
+// Side views squeeze the body a little and show one eye; limbs swing with the step.
+const SX = .8, side = (p: Pose) => p.view === 'side'
+const X = (p: Pose, x: number) => side(p) ? CX + (x - CX) * SX : x
+const bd = (p: Pose, s: Shape): Shape => ({ ...s, x: X(p, s.x), w: side(p) ? s.w * SX : s.w, y: s.y + p.dy })
+const arms = (p: Pose, lx: number, rx: number, y: number, role: 0 | 1 | 2 | 3 = 0): Shape[] => {
+  if (side(p)) return [{ x: CX + .5 + [2, 0, -2, 0][p.step], y: y + p.dy + .5, w: 1.4, h: 2.3, role }]
+  const one = (x: number, a: number): Shape => ({ x, y: y + p.dy + (a < 0 ? -3.4 : a > 0 ? 1.6 : 0), w: 1.4, h: a < 0 ? 2.5 : 2, role })
+  return [one(lx, p.arms[0]), one(rx, p.arms[1])]
+}
+const feet = (p: Pose, lx: number, rx: number, y: number, role: 0 | 1 | 2 | 3 = 0): Shape[] => {
+  if (!side(p)) return [{ x: lx, y, w: 2.1, h: 1.2, role }, { x: rx, y, w: 2.1, h: 1.2, role }]
+  const t = [[9.4, 14.6, 0, 0], [12, 12.6, 0, -1], [14.6, 9.4, 0, 0], [12.6, 12, -1, 0]][p.step]
+  return [{ x: t[0], y: y + t[2], w: 2.1, h: 1.2, role }, { x: t[1], y: y + t[3], w: 2.1, h: 1.2, role }]
+}
+// Eyes are 2 wide: the left at ex, the right mirrored at 22 - ex (gap = 22 - 2 * ex); a mouth 4 wide at mx = 10 sits on the middle.
+function face(p: Pose, ex: number, ey: number, mx: number, my: number, bl?: number, mouth = true): Mark[] {
+  const gap = 22 - 2 * ex, y = ey + p.dy, m: Mark[] = []
+  const xs = side(p) ? [ex + gap + 1] : [ex, ex + gap]
+  xs.forEach((x, i) => {
+    switch (p.eyes) {
+      case 'open': m.push([x, y, 'e'], [x + 1, y, 'e'], [x, y + 1, 'e'], [x + 1, y + 1, 'e'], [x, y + 2, 'e'], [x + 1, y + 2, 'e'], [x, y, 'Q']); break
+      case 'wide': m.push([x, y - 1, 'e'], [x + 1, y - 1, 'e'], [x, y, 'e'], [x + 1, y, 'e'], [x, y + 1, 'e'], [x + 1, y + 1, 'e'], [x, y + 2, 'e'], [x + 1, y + 2, 'e'], [x, y - 1, 'Q']); break
+      case 'down': m.push([x, y + 1, 'e'], [x + 1, y + 1, 'e'], [x, y + 2, 'e'], [x + 1, y + 2, 'e'], [x, y + 1, 'Q']); break
+      case 'blink': case 'closed': m.push([x, y + 2, 'e'], [x + 1, y + 2, 'e']); break
+      case 'happy': m.push([x, y + 2, 'e'], [x + 1, y + 1, 'e'], [x + 2, y + 2, 'e']); break
+      case 'sad': m.push([x, y + 1, 'e'], [x + 1, y + 1, 'e'], [x, y + 2, 'e'], [x + 1, y + 2, 'e'], [x, y + 1, 'Q'], ...((i === xs.length - 1 && !side(p) ? [[x, y - 1, 'k'], [x + 1, y, 'k']] : [[x + 1, y - 1, 'k'], [x, y, 'k']]) as Mark[])); break
+    }
+  })
+  const mxx = side(p) ? mx + 3 : mx, myy = my + p.dy
+  if (mouth) switch (p.mouth) {
+    case 'smile': m.push([mxx, myy, 'k'], [mxx + 1, myy + 1, 'k'], [mxx + 2, myy + 1, 'k'], [mxx + 3, myy, 'k']); break
+    case 'open': m.push([mxx + 1, myy, 'k'], [mxx + 2, myy, 'k'], [mxx + 1, myy + 1, 'r'], [mxx + 2, myy + 1, 'r']); break
+    case 'o': m.push([mxx + 1, myy, 'k'], [mxx + 2, myy, 'k'], [mxx + 1, myy + 1, 'k'], [mxx + 2, myy + 1, 'k']); break
+    case 'flat': m.push([mxx + 1, myy, 'k'], [mxx + 2, myy, 'k']); break
+    case 'frown': m.push([mxx, myy + 1, 'k'], [mxx + 1, myy, 'k'], [mxx + 2, myy, 'k'], [mxx + 3, myy + 1, 'k']); break
+  }
+  if (bl !== undefined && p.eyes !== 'sad') { const by = (my + p.dy) - 1; if (!side(p)) m.push([bl, by, 'p'], [bl + 1, by, 'p']); m.push([22 - bl, by, 'p'], [23 - bl, by, 'p']) }
+  return m
+}
+
+const wob = (p: Pose, i: number, a = .5) => ((p.tick + i) % 2 ? a : -a)
 
 export const PETS: PetDef[] = [
-  { id: 'orbie', name: 'Orbie', blurb: 'The Corva companion.', pal: pal(['#2f8dff']), rows: sprite(
-    [{ x: 12, y: 13, w: 9.5, h: 9.5 }],
-    [...eyes(8, 11), ...eyes(14, 11), ...smile(10, 16), ...blush(5, 15), ...blush(17, 15), [6, 8, 'W'], [7, 7, 'W'], [8, 6, 'W'], [6, 9, 'W']]) },
-  { id: 'drip', name: 'Drip', blurb: 'A calm companion for focused days.', pal: pal(['#38b6ff']), rows: sprite(
-    [{ x: 12, y: 4.5, w: 1.7, h: 3.4 }, { x: 12, y: 9.5, w: 4.8, h: 5 }, { x: 12, y: 15, w: 8.3, h: 7.6 }],
-    [...eyes(8, 13), ...eyes(14, 13), ...smile(10, 17), ...blush(5, 16), ...blush(17, 16), [6, 11, 'W'], [6, 12, 'W'], [7, 10, 'W']]) },
-  { id: 'ember', name: 'Ember', blurb: 'Quick energy for fast tasks.', pal: pal(['#ffb36b', '#ff5a2a', '#ffd23f']), rows: sprite(
-    [{ x: 12, y: 16, w: 8, h: 6 }, { x: 12, y: 6.5, w: 4.2, h: 6.5, role: 1 }, { x: 7.5, y: 9, w: 2.6, h: 4.5, role: 1 }, { x: 16.5, y: 9, w: 2.6, h: 4.5, role: 1 }, { x: 12, y: 8.5, w: 2.2, h: 3.6, role: 2 },
-      { x: 8, y: 22, w: 2.6, h: 1.4 }, { x: 16, y: 22, w: 2.6, h: 1.4 }],
-    [...eyes(8, 14), ...eyes(14, 14), ...smile(10, 18), ...blush(5, 17), ...blush(17, 17)]) },
-  { id: 'owlet', name: 'Owlet', blurb: 'A sharp-eyed owl for careful work.', pal: pal(['#b9783a', '#8a5222', '#f2d6a2']), rows: sprite(
-    [{ x: 6, y: 4.5, w: 2, h: 3.4 }, { x: 18, y: 4.5, w: 2, h: 3.4 }, { x: 12, y: 13.5, w: 8.6, h: 8.6 }, { x: 3.8, y: 15, w: 2, h: 4.6, role: 1 }, { x: 20.2, y: 15, w: 2, h: 4.6, role: 1 },
-      { x: 12, y: 17.8, w: 5.6, h: 5, role: 2 }, { x: 8.2, y: 10.5, w: 3.4, h: 3.4, role: 2 }, { x: 15.8, y: 10.5, w: 3.4, h: 3.4, role: 2 }],
-    [[8, 10, 'e'], [9, 10, 'e'], [8, 11, 'e'], [9, 11, 'e'], [8, 12, 'e'], [9, 12, 'e'], [8, 10, 'Q'], [15, 10, 'e'], [16, 10, 'e'], [15, 11, 'e'], [16, 11, 'e'], [15, 12, 'e'], [16, 12, 'e'], [15, 10, 'Q'],
-      [11, 13, 'y'], [12, 13, 'y'], [11, 14, 'y'], [12, 14, 'y'],
-      [9, 17, 'x'], [10, 18, 'x'], [11, 17, 'x'], [12, 18, 'x'], [13, 17, 'x'], [14, 18, 'x'], [9, 20, 'x'], [10, 21, 'x'], [11, 20, 'x'], [12, 21, 'x'], [13, 20, 'x'], [14, 21, 'x'],
-      [8, 22, 'y'], [9, 22, 'y'], [10, 22, 'y'], [14, 22, 'y'], [15, 22, 'y'], [16, 22, 'y']]) },
-  { id: 'pebble', name: 'Pebble', blurb: 'A steady rock for big jobs.', pal: pal(['#9b8672', '#5fb04a', '#6e5c4b']), rows: sprite(
-    [{ x: 12, y: 15, w: 10.5, h: 7.5 }, { x: 12, y: 9, w: 6.8, h: 2.4, role: 1 }, { x: 12, y: 5, w: 0.9, h: 2.4, role: 1 }, { x: 14.6, y: 3.6, w: 2.2, h: 1.1, role: 1 }, { x: 9.4, y: 4.6, w: 1.9, h: 1, role: 1 },
-      { x: 7, y: 22, w: 2.6, h: 1.2, role: 2 }, { x: 17, y: 22, w: 2.6, h: 1.2, role: 2 }],
-    [...eyes(8, 13), ...eyes(14, 13), [11, 18, 'k'], [12, 18, 'k'], ...blush(5, 17), ...blush(17, 17), [18, 12, 'd'], [19, 13, 'd'], [18, 14, 'd'], [5, 20, 'd'], [6, 20, 'd'], [4, 12, 'h'], [5, 11, 'h']]) },
-  { id: 'sprout', name: 'Sprout', blurb: 'Small green shoots for new ideas.', pal: pal(['#f0e4b4', '#5fb04a', '#8a6a3a']), rows: sprite(
-    [{ x: 12, y: 16.5, w: 7.2, h: 6.5 }, { x: 12, y: 9.5, w: 0.8, h: 3, role: 2 }, { x: 8, y: 7.5, w: 3.6, h: 2.1, role: 1 }, { x: 16.2, y: 5.8, w: 3.6, h: 2.1, role: 1 }, { x: 12, y: 6, w: 1.5, h: 1.5, role: 1 },
-      { x: 9, y: 22.5, w: 2, h: 1, role: 2 }, { x: 15, y: 22.5, w: 2, h: 1, role: 2 }],
-    [...eyes(9, 15), ...eyes(14, 15), ...smile(10, 19), ...blush(6, 18), ...blush(16, 18), [6, 7, 'W'], [7, 6, 'W']]) },
-  { id: 'stack', name: 'Stack', blurb: 'A balanced stack for deep work.', pal: pal(['#59597a', '#4b86d6', '#ff6b6b'], { e: '#7dd3fc', k: '#7dd3fc' }), rows: sprite(
-    [{ k: 'r', x: 12, y: 20.2, w: 9.5, h: 3.2 }, { k: 'r', x: 12, y: 14.6, w: 8.5, h: 3.2 }, { k: 'r', x: 12, y: 9, w: 7.5, h: 3.2 }, { x: 12, y: 4, w: 0.8, h: 2 }, { x: 12, y: 2.4, w: 1.6, h: 1.6, role: 2 }],
-    [...eyes(9, 7), ...eyes(14, 7), [11, 11, 'k'], [12, 11, 'k'], [5, 14, 'W'], [18, 14, 'W'], [5, 20, 'W'], [18, 20, 'W'], [9, 14, 'y'], [11, 14, 'y'], [13, 14, 'y'], [9, 20, 'e'], [10, 20, 'e'], [11, 20, 'e'], [12, 20, 'e']]) },
-  { id: 'glim', name: 'Glim', blurb: 'A small ghost of light.', pal: pal(['#dfe8ff'], { e: '#1d2a55' }), rows: sprite(
-    [{ x: 12, y: 10.5, w: 8.6, h: 8.6 }, { k: 'r', x: 12, y: 16, w: 8.6, h: 5.8 }, { x: 3.6, y: 14, w: 1.7, h: 2.4 }, { x: 20.4, y: 14, w: 1.7, h: 2.4 },
-      { x: 7.4, y: 22.2, w: 1.7, h: 1.5, cut: true }, { x: 12, y: 22.2, w: 1.7, h: 1.5, cut: true }, { x: 16.6, y: 22.2, w: 1.7, h: 1.5, cut: true }],
-    [...eyes(8, 9), ...eyes(14, 9), [11, 14, 'k'], [12, 14, 'k'], [11, 15, 'k'], [12, 15, 'k'], ...blush(5, 13), ...blush(17, 13), [6, 6, 'W'], [7, 5, 'W']]) },
+  { id: 'orbie', name: 'Orbie', blurb: 'The Corva companion, a little water sprite.', pal: pal(['#2f8dff', '#9fc8ff', '#e8fbff', '#ff9f43']), draw: p => sprite(
+    [bd(p, { x: CX, y: 5.2, w: .6, h: 1.8, role: 1 }), bd(p, { x: CX, y: 3.1, w: 1.5, h: 1.5, role: 2 }), bd(p, { x: CX, y: 13.4, w: 8.4, h: 8.2 }), ...arms(p, 3.4, 20.6, 14.4, 1), ...feet(p, 8.4, 15.6, 22.2, 1)],
+    [...face(p, 8, 11, 10, 16, 5), ...(p.tick % 2 ? [[CX, 2 + p.dy, 'Q'] as Mark] : [])]) },
+  { id: 'drip', name: 'Drip', blurb: 'A calm droplet for focused days.', pal: pal(['#38b6ff', '#8fdcff', '#e8fbff']), draw: p => sprite(
+    [bd(p, { x: CX + wob(p, 0, .5), y: 4.4, w: 1.6, h: 3 }), bd(p, { x: CX, y: 9.4, w: 4.2, h: 4.4 }), bd(p, { x: CX, y: 16, w: 7.6, h: 6.6 }), ...arms(p, 4.4, 19.6, 16.4, 1), ...feet(p, 9, 15, 22.2, 1)],
+    face(p, 8, 13, 10, 18, 6)) },
+  { id: 'floe', name: 'Floe', blurb: 'A tiny ice cube with big feelings.', pal: pal(['#7fd6ff', '#cdf3ff', '#ffffff', '#4fb0e8']), draw: p => sprite(
+    [bd(p, { x: 8.2, y: 6.6, w: 1.7, h: 3.4, role: 1 }), bd(p, { x: CX, y: 5, w: 2, h: 4.2, role: 1 }), bd(p, { x: 15.8, y: 6.6, w: 1.7, h: 3.4, role: 1 }), bd(p, { k: 'r', x: CX, y: 15.2, w: 7.4, h: 6.6 }), bd(p, { x: CX, y: 10.2, w: 7, h: 1.8, role: 2 }),
+      ...arms(p, 4, 20, 16.4), ...feet(p, 9, 15, 22.4, 3)],
+    [...face(p, 8, 13, 10, 18, 5), ...(p.tick % 2 ? [[6, 14 + p.dy, 'Q'], [17, 19 + p.dy, 'Q']] : [[17, 13 + p.dy, 'Q'], [6, 19 + p.dy, 'Q']]) as Mark[]]) },
+  { id: 'axo', name: 'Axo', blurb: 'A cheerful axolotl from glacier water.', pal: pal(['#9ee6ff', '#2fd0c9', '#ffffff']), draw: p => sprite(
+    [...[0, 1, 2].flatMap(i => [bd(p, { x: 3.6, y: 8.8 + i * 2.5 + wob(p, i, .4), w: 2.6, h: 1.15, role: 1 }), bd(p, { x: 20.4, y: 8.8 + i * 2.5 + wob(p, i + 1, .4), w: 2.6, h: 1.15, role: 1 })]),
+      bd(p, { x: CX, y: 14.2, w: 7.6, h: 7.2 }), bd(p, { x: CX, y: 18, w: 4.6, h: 3.4, role: 2 }), ...arms(p, 4.8, 19.2, 17.4), ...feet(p, 8.4, 15.6, 22.2)],
+    face(p, 7, 10, 10, 15, 4)) },
+  { id: 'pengu', name: 'Pengu', blurb: 'A scarf-wearing ice penguin.', pal: pal(['#2d5fb8', '#59d0ff', '#f2fbff', '#ff9f43']), draw: p => sprite(
+    [bd(p, { x: CX, y: 14.6, w: 6.6, h: 7.4 }), bd(p, { x: CX, y: 16.4, w: 4.2, h: 5.4, role: 2 }), bd(p, { x: CX, y: 10.6, w: 4.7, h: 3.3, role: 2 }), bd(p, { x: CX, y: 13.6, w: 5.9, h: 1.3, role: 1 }), bd(p, { x: 7.4, y: 15.4, w: 1.7, h: 1.2, role: 1 }),
+      bd(p, { x: CX, y: 12, w: 1.3, h: .9, role: 3 }), ...arms(p, 4.4, 19.6, 15.4), ...feet(p, 9, 15, 22.4, 3)],
+    face(p, 9, 8, 10, 0, undefined, false)) },
+  { id: 'jelly', name: 'Jelly', blurb: 'A drifting jellyfish that glows while you work.', pal: pal(['#7ad7ff', '#3fb4f5', '#e8fbff']), draw: p => sprite(
+    [...[8.4, 10.8, 13.2, 15.6].flatMap((x, i) => Array.from({ length: 6 }, (_, k): Shape => ({ x: X(p, x) + Math.sin((p.tick * 1.1 + i + k * .8)) * .9 - (side(p) ? k * .45 : 0), y: 15.2 + k * 1.25 + p.dy, w: .6, h: .8, role: 1 }))),
+      bd(p, { x: CX, y: 10, w: 7.6, h: 6 }), bd(p, { x: CX, y: 8.6, w: 5.2, h: 3.2, role: 2 })],
+    [...face(p, 8, 9, 10, 13, 5), [9, 6 + p.dy, 'Q'], [14, 7 + p.dy, 'Q']]) },
+  { id: 'snowl', name: 'Snowl', blurb: 'A snowy owl with crystal tufts.', pal: pal(['#dff0ff', '#6fa8f5', '#ffffff', '#ffb02e']), draw: p => sprite(
+    [bd(p, { x: 7.4, y: 5.6, w: 1.9, h: 3.4, role: 1 }), bd(p, { x: 16.6, y: 5.6, w: 1.9, h: 3.4, role: 1 }), bd(p, { x: CX, y: 13.8, w: 7.4, h: 7.8 }), bd(p, { x: CX, y: 17.4, w: 4.4, h: 4.2, role: 2 }),
+      bd(p, { x: 8.7, y: 10.8, w: 3.3, h: 3.3, role: 2 }), bd(p, { x: 15.3, y: 10.8, w: 3.3, h: 3.3, role: 2 }),
+      bd(p, { x: CX, y: 14, w: 1, h: 1.2, role: 3 }), ...arms(p, 3.6, 20.4, 14.6, 1), ...feet(p, 9, 15, 22.4, 3)],
+    [...face(p, 8, 9, 0, 0, undefined, false), ...[[10, 17], [12, 18], [14, 17], [11, 20], [13, 20]].map(([x, y]): Mark => [x, y + p.dy, 'M'])]) },
+  { id: 'mist', name: 'Mist', blurb: 'A little frost cloud with snowflakes.', pal: pal(['#cfe6ff', '#8cc8ff', '#ffffff']), draw: p => sprite(
+    [bd(p, { x: 8.2, y: 8.8, w: 3.8, h: 3.6 }), bd(p, { x: 15.8, y: 8.8, w: 3.8, h: 3.6 }), bd(p, { x: CX, y: 11.4, w: 7.2, h: 5.2 }), bd(p, { x: 6.8, y: 14, w: 3.4, h: 3.2 }), bd(p, { x: 17.2, y: 14, w: 3.4, h: 3.2 }), bd(p, { x: CX, y: 16, w: 8.4, h: 4.8 }),
+      ...(p.tick % 2 ? [7.2, 12, 16.8] : [5.4, 9.6, 14.4, 18.6]).map(x => bd(p, { x, y: 20.8, w: 1.7, h: 2.3, cut: true })), ...arms(p, 3, 21, 15.4, 1)],
+    [...face(p, 8, 11, 10, 16, 5), ...[[3, 5], [20, 7], [4, 19], [19, 18], [8, 3], [16, 3]].filter((_, i) => (i + p.tick) % 3 === 0).map(([x, y]): Mark => [x, y, 'Q'])]) },
 ]
 
-// Side views, facing right, used while a pet walks. The shared flip turns them to face left.
-const SIDE: Record<string, string[]> = {
-  orbie: sprite([{ x: 11, y: 13, w: 9, h: 9.5 }, { x: 8, y: 22, w: 2.4, h: 1.3 }, { x: 14.5, y: 22, w: 2.4, h: 1.3 }],
-    [...eyes(14, 11), [16, 16, 'k'], [17, 16, 'k'], [18, 15, 'k'], ...blush(12, 15), [6, 8, 'W'], [7, 7, 'W'], [8, 6, 'W'], [5, 9, 'W']]),
-  drip: sprite([{ x: 10, y: 4.5, w: 1.7, h: 3.4 }, { x: 10.8, y: 9.5, w: 4.5, h: 5 }, { x: 11.5, y: 15, w: 8, h: 7.6 }, { x: 8, y: 22.4, w: 2.2, h: 1.2 }, { x: 14.5, y: 22.4, w: 2.2, h: 1.2 }],
-    [...eyes(14, 13), [16, 17, 'k'], [17, 17, 'k'], [18, 16, 'k'], ...blush(12, 16), [6, 12, 'W'], [6, 13, 'W'], [7, 11, 'W']]),
-  ember: sprite([{ x: 11, y: 16, w: 7.5, h: 6 }, { x: 9, y: 6.5, w: 4, h: 6.5, role: 1 }, { x: 5.4, y: 10, w: 2.6, h: 4.2, role: 1 }, { x: 13.4, y: 8.5, w: 2.4, h: 4, role: 1 }, { x: 9, y: 8.5, w: 2.1, h: 3.6, role: 2 },
-      { x: 8, y: 22, w: 2.4, h: 1.4 }, { x: 14.5, y: 22, w: 2.4, h: 1.4 }],
-    [...eyes(14, 14), [16, 18, 'k'], [17, 18, 'k'], [18, 17, 'k'], ...blush(12, 17)]),
-  owlet: sprite([{ x: 13.5, y: 4.5, w: 2, h: 3.4 }, { x: 4, y: 19, w: 2.4, h: 3, role: 1 }, { x: 11, y: 13.5, w: 7.6, h: 8.6 }, { x: 14.2, y: 17.6, w: 3.6, h: 4.6, role: 2 }, { x: 8, y: 15, w: 3.4, h: 5, role: 1 }, { x: 14.6, y: 10.5, w: 3.4, h: 3.4, role: 2 }],
-    [[14, 10, 'e'], [15, 10, 'e'], [14, 11, 'e'], [15, 11, 'e'], [14, 12, 'e'], [15, 12, 'e'], [14, 10, 'Q'], [18, 12, 'y'], [19, 12, 'y'], [18, 13, 'y'], [19, 13, 'y'], [20, 13, 'y'],
-      [8, 12, 'S'], [8, 15, 'S'], [9, 17, 'S'], [7, 18, 'S'], [13, 17, 'x'], [14, 18, 'x'], [15, 17, 'x'], [14, 20, 'x'], [15, 21, 'x'], [9, 22, 'y'], [10, 22, 'y'], [11, 22, 'y'], [14, 22, 'y'], [15, 22, 'y'], [16, 22, 'y']]),
-  pebble: sprite([{ x: 11, y: 15, w: 9.6, h: 7.5 }, { x: 10.5, y: 9, w: 6.2, h: 2.4, role: 1 }, { x: 10.5, y: 5, w: 0.9, h: 2.4, role: 1 }, { x: 13, y: 3.6, w: 2.2, h: 1.1, role: 1 }, { x: 8, y: 4.6, w: 1.9, h: 1, role: 1 },
-      { x: 7, y: 22, w: 2.6, h: 1.2, role: 2 }, { x: 15, y: 22, w: 2.6, h: 1.2, role: 2 }],
-    [...eyes(15, 13), [18, 17, 'k'], [19, 17, 'k'], ...blush(13, 16), [17, 11, 'd'], [16, 12, 'd'], [5, 12, 'h'], [6, 11, 'h'], [5, 19, 'd'], [6, 19, 'd']]),
-  sprout: sprite([{ x: 11, y: 16.5, w: 6.8, h: 6.5 }, { x: 11, y: 9.5, w: 0.8, h: 3, role: 2 }, { x: 7.2, y: 7, w: 3.6, h: 2, role: 1 }, { x: 14.6, y: 5.6, w: 3.2, h: 1.8, role: 1 }, { x: 11, y: 6, w: 1.5, h: 1.5, role: 1 },
-      { x: 8.5, y: 22.5, w: 2, h: 1, role: 2 }, { x: 14, y: 22.5, w: 2, h: 1, role: 2 }],
-    [...eyes(14, 15), [16, 19, 'k'], [17, 19, 'k'], [18, 18, 'k'], ...blush(12, 18), [6, 14, 'W'], [7, 13, 'W']]),
-  stack: sprite([{ k: 'r', x: 11, y: 20.2, w: 7, h: 3.2 }, { k: 'r', x: 11.6, y: 14.6, w: 6.5, h: 3.2 }, { k: 'r', x: 12, y: 9, w: 6, h: 3.2 }, { x: 12, y: 4, w: 0.8, h: 2 }, { x: 12, y: 2.4, w: 1.6, h: 1.6, role: 2 }],
-    [...eyes(14, 7), [16, 11, 'k'], [17, 11, 'k'], [7, 14, 'W'], [7, 20, 'W'], [10, 14, 'y'], [12, 14, 'y'], [9, 20, 'e'], [10, 20, 'e'], [11, 20, 'e']]),
-  glim: sprite([{ x: 11, y: 10.5, w: 7.6, h: 8.6 }, { k: 'r', x: 11, y: 16, w: 7.6, h: 5.8 }, { x: 3.4, y: 17.6, w: 2.2, h: 1.6 }, { x: 17.4, y: 14.6, w: 1.7, h: 2.4 },
-      { x: 6.6, y: 22.2, w: 1.6, h: 1.5, cut: true }, { x: 11, y: 22.2, w: 1.6, h: 1.5, cut: true }, { x: 15, y: 22.2, w: 1.5, h: 1.5, cut: true }],
-    [...eyes(14, 9), [17, 14, 'k'], [18, 14, 'k'], ...blush(12, 13), [6, 6, 'W'], [7, 5, 'W']]),
-}
-PETS.forEach(p => { p.side = SIDE[p.id] })
-
 export const petOf = (id: string) => PETS.find(p => p.id === id)
-export const currentPet = () => store('corva-pet', 'orbie')
+export const currentPet = () => { const v = store('corva-pet', 'orbie'); return v === 'none' || PETS.some(x => x.id === v) ? v : 'orbie' }
 export const setPet = (id: string) => { keep('corva-pet', id); dispatchEvent(new Event('corva-pet')) }
 /** The chosen pet's id, kept in step across windows. */
 export function usePetId() {
@@ -120,21 +153,49 @@ export async function syncPetWindow(id: string) {
   await invoke('pet_show', { show: id !== 'none' && floatOn() }).catch(() => {})
 }
 
-/** One pet, drawn crisp, with a ground shadow. `state` picks how it moves. */
-export function Pet({ pet, state = 'idle', size = 64, label, face, look }: { pet: PetDef; state?: PetState; size?: number; label?: string; face?: 'left' | 'right'; look?: [number, number] }) {
-  const rows = state === 'walk' && pet.side ? pet.side : pet.rows
-  const h = rows.length, W = rows[0].length
-  return <span className="pet" data-state={state} data-face={face} style={{ width: size, height: size * 1.25 }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+/** How each state plays: poses held for a number of milliseconds, looped. */
+const BASE: Pose = { dy: 0, arms: [0, 0], eyes: 'open', mouth: 'smile', tick: 0, step: 0, view: 'front' }
+const SEQ: Record<PetState, [Partial<Pose>, number][]> = {
+  idle: [[{}, 620], [{ dy: 1 }, 620], [{}, 620], [{ dy: 1, eyes: 'blink' }, 130], [{ dy: 1 }, 500]],
+  busy: [[{ arms: [-1, 1], eyes: 'down', mouth: 'flat' }, 170], [{ arms: [1, -1], eyes: 'down', mouth: 'flat', dy: 1 }, 170]],
+  listen: [[{ eyes: 'wide', mouth: 'o' }, 320], [{ eyes: 'wide', mouth: 'o', dy: 1 }, 320]],
+  ask: [[{ eyes: 'wide', mouth: 'o', arms: [0, -1] }, 520], [{ eyes: 'wide', mouth: 'o', arms: [0, -1], dy: 1 }, 520]],
+  done: [[{ eyes: 'happy', mouth: 'open', arms: [-1, -1] }, 260], [{ eyes: 'happy', mouth: 'open', arms: [-1, -1], dy: 1 }, 260]],
+  error: [[{ eyes: 'sad', mouth: 'frown', arms: [1, 1] }, 420], [{ eyes: 'sad', mouth: 'frown', arms: [1, 1], dy: 1 }, 420]],
+  off: [[{ eyes: 'closed', mouth: 'flat' }, 1000]],
+  sleep: [[{ eyes: 'closed', mouth: 'flat', sleepy: true }, 1300], [{ eyes: 'closed', mouth: 'flat', sleepy: true, dy: 1 }, 1300]],
+  walk: [[{ view: 'side', step: 0 }, 150], [{ view: 'side', step: 1, dy: 1 }, 150], [{ view: 'side', step: 2 }, 150], [{ view: 'side', step: 3, dy: 1 }, 150]],
+}
+const cache = new Map<string, string[]>()
+export const frame = (pet: PetDef, pose: Pose) => { const k = pet.id + JSON.stringify(pose); let r = cache.get(k); if (!r) { r = pet.draw(pose); cache.set(k, r) } return r }
+
+/** Draws a pixel grid as crisp rectangles, joining runs of the same colour. */
+export function Sprite({ rows, pal: colours, look }: { rows: string[]; pal: Record<string, string>; look?: [number, number] }) {
+  const runs = (eyes: boolean) => rows.flatMap((row, y) => { const out: React.ReactElement[] = []; let i = 0
+    while (i < row.length) { const ch = row[i]; const isEye = ch === 'e' || ch === 'Q'; let j = i + 1
+      while (j < row.length && row[j] === ch) j++
+      if (ch !== '.' && isEye === eyes) out.push(<rect key={`${y}-${i}`} x={i} y={y} width={j - i} height={1} fill={colours[ch] ?? '#000'} />)
+      i = j }
+    return out })
+  return <svg className="body" viewBox={`0 0 ${N} ${N}`} shapeRendering="crispEdges">
+    <g>{runs(false)}</g><g className="eyes" style={look ? { translate: `${look[0]}px ${look[1]}px` } : undefined}>{runs(true)}</g>
+  </svg>
+}
+
+/** One pet, with a ground shadow. `state` picks which frames play; sizes that are a multiple of 20 keep the pixels square. */
+export function Pet({ pet, state = 'idle', size = 72, label, face: facing, look }: { pet: PetDef; state?: PetState; size?: number; label?: string; face?: 'left' | 'right'; look?: [number, number] }) {
+  const seq = SEQ[state] ?? SEQ.idle
+  const [i, setI] = useState(0); const [tick, setTick] = useState(0)
+  useEffect(() => {
+    setI(0); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return
+    let t = 0; const run = (n: number) => { t = window.setTimeout(() => { const nx = (n + 1) % seq.length; setI(nx); run(nx) }, seq[n][1]) }; run(0)
+    const k = window.setInterval(() => setTick(x => x + 1), state === 'busy' ? 160 : 260)
+    return () => { clearTimeout(t); clearInterval(k) }
+  }, [state])
+  const pose: Pose = { ...BASE, ...seq[i % seq.length][0], tick: tick % 8 }
+  return <span className="pet" data-state={state} data-face={facing} style={{ width: size, height: size * 1.25 }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
     <i className="shadow" />
-    <svg className="body" viewBox={`0 0 ${W} ${h}`} shapeRendering="crispEdges">
-      {(['body', 'eyes'] as const).map(layer => <g key={layer} className={layer === 'eyes' ? 'eyes' : undefined} style={layer === 'eyes' && look ? { translate: `${look[0]}px ${look[1]}px` } : undefined}>
-        {rows.flatMap((row, y) => {
-          const pad = Math.max(0, W - row.length), left = Math.floor(pad / 2)
-          return [...row].map((ch, i) => { const isEye = ch === 'e' || ch === 'Q'; if (ch === '.' || ch === ' ' || isEye !== (layer === 'eyes')) return null
-            return <rect key={`${y}-${i}`} className={isEye ? 'eye' : undefined} x={left + i} y={y} width={1} height={1} fill={pet.pal[ch] ?? '#000'} /> })
-        })}
-      </g>)}
-    </svg>
+    <Sprite rows={frame(pet, pose)} pal={pet.pal} look={look} />
     {state === 'busy' && <b className="tag dots" aria-hidden><i /><i /><i /></b>}
     {state === 'ask' && <b className="tag q" aria-hidden>?</b>}
     {state === 'done' && <b className="tag ok" aria-hidden><Icon name="check" size={12} /></b>}
@@ -142,6 +203,13 @@ export function Pet({ pet, state = 'idle', size = 64, label, face, look }: { pet
     {state === 'error' && <b className="tag bang" aria-hidden>!</b>}
     {state === 'sleep' && <b className="tag zzz" aria-hidden><i>z</i><i>z</i><i>z</i></b>}
   </span>
+}
+
+/** Every pose of every pet on one page, for checking the art. Development only. */
+export function PetSheet() {
+  const poses: [string, Partial<Pose>][] = [['idle', {}], ['breathe', { dy: 1 }], ['blink', { eyes: 'blink' }], ['type', { arms: [-1, 1], eyes: 'down', mouth: 'flat' }], ['ask', { eyes: 'wide', mouth: 'o', arms: [0, -1] }], ['done', { eyes: 'happy', mouth: 'open', arms: [-1, -1] }], ['error', { eyes: 'sad', mouth: 'frown', arms: [1, 1] }], ['sleep', { eyes: 'closed', mouth: 'flat', sleepy: true }], ['walk 0', { view: 'side', step: 0 }], ['walk 1', { view: 'side', step: 1, dy: 1 }], ['walk 2', { view: 'side', step: 2 }]]
+  return <div style={{ padding: 16, background: '#fff', minHeight: '100vh' }}>{PETS.map(pet => <div key={pet.id} style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
+    {poses.map(([n, o]) => <div key={n} style={{ width: 100, textAlign: 'center', font: '10px system-ui', color: '#666' }}><div style={{ width: 96, height: 96, margin: '0 auto', position: 'relative' }}><Sprite rows={frame(pet, { ...BASE, ...o, tick: 0 })} pal={pet.pal} /></div>{n}</div>)}</div>)}</div>
 }
 
 /** The Mini: the lightweight pill (compose, voice, expand) shown when no pet is chosen. */
@@ -158,7 +226,7 @@ export function PetsPane() {
   return <><div className="petgrid" role="radiogroup" aria-label="Mini and pets">
     <button type="button" role="radio" aria-checked={cur === 'none'} className="petcard" onClick={() => pick('none')}><span className="stage"><MiniPill /></span><b>None</b><small>The lightweight Mini, just the pill.</small></button>
     {PETS.map(p => <button key={p.id} type="button" role="radio" aria-checked={cur === p.id} className="petcard" onClick={() => pick(p.id)}>
-      <span className="stage"><Pet pet={p} size={64} state={wave === p.id ? 'done' : cur === p.id ? demo : 'idle'} /></span><b>{p.name}</b><small>{p.blurb}</small></button>)}
+      <span className="stage"><Pet pet={p} size={72} state={wave === p.id ? 'done' : cur === p.id ? demo : 'idle'} /></span><b>{p.name}</b><small>{p.blurb}</small></button>)}
   </div>
   {native && <div className="row2 petfloat"><div><b>Float on the desktop</b><small>Keep your pet above every app. Drag it anywhere on the screen.</small></div><Switch label="Float on the desktop" checked={float} onChange={v => { setFloat(v); keep('corva-pet-float', v ? 'on' : 'off'); void syncPetWindow(cur) }} /></div>}
   <div className="petdemo"><span>Preview how your pet moves</span><div className="k-seg" role="group" aria-label="Pet state">{STATES.map(([k, l]) => <button key={k} type="button" aria-pressed={demo === k} className={demo === k ? 'on' : ''} onClick={() => { setDemo(k); if (k === 'done' || k === 'error') setTimeout(() => setDemo('idle'), 2600) }}>{l}</button>)}</div></div></>
@@ -169,7 +237,7 @@ export function FloatingPet({ state }: { state: PetState }) {
   const id = usePetId(); const pet = petOf(id); const [hop, setHop] = useState(false)
   if (!pet || native) return null
   return <button type="button" className="floatpet" aria-label={`${pet.name}, your Mini`} onClick={() => { setHop(true); setTimeout(() => setHop(false), 700) }}>
-    <Pet pet={pet} state={hop ? 'done' : state} size={72} />
+    <Pet pet={pet} state={hop ? 'done' : state} size={96} />
   </button>
 }
 
@@ -268,7 +336,7 @@ export function PetWindow() {
   }
   const shown: PetState = hop ? 'done' : state !== 'idle' ? state : mode ?? 'idle'
   return <div className="petwin-root" onPointerEnter={enter} onPointerLeave={leave} onContextMenu={e => void menu(e)} data-panel={panel}>
-    <div className="petwin-pet" onPointerDown={down} title={`${pet.name}. Drag me anywhere.`}><Pet pet={pet} size={116} state={shown} face={face} look={shown === 'idle' ? look : undefined} /></div>
+    <div className="petwin-pet" onPointerDown={down} title={`${pet.name}. Drag me anywhere.`}><Pet pet={pet} size={120} state={shown} face={face} look={shown === 'idle' ? look : undefined} /></div>
     {panel === 'pill' && <div className="petpill" onPointerDown={e => e.stopPropagation()}>
       <button type="button" aria-label="New chat" title="New chat" onClick={open}><Icon name="edit" size={15} /></button><i />
       <button type="button" aria-label="Talk to Corva" title="Talk to Corva" onClick={() => hand({ t: 'talk' })}><Icon name="mic" size={15} /></button></div>}

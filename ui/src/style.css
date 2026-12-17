@@ -354,7 +354,7 @@ header.page{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header.page 
 @keyframes tagring{0%{transform:scale(.5);opacity:.8}100%{transform:scale(1.5);opacity:0}}
 @keyframes tagpop{0%{transform:scale(0)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 .pet{position:relative;display:inline-block;flex:none}
-.pet .body{position:absolute;left:0;bottom:11%;width:100%;height:auto;transform-origin:50% 100%;animation:petbob 2.6s ease-in-out infinite;image-rendering:pixelated}
+.pet .body{position:absolute;left:0;bottom:11%;width:100%;height:auto;transform-origin:50% 100%;animation:none;image-rendering:pixelated}
 .pet .shadow{position:absolute;bottom:2%;left:20%;right:20%;height:7%;border-radius:50%;background:#000;opacity:.2;animation:petshadow 2.6s ease-in-out infinite}
 .pet .eye{transform-box:fill-box;transform-origin:center;animation:petblink 5s infinite}
 .pet[data-state=busy] .body{animation:petwork .45s ease-in-out infinite alternate}.pet[data-state=busy] .shadow{animation:petshadow .9s ease-in-out infinite}
@@ -372,7 +372,7 @@ header.page{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header.page 
 .petgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-top:6px}
 .petcard{all:unset;box-sizing:border-box;cursor:pointer;display:grid;justify-items:center;gap:4px;text-align:center;padding:14px 12px 16px;border-radius:16px;background:var(--panel);box-shadow:0 0 0 1px var(--line);transition:transform .2s var(--ease),box-shadow .2s}
 .petcard:hover{transform:translateY(-2px)}.petcard[aria-checked=true]{box-shadow:0 0 0 2px var(--accent)}.petcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.petcard .stage{height:92px;display:grid;place-items:center}.petcard b{font-size:14px;font-weight:600}.petcard small{color:var(--muted);font-size:12.5px;line-height:1.35}
+.petcard .stage{height:104px;display:grid;place-items:center}.petcard b{font-size:14px;font-weight:600}.petcard small{color:var(--muted);font-size:12.5px;line-height:1.35}
 .minipill{display:inline-flex;align-items:center;gap:12px;padding:11px 18px;border-radius:99px;background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.12),0 0 0 1px var(--line);color:var(--ink-2)}.minipill i{width:1px;height:16px;background:var(--line)}
 .ask .bar .pet{margin:-6px 0 -6px -4px}
 @media(prefers-reduced-motion:reduce){.pet .body,.pet .shadow,.pet .eye,.pet .tag,.pet .tag i{animation:none!important}}
@@ -394,3 +394,5 @@ html.petwin,html.petwin body,html.petwin #root{background:transparent!important;
 .petask{display:flex;align-items:center;gap:8px;width:340px;margin-top:2px;padding:6px 6px 6px 12px;border-radius:99px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.18),0 0 0 1px var(--line);animation:tagpop .22s var(--ease) both}
 .petask>span{color:var(--muted);display:grid}.petask input{all:unset;flex:1;min-width:0;font-size:14px;color:var(--ink)}.petask input::placeholder{color:var(--muted)}
 .petask button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--muted);transition:background .18s,color .18s,transform .15s}.petask button.on{background:var(--accent);color:#fff}.petask button.on:active{transform:scale(.92)}
+
+.pet[data-state=busy] .body,.pet[data-state=walk] .body,.pet[data-state=sleep] .body,.pet[data-state=idle] .body{animation:none!important}.pet .eye{animation:none!important}
