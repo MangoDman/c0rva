@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Avatar as KitAvatar, Badge, Button, Card, Collapsible, Icon, IconButton, Menu, Segmented, type IconName, type Tone } from './kit'
 import { Orb } from './art'
 import type { Agent } from './agents'
-import type { Item, State, Step } from './brain'
+import { stripBrief, type Item, type State, type Step } from './brain'
 
 export const Avatar = ({ a, size = 28 }: { a: Agent; size?: number }) => a.id === 'corva' ? <Orb size={size} /> : <KitAvatar name={a.name} hue={a.hue} size={size} />
 export const verdictTone = (o: Step['outcome']): Tone => o === 'allow' ? 'good' : o === 'confirm' ? 'warn' : o === 'block' ? 'bad' : 'neutral'
@@ -28,7 +28,7 @@ export function Feed({ items, s, agent, focus, setFocus, answer, stopTask, runni
       case 'plan': return <div key={i.id} className="msg agent"><span className="gap" /><Plan ids={i.steps} steps={s.steps} focus={focus} setFocus={setFocus} /></div>
       case 'ask': return <div key={i.id} className="msg agent"><span className="gap" /><Card tone="ask" className={i.result}><div className="row"><Icon name="shield" size={18} /><b>{i.result === 'open' ? 'Can I do this?' : i.result === 'approved' ? 'You said yes' : 'You said no'}</b></div><p>{i.summary}</p>
         {i.result === 'open' ? <div className="row"><Button variant="secondary" onClick={() => answer(i.ask, false)}>Not now</Button><Button variant="primary" onClick={() => answer(i.ask, true)}>Yes, go ahead</Button><small className="muted">If you do nothing, I will not do it.</small></div> : <small className="muted">{i.result === 'approved' ? 'Okay, going ahead.' : 'Okay, I did not do it.'}</small>}</Card></div>
-      case 'task': return <div key={i.id} className="status"><span className={`dot ${i.state}`} />{i.state === 'active' || i.state === 'queued' ? 'Working on it' : i.state === 'done' ? 'All done' : 'Stopped'}: {i.title}{(i.state === 'active' || i.state === 'queued') && <Button variant="ghost" icon="stop" onClick={() => stopTask(i.task)}>Stop</Button>}</div>
+      case 'task': return <div key={i.id} className="status"><span className={`dot ${i.state}`} />{i.state === 'active' || i.state === 'queued' ? 'Working on it' : i.state === 'done' ? 'All done' : 'Stopped'}: {stripBrief(i.title)}{(i.state === 'active' || i.state === 'queued') && <Button variant="ghost" icon="stop" onClick={() => stopTask(i.task)}>Stop</Button>}</div>
       case 'error': return <div key={i.id} className="notice bad" role="alert">{i.text}</div>
     }
   })}{running && <div className="msg agent"><Orb size={26} state="busy" /><p className="thinking">{s.label === 'Listening' ? 'Thinking' : s.label}…</p></div>}<div ref={end} /></div>

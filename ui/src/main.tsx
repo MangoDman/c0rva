@@ -2,8 +2,8 @@ import { StrictMode, useEffect, useMemo, useRef, useState, type ReactNode } from
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/geist'
 import { Badge, Button, Field, Icon, IconButton, Input, Modal, Segmented, Select, TextArea, toast, Toasts } from './kit'
-import { DEFAULT_URL, DEMO, native, useBrain, type Mode } from './brain'
-import { dueAutos, hue, loadAgents, loadAutos, loadFeed, loadThreads, saveAgents, saveAutos, saveFeed, saveThreads, uid, type Agent, type Automation, type Thread } from './agents'
+import { DEFAULT_URL, DEMO, native, rememberBrief, useBrain, type Mode } from './brain'
+import { BUILTIN, dueAutos, hue, loadAgents, loadAutos, loadFeed, loadThreads, saveAgents, saveAutos, saveFeed, saveThreads, uid, type Agent, type Automation, type Thread } from './agents'
 import { Avatar, Composer, Empty, Feed } from './chat'
 import { Computer } from './computer'
 import { Mark } from './art'
@@ -13,6 +13,7 @@ import { keep, store } from './store'
 import { play, setSound, setVolume, soundOn, soundVolume } from './sounds'
 import './style.css'
 
+BUILTIN.forEach(a => rememberBrief(a.brief))
 export function applyTheme(t: string) { keep('corva-theme', t); if (native) void import('@tauri-apps/api/core').then(c => c.invoke('app_theme', { theme: t })); document.documentElement.dataset.theme = t === 'system' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : t }
 const ago = (t: number) => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? 'now' : s < 3600 ? `${Math.round(s / 60)}m` : s < 86400 ? `${Math.round(s / 3600)}h` : `${Math.round(s / 86400)}d` }
 
@@ -140,7 +141,7 @@ function Settings({ close, name, setName, url, setUrl }: { close: () => void; na
   return <Modal title="Settings" onClose={close}>
     <Field label="Your name"><Input value={me} onChange={e => setMe(e.target.value)} onBlur={() => setName(me.trim())} maxLength={60} /></Field>
     <Field label="Look"><Segmented label="Look" value={theme} onChange={t => { setTheme(t); applyTheme(t) }} options={[{ value: 'light', label: 'Day' }, { value: 'dark', label: 'Night' }, { value: 'system', label: 'Automatic' }]} /></Field>
-    <Field label="Sound effects" hint="The soft sounds when the drop opens, asks and finishes."><div className="volume"><Segmented label="Sound effects" value={snd ? 'on' : 'off'} onChange={v => { setSnd(v === 'on'); setSound(v === 'on'); if (v === 'on') play('tap') }} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} /><input type="range" aria-label="Volume" min="0" max="1" step="0.05" value={vol} disabled={!snd} onChange={e => { const v = Number(e.target.value); setVol(v); setVolume(v) }} onPointerUp={() => play('tap')} /></div></Field>
+    <Field label="Sound effects" hint="Soft sounds when the ask bar opens, asks for you, and finishes."><div className="volume"><Segmented label="Sound effects" value={snd ? 'on' : 'off'} onChange={v => { setSnd(v === 'on'); setSound(v === 'on'); if (v === 'on') play('tap') }} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} /><input type="range" aria-label="Volume" min="0" max="1" step="0.05" value={vol} disabled={!snd} onChange={e => { const v = Number(e.target.value); setVol(v); setVolume(v) }} onPointerUp={() => play('tap')} /></div></Field>
     <Field label="Frosted glass" hint="Soft, see-through dialogs and menus."><Segmented label="Frosted glass" value={glass} onChange={g => { setGlass(g); keep('corva-glass', g); document.documentElement.dataset.glass = g }} options={[{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }]} /></Field>
     <Field label="Brain address" hint="Start the brain with `corva serve`. Use `demo` to try things with nothing running."><Input value={draft} onChange={e => setDraft(e.target.value)} /></Field>
     <footer><span className="grow" /><Button variant="primary" disabled={draft === url} onClick={() => { setUrl(draft); toast('Brain address saved'); close() }}>Save address</Button></footer></Modal>
