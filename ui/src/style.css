@@ -828,3 +828,7 @@ body:has(.su) :is(.sidetoggle,.docktoggle,.pilltoggle){display:none!important}
 .su.intro .lnk{margin-top:14px}
 @media(max-width:640px){.su header{padding-left:80px}.su .row{padding:12px}.su .page{padding:20px 16px 32px}.su footer>div{padding:12px 16px}}
 @media(prefers-reduced-motion:reduce){.su .page{animation:none}}
+
+/* Home suggestions: a plain hover tint, never a blue border. */
+.suggest button,.suggest button:hover,.suggest button:focus,.suggest button:focus-visible,.suggest button:active{box-shadow:none!important;translate:none!important;scale:1!important;outline:0}
+.suggest button:hover,.suggest button:focus-visible{background:var(--hover)}
