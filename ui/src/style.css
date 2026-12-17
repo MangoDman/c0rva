@@ -340,3 +340,7 @@ header.page{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header.page 
 .smain footer{display:flex;padding-top:16px}
 @media(max-width:900px){.spage{grid-template-columns:1fr}.snav{position:static;display:flex;flex-wrap:wrap}.snav h2{width:100%}}
 .smain .k-field:has(.vendors){grid-template-columns:minmax(0,1fr)}.smain .k-field:has(.vendors)>*{grid-column:1!important;grid-row:auto!important;justify-self:stretch!important}.smain .k-field:has(.vendors)>small{order:3;margin-top:8px}
+
+.smain .k-field>small:has(~small){grid-row:3;margin-top:6px}
+
+.smain .k-field{grid-template-rows:auto 1fr;align-items:start}.smain .k-field>label,.smain .k-field>small{align-self:start}.smain .k-field>:not(label):not(small){align-self:center}

@@ -61,7 +61,7 @@ export function PrivacyPane({ s, engine }: { s: State; engine: boolean }) {
 export function AboutPane() {
   return <Pane>
     <div className="row2"><div><b>Corva</b><small>A voice and screen assistant for your computer. Open source, MIT license.</small></div><Badge>0.1</Badge></div>
-    <p className="muted">Built on the open-source Freefall project (MIT license, © Freefall contributors). The notice is kept in the NOTICE file. Corva is not affiliated with OpenAI.</p>
+    <p className="muted">Corva is open source under the MIT license. Notices for the code it builds on are kept in the NOTICE file.</p>
   </Pane>
 }
 
