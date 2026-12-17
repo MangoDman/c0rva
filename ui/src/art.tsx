@@ -1,4 +1,4 @@
-// Corva's artwork: the C-and-dot mark, a quiet WebGL shader for hero areas, and the pointer the agent moves around the screen.
+// Corva's artwork: the C-and-dot mark and the pointer the agent moves around the computer pane.
 import { useEffect, useRef, type CSSProperties } from 'react'
 
 /** The Corva mark (a C with its dot). */
@@ -17,32 +17,6 @@ float vig=1.-smoothstep(.2,1.15,length(uv-vec2(.5,.45)));c=mix(bg,c,vig);
 gl_FragColor=vec4(c+(h(gl_FragCoord.xy+t)-.5)*.012,1.);}`
 const rgb = (css: string): [number, number, number] => { const m = /#?([0-9a-f]{6})/i.exec(css.trim()); const v = m ? parseInt(m[1], 16) : 0; return [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255] }
 
-/** A calm animated gradient. It follows the theme, pauses when hidden, and draws one still frame under reduced motion. */
-export function Shader({ className = '' }: { className?: string }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const cv = ref.current; const gl = cv?.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: true }); if (!cv || !gl) return
-    const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error('shader', gl.getShaderInfoLog(s)); return s }
-    const pr = gl.createProgram()!; gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.error('shader link', gl.getProgramInfoLog(pr)); return }
-    gl.useProgram(pr); const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
-    const U = (n: string) => gl.getUniformLocation(pr, n); const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    let raf = 0; const t0 = performance.now()
-    const draw = (now: number) => {
-      const w = Math.max(1, Math.floor(cv.clientWidth / 2)); const hgt = Math.max(1, Math.floor(cv.clientHeight / 2)); if (cv.width !== w || cv.height !== hgt) { cv.width = w; cv.height = hgt; gl.viewport(0, 0, w, hgt) }
-      const cs = getComputedStyle(document.documentElement); gl.uniform2f(U('r'), w, hgt); gl.uniform1f(U('t'), still ? 12 : (now - t0) / 1000)
-      gl.uniform3fv(U('a'), rgb(cs.getPropertyValue('--shade-a'))); gl.uniform3fv(U('b'), rgb(cs.getPropertyValue('--shade-b'))); gl.uniform3fv(U('bg'), rgb(cs.getPropertyValue('--shade-bg')))
-      gl.drawArrays(gl.TRIANGLES, 0, 3); if (!still && !document.hidden) raf = requestAnimationFrame(draw)
-    }
-    const vis = () => { cancelAnimationFrame(raf); if (!document.hidden) raf = requestAnimationFrame(draw) }
-    document.addEventListener('visibilitychange', vis); draw(performance.now())
-    const mo = new MutationObserver(() => { if (still) requestAnimationFrame(draw) }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', vis); mo.disconnect() }
-  }, [])
-  return <canvas ref={ref} className={`shader ${className}`} aria-hidden />
-}
-
-/** The pointer the agent moves around your screen: a pointer with a name tag, and a ripple when it clicks. */
 export function AgentCursor({ x, y, label = 'Corva', clicking = false, style }: { x: number | string; y: number | string; label?: string; clicking?: boolean; style?: CSSProperties }) {
   return <div className={`acursor${clicking ? ' click' : ''}`} style={{ left: x, top: y, ...style }} aria-hidden>
     <i className="ripple" />

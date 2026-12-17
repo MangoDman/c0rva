@@ -2,7 +2,7 @@
 
 Every control is built in `ui/src/kit` (no UI library). Each behaviour below is checked by `ui/src/kit/kit.test.tsx`.
 
-**Look.** Tidyline's frame: a calm grey background, one rounded white panel, black actions, one azure accent (`#0071e3`, lighter in night mode). Structure follows GitLab's current navigation: sidebar with create/search/lists, breadcrumb bar, right-hand drawer for the Computer pane. Type is Geist at 14 px, buttons 32 px, 8 px radii, 1 px borders, for a desktop at 100% zoom. A slow WebGL gradient (`Shader` in `art.tsx`, inspired by the shader category on 21st.dev, written from scratch) sits behind the empty-state hero; it follows the theme, pauses when hidden and draws one still frame under reduced motion.
+**Look.** Quiet, in the manner of a system app: the system font, a light or dark neutral surface, hairline borders, one azure accent (`#0071e3`, `#0a84ff` at night) used for the main action and nothing else. No gradients, shadows on cards, or decorative art. Structure follows a sidebar, a breadcrumb bar and an optional right-hand Computer pane (closed until asked for).
 
 | Component | Behaviour |
 |---|---|
@@ -19,6 +19,6 @@ Every control is built in `ui/src/kit` (no UI library). Each behaviour below is 
 
 **Agent cursor (`AgentCursor`).** Accent pointer with a name tag; glides to each planned action in the Computer pane and ripples while a task runs.
 
-**Corva island (companion window).** A black shape flush with the top edge of the screen so it merges with the notch (or sits as a pill where there is none). After FaceUnlock: it springs wider when active (`cubic-bezier(.3,1.35,.5,1)`), a blue light (`#0091ff`) flows out below it and stays on while working, four arcs spin around the mark, join into one ring when Corva needs your OK (white), and a tick draws in when a task finishes, then it draws back. Option+Space shows or hides it; click opens the chat; Esc collapses.
+**Corva pill (companion window).** A small black shape flush with the top edge of the screen, like the notch. It says one word when something is happening (Working, Needs you, Done); clicking it, or Option+Space, opens a simple panel with the conversation, a microphone button and a text field. Esc closes it. It has its own brain session. Sounds are FaceUnlock's (open, retract, notice, unlock) and can be switched off in Settings.
 
 **Windows, macOS, Linux.** The shell is Tauri 2, which targets all three; the notch pill places itself at top centre of the primary screen on every platform. Only macOS has been built and run so far.

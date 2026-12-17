@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar as KitAvatar, Badge, Button, Card, Collapsible, Icon, IconButton, Menu, Segmented, type IconName, type Tone } from './kit'
-import { Mark, Shader } from './art'
+import { Mark } from './art'
 import type { Agent } from './agents'
 import type { Item, State, Step } from './brain'
 
@@ -34,10 +34,10 @@ export function Feed({ items, s, agent, focus, setFocus, answer, stopTask, runni
   })}{running && <div className="msg agent"><Mark size={26} className="bob" /><p className="thinking">{s.label === 'Listening' ? 'Thinking' : s.label}…</p></div>}<div ref={end} /></div>
 }
 
-export function Empty({ name, agent, pick, stats }: { name: string; agent: Agent; pick: (t: string) => void; stats: { chats: number; agents: number; autos: number; link: string; mode: string } }) {
+export function Empty({ name, pick }: { name: string; pick: (t: string) => void }) {
   const h = new Date().getHours(); const greet = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
-  return <div className="hello"><Shader /><Mark size={56} /><h1><span>{greet}{name ? `, ${name}` : ''}.</span> <em>What shall we do?</em></h1><p className="muted">I plan every step, check it is safe, and ask before anything risky.</p>
-    <div className="suggest">{SUGGEST.map(([ic, t]) => <button key={t} type="button" onClick={() => pick(t)}><span className="emo"><Icon name={ic} size={20} /></span>{t}</button>)}</div><div className="stats"><div><b>{stats.chats}</b><small>Chats</small></div><div><b>{stats.agents}</b><small>Agents</small></div><div><b>{stats.autos}</b><small>Automations</small></div><div className="live"><b><i className={stats.link === 'ready' ? 'on' : ''} />{stats.link === 'ready' ? 'Connected' : stats.link === 'connecting' ? 'Connecting' : 'Offline'}</b><small>{stats.mode === 'dry-run' ? 'Practice mode' : stats.mode === 'guide' ? 'Show-me mode' : stats.mode}</small></div></div></div>
+  return <div className="hello"><h1>{greet}{name ? `, ${name}` : ''}</h1><p className="muted">What would you like done?</p>
+    <div className="suggest">{SUGGEST.slice(0, 3).map(([, t]) => <button key={t} type="button" onClick={() => pick(t)}>{t}</button>)}</div></div>
 }
 
 export function Composer({ agent, agents, setAgent, locked, mode, setMode, link, send, running, stop }: { agent: Agent; agents: Agent[]; setAgent: (id: string) => void; locked: boolean; mode: string; setMode: (m: 'dry-run' | 'guide') => void; link: string; send: (t: string) => void; running: boolean; stop: () => void }) {

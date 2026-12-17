@@ -65,10 +65,10 @@ fn brain_send(window: WebviewWindow, relay: State<'_, Relay>, frame: String) -> 
 #[tauri::command]
 fn brain_close(window: WebviewWindow, relay: State<'_, Relay>) { relay.0.lock().unwrap().remove(window.label()); }
 
-/// Corva's drop: a black shape flush with the top edge (merging with the notch or menu bar) that drops into
-/// a pill, opens into a panel, and can float to where the agent is working. It follows you across desktops.
-const WIDTH: f64 = 480.0;
-fn height(pose: &str) -> f64 { match pose { "open" => 660.0, "float" => 100.0, _ => 150.0 } }
+/// Corva's pill: a small black shape flush with the top edge (over the notch or menu bar) that opens into a simple
+/// panel. It follows you across desktops.
+const WIDTH: f64 = 380.0;
+fn height(pose: &str) -> f64 { if pose == "open" { 480.0 } else { 56.0 } }
 
 /// On macOS a normal window is kept below the menu bar. Raising it above the menu bar's level lets it sit flush with the top edge, over the notch.
 #[cfg(target_os = "macos")]
@@ -105,58 +105,13 @@ fn companion_toggle(app: AppHandle) -> Result<bool, String> {
 #[tauri::command]
 fn companion_pose(window: WebviewWindow, pose: String) -> Result<(), String> { above_menu_bar(&window); window.set_size(LogicalSize::new(WIDTH, height(&pose))).map_err(|e| e.to_string()) }
 
-/// Put the window's top centre at (cx, top), in points from the top-left of the primary screen.
-#[tauri::command]
-fn companion_move(window: WebviewWindow, cx: f64, top: f64) -> Result<(), String> {
-    let origin = window.primary_monitor().ok().flatten().map(|m| m.position().to_logical::<f64>(m.scale_factor())).unwrap_or(tauri::LogicalPosition::new(0.0, 0.0));
-    window.set_position(tauri::LogicalPosition::new(origin.x + cx - WIDTH / 2.0, origin.y + top)).map_err(|e| e.to_string())
-}
-
 #[tauri::command]
 fn companion_open_main(app: AppHandle) { if let Some(w) = app.get_webview_window("main") { let _ = w.show(); let _ = w.set_focus(); } }
-
-/// The glow: a transparent, click-through window over the whole screen that lights its edges while an agent works.
-/// Several windows can ask for it; it stays on while any of them still does.
-#[derive(Default)]
-struct Glow(Mutex<std::collections::HashSet<String>>);
-
-fn glow_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    if let Some(w) = app.get_webview_window("glow") { return Ok(w); }
-    let (mut size, mut pos) = ((1440.0, 900.0), (0.0, 0.0));
-    if let Ok(Some(m)) = app.primary_monitor() { let f = m.scale_factor(); let s = m.size().to_logical::<f64>(f); let o = m.position().to_logical::<f64>(f); size = (s.width, s.height); pos = (o.x, o.y); }
-    let w = WebviewWindowBuilder::new(app, "glow", WebviewUrl::App("index.html#/glow".into()))
-        .title("Corva glow").inner_size(size.0, size.1).position(pos.0, pos.1).decorations(false).transparent(true).shadow(false)
-        .always_on_top(true).skip_taskbar(true).resizable(false).focused(false).visible_on_all_workspaces(true).visible(false).build()?;
-    let _ = w.set_ignore_cursor_events(true);
-    #[cfg(target_os = "macos")]
-    if let Ok(p) = w.ns_window() { unsafe { let o = p as *mut objc2::runtime::AnyObject; let _: () = objc2::msg_send![o, setLevel: 24isize]; } }
-    Ok(w)
-}
-
-#[tauri::command]
-fn glow_set(app: AppHandle, window: WebviewWindow, glow: State<'_, Glow>, on: bool) -> Result<(), String> {
-    let any = { let mut set = glow.0.lock().unwrap(); if on { set.insert(window.label().to_string()); } else { set.remove(window.label()); } !set.is_empty() };
-    let g = glow_window(&app).map_err(|e| e.to_string())?;
-    if any { g.show().map_err(|e| e.to_string())?; let _ = g.emit("glow://on", ()); }
-    else {
-        let _ = g.emit("glow://off", ());
-        let (app2, label) = (app.clone(), "glow");
-        std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_millis(900)); if let Some(w) = app2.get_webview_window(label) { if let Some(st) = app2.try_state::<Glow>() { if st.0.lock().unwrap().is_empty() { let _ = w.hide(); } } } });
-    }
-    Ok(())
-}
-
-/// Tell the glow where the pill is, so the light can flow out of it. Points from the top-left of the screen.
-#[tauri::command]
-fn glow_box(app: AppHandle, x: f64, y: f64, w: f64, h: f64, r: f64) {
-    if let Some(g) = app.get_webview_window("glow") { let _ = g.emit("glow://box", serde_json::json!({ "x": x, "y": y, "w": w, "h": h, "r": r })); }
-}
 
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Relay::default())
-        .manage(Glow::default())
         .setup(|app| {
             // Option+Space calls the companion from any app.
             let hotkey = Shortcut::new(Some(Modifiers::ALT), Code::Space);
@@ -164,7 +119,7 @@ fn main() {
             app.global_shortcut().on_shortcut(hotkey, move |_, _, ev| { if ev.state() == ShortcutState::Pressed { let _ = companion_toggle(handle.clone()); } })?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, companion_toggle, companion_pose, companion_move, companion_open_main, glow_set, glow_box])
+        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, companion_toggle, companion_pose, companion_open_main])
         .run(tauri::generate_context!())
         .expect("error while running Corva");
 }
