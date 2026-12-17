@@ -80,7 +80,6 @@ function App() {
   useEffect(() => { const n = s.feed.filter(i => i.kind === 'error').length; if (document.hasFocus() && n > errs.current) play('error'); errs.current = n }, [s.feed])
 
   return <>{view === 'chat' && <IconButton className={`docktoggle${pane ? ' on' : ''}`} icon="dock" label={pane ? 'Hide Computer' : 'Show Computer'} aria-pressed={pane} onClick={() => setPane(p => { keep('corva-pane', p ? 'off' : 'on'); return !p })} />}
-  {native && <IconButton className="pilltoggle" icon="pill" label="Ask bar (Option+Space)" title="Show or hide the ask bar (Option+Space)" onClick={() => void import('@tauri-apps/api/core').then(c => c.invoke('companion_toggle'))} />}
   <IconButton className="sidetoggle" icon="sidebar" label={side ? 'Hide sidebar' : 'Show sidebar'} onClick={() => setSide(v => !v)} />
   <div className={`app${side ? '' : ' closed'}${pane && view === 'chat' ? ' withpane' : ''}`}>
     <nav aria-label="Main" data-tauri-drag-region>

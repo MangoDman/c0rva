@@ -709,3 +709,9 @@ nav:not(.snav) .k-btn.nav[aria-current=page],.thread.on{background:var(--hover)!
 .askwrap{padding:36px}
 .askwrap::before{inset:34px;filter:blur(9px);opacity:.55}
 .askwrap:has(.ask[data-active=busy])::before,.askwrap:has(.ask[data-active=listen])::before,.askwrap:has(.ask[data-active=ask])::before{opacity:.85}
+
+/* Page-header action (New agent): compact, centred in the bar, away from the top edge. The pill is opened with Option+Space. */
+.top{display:flex;align-items:center;padding-right:18px!important}
+.app:has(.chat) .top{padding-right:56px!important}
+.top .k-btn{height:28px!important;min-height:0!important;padding:0 11px!important;font-size:13px!important;border-radius:8px!important;gap:5px;margin-top:0;align-self:center}
+.top .k-btn svg{width:14px;height:14px}
