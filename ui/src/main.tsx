@@ -84,7 +84,7 @@ function App() {
   useEffect(() => { const on = document.hasFocus(); if (on && wasLive.current && live.length === 0) play('done'); wasLive.current = live.length > 0 }, [live.length])
   useEffect(() => { if (document.hasFocus() && asking > wasAsking.current) play('notice'); wasAsking.current = asking }, [asking])
   // Messages in the little pill at the top of the screen: a permission that is not set, with a button to set it.
-  const PERMS: [string, string, string, string][] = [['accessibility', 'Accessibility is not set', 'Corva cannot press buttons or type until you allow it.', 'Accessibility'], ['screen', 'Screen Recording is not set', 'Corva cannot see your screen until you allow it.', 'Screen Recording'], ['mic', 'Microphone is not set', 'Corva cannot hear you until you allow it.', 'Microphone']]
+  const PERMS: [string, string, string, string][] = [['accessibility', 'Accessibility is not set', 'Needed to press buttons and type for you.', 'Accessibility'], ['screen', 'Screen Recording is not set', 'Needed to see your screen.', 'Screen Recording'], ['mic', 'Microphone is not set', 'Needed to hear you.', 'Microphone']]
   const tell = (pane: string, title: string, body: string, action = 'Set it up') => { if (native) void import('@tauri-apps/api/core').then(c => c.invoke('notice_show', { payload: JSON.stringify({ id: pane, title, body, pane, action }) })) }
   useEffect(() => {
     if (!native || !voice.engine) return
