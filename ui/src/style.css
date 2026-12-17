@@ -517,12 +517,16 @@ nav .brand :is(button,.k-icon){position:absolute!important;top:8px;right:10px;ma
 .onb .pane2>*{width:100%;max-width:640px;margin-inline:auto}
 .onb .pane2 footer{padding-bottom:4px}
 
-/* sidebar collapsed: nav leaves the grid, so drop its column and keep clear of the traffic lights */
-.app.closed{grid-template-columns:minmax(0,1fr)!important}
-.app.closed.withpane{grid-template-columns:minmax(0,1fr) 390px!important}
-.app.closed .top{padding-left:84px!important}
-@media(max-width:1000px){.app.closed.withpane{grid-template-columns:minmax(0,1fr) 340px!important}}
-
 /* composer: always centred, orb in line with the chips */
 .composer{margin-inline:auto}
 .composer .in-orb{left:34px}
+
+/* sidebar collapse: the sidebar slides at a fixed width, one toggle that never moves */
+.app{--sw:232px;display:grid;grid-template-columns:minmax(0,1fr)!important;padding-left:var(--sw)!important;transition:padding-left .34s var(--ease)}
+.app.withpane{grid-template-columns:minmax(0,1fr) 340px!important}
+.app.closed{padding-left:0!important}
+nav:not(.snav){position:absolute!important;left:0;top:0;bottom:0;width:var(--sw);z-index:3;overflow:hidden;transform:translateX(0);transition:transform .34s var(--ease),opacity .28s var(--ease),visibility 0s}
+.app.closed nav:not(.snav){display:flex!important;transform:translateX(-100%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .34s var(--ease),opacity .22s var(--ease),visibility 0s .34s}
+.sidetoggle{position:fixed!important;left:84px;top:8px;z-index:70}
+.top{padding-left:18px!important;transition:padding-left .34s var(--ease)}.app.closed .top{padding-left:128px!important}
+nav .brand{padding-left:6px}
