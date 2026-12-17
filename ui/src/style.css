@@ -762,3 +762,4 @@ nav:not(.snav) .k-btn.nav[aria-current=page],.thread.on{background:var(--hover)!
 /* Control+Space release: settle the bar's contents, not the whole bar, so the open animation never replays. */
 .ask.rel{animation:none!important}
 .ask.rel .bar{animation:settle .6s var(--ease)}
+.computer .screen .blank svg{width:22px!important;height:22px!important;flex:none}
