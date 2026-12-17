@@ -13,7 +13,7 @@ import { keep, store } from './store'
 import { play, setSound, setVolume, soundOn, soundVolume } from './sounds'
 import './style.css'
 
-export function applyTheme(t: string) { keep('corva-theme', t); document.documentElement.dataset.theme = t === 'system' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : t }
+export function applyTheme(t: string) { keep('corva-theme', t); if (native) void import('@tauri-apps/api/core').then(c => c.invoke('app_theme', { theme: t })); document.documentElement.dataset.theme = t === 'system' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : t }
 const ago = (t: number) => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? 'now' : s < 3600 ? `${Math.round(s / 60)}m` : s < 86400 ? `${Math.round(s / 3600)}h` : `${Math.round(s / 86400)}d` }
 
 function App() {
@@ -72,7 +72,7 @@ function App() {
       <div className="foot"><div className="status-line"><i className={`pulse ${s.link === 'ready' ? 'on' : s.link === 'connecting' ? 'wait' : ''}`} />{s.link === 'ready' ? `${s.provider || 'Brain'} · ${s.mode}` : s.link === 'connecting' ? 'Connecting…' : 'Offline'}</div>
         <div className="who"><i aria-hidden>{(name || 'Y')[0].toUpperCase()}</i><span>{name || 'You'}</span><IconButton icon="help" label="Shortcuts" onClick={() => setDlg('keys')} /><IconButton icon="settings" label="Settings" onClick={() => setDlg('settings')} /></div></div>
     </nav>
-    <main>
+    <main data-working={running && view === 'chat' ? '' : undefined}>
       <header className="top">{!side && <IconButton icon="sidebar" label="Show sidebar" onClick={() => setSide(true)} />}
         <div className="crumbs" role="navigation" aria-label="Breadcrumb"><span>Corva</span><i>/</i>{view === 'agents' ? <b>Agents</b> : view === 'autos' ? <b>Automations</b> : <><span>Chats</span><i>/</i><Avatar a={agent} size={18} /><b>{thread?.title ?? 'New chat'}</b></>}</div>
         <span className="grow" />{asking > 0 && <Badge tone="warn">{asking} waiting for you</Badge>}
@@ -146,5 +146,5 @@ function Settings({ close, name, setName, url, setUrl }: { close: () => void; na
     <footer><span className="grow" /><Button variant="primary" disabled={draft === url} onClick={() => { setUrl(draft); toast('Brain address saved'); close() }}>Save address</Button></footer></Modal>
 }
 
-if (native) document.documentElement.classList.add('native')
+if (native) { document.documentElement.classList.add('native'); void import('@tauri-apps/api/core').then(c => c.invoke('app_theme', { theme: store('corva-theme', 'system') })) }
 createRoot(document.getElementById('root')!).render(<StrictMode>{location.hash === '#/companion' ? <Companion /> : <App />}</StrictMode>)

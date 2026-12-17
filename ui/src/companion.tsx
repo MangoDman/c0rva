@@ -38,6 +38,8 @@ export function Companion() {
   useEffect(() => { if (!native) return; let off = () => {}; void import('@tauri-apps/api/event').then(async m => { off = await m.listen('companion://summon', () => { play('open'); setTimeout(() => box.current?.focus(), 60) }) }); return () => off() }, [])
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
   useEffect(() => { box.current?.focus() }, [])
+  // Follow the theme chosen in the main window (the two windows share storage).
+  useEffect(() => { const f = () => { const t = store('corva-theme', 'system'); document.documentElement.dataset.theme = t === 'system' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : t; void call('app_theme', { theme: t }) }; f(); addEventListener('storage', f); return () => removeEventListener('storage', f) }, [])
 
   const send = () => { const v = text.trim(); if (v && s.link === 'ready') { brain.say(v, THREAD, agent.id, agent.brief); setText('') } }
   const stop = () => live.forEach(t => brain.task('dismiss', t.id))

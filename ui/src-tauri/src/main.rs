@@ -102,6 +102,12 @@ fn companion_hide(window: WebviewWindow) -> Result<(), String> { window.hide().m
 #[tauri::command]
 fn companion_open_main(app: AppHandle) { if let Some(w) = app.get_webview_window("main") { let _ = w.show(); let _ = w.set_focus(); } }
 
+/// Follow the app's own light/dark choice (or the system's when it is "system"), so glass and window frames match the page.
+#[tauri::command]
+fn app_theme(app: AppHandle, theme: String) {
+    app.set_theme(match theme.as_str() { "light" => Some(tauri::Theme::Light), "dark" => Some(tauri::Theme::Dark), _ => None });
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -113,7 +119,7 @@ fn main() {
             app.global_shortcut().on_shortcut(hotkey, move |_, _, ev| { if ev.state() == ShortcutState::Pressed { let _ = companion_toggle(handle.clone()); } })?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, companion_toggle, companion_height, companion_hide, companion_open_main])
+        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, app_theme, companion_toggle, companion_height, companion_hide, companion_open_main])
         .run(tauri::generate_context!())
         .expect("error while running Corva");
 }
