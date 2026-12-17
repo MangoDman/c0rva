@@ -14,6 +14,7 @@ import { Computer } from './computer'
 import { Mark } from './art'
 import { Companion } from './companion'
 import { NoticePill } from './notice'
+import { launchBrain, rememberPlan, savedPlan, type Plan } from './launch'
 import { Shortcuts } from './shortcuts'
 import { keep, store } from './store'
 import { play, setSound, setVolume, soundOn, soundVolume } from './sounds'
@@ -83,6 +84,17 @@ function App() {
   const wasLive = useRef(false), wasAsking = useRef(0), errs = useRef(s.feed.filter(i => i.kind === 'error').length)
   useEffect(() => { const on = document.hasFocus(); if (on && wasLive.current && live.length === 0) play('done'); wasLive.current = live.length > 0 }, [live.length])
   useEffect(() => { if (document.hasFocus() && asking > wasAsking.current) play('notice'); wasAsking.current = asking }, [asking])
+  // Corva starts its own brain (the Mac app's launcher, through the engine) and follows it to whatever port it got.
+  const launch = async (p: Plan): Promise<{ ok: boolean; message?: string }> => {
+    if (!native) return { ok: false, message: 'Starting the brain needs the Corva app.' }
+    try {
+      const r = await launchBrain(DEFAULT_URL, p)
+      if (r.state === 'failed') return { ok: false, message: r.message }
+      if (r.port) { const u = `ws://127.0.0.1:${r.port}/v1/session`; keep('corva-brain', u); setUrl(u) } else if (r.state === 'already-running') { keep('corva-brain', DEFAULT_URL); setUrl(DEFAULT_URL) }
+      rememberPlan(p); return { ok: true }
+    } catch (e) { return { ok: false, message: String(e) } }
+  }
+  useEffect(() => { const p = savedPlan(); if (!native || !voice.engine || !p) return; void launch(p).then(r => { if (!r.ok) toast(r.message ?? 'The brain did not start.') }) }, [voice.engine])   // eslint-disable-line react-hooks/exhaustive-deps
   // Messages in the little pill at the top of the screen: a permission that is not set, with a button to set it.
   const PERMS: [string, string, string, string][] = [['accessibility', 'Accessibility is not set', 'Needed to press buttons and type.', 'Accessibility'], ['screen', 'Screen Recording is not set', 'Needed to see your screen.', 'Screen Recording'], ['mic', 'Microphone is not set', 'Needed to hear you.', 'Microphone']]
   const tell = (pane: string, title: string, body: string, action = 'Set it up') => { if (native) void import('@tauri-apps/api/core').then(c => c.invoke('notice_show', { payload: JSON.stringify({ id: pane, title, body, pane, action }) })) }
@@ -148,7 +160,7 @@ function App() {
     </main>
     {view === 'chat' && <Computer open={pane} close={() => { keep('corva-pane', 'off'); setPane(false) }} s={s} thread={tid} focus={focus} setFocus={setFocus} stop={stop} running={running} />}
     <Toasts />
-    {dlg === 'welcome' && <Welcome close={() => setDlg('')} engine={voice.engine} link={s.link} provider={s.provider} setMode={m => { keep('corva-mode', m); setMode(m) }} useDemo={() => { keep('corva-brain', DEMO); setUrl(DEMO) }} openSettings={() => setTimeout(() => setView('settings'), 0)} />}
+    {dlg === 'welcome' && <Welcome close={() => setDlg('')} launch={launch} engine={voice.engine} link={s.link} provider={s.provider} setMode={m => { keep('corva-mode', m); setMode(m) }} useDemo={() => { keep('corva-brain', DEMO); setUrl(DEMO) }} openSettings={() => setTimeout(() => setView('settings'), 0)} />}
     {dlg === 'keys' && <Shortcuts close={() => setDlg('')} />}
     {dlg === 'search' && <Palette close={() => setDlg('')} data={{ agents, threads, autos, feed: s.feed, actions: ACTIONS }} go={r => { setDlg(''); const id = r.go.id
       if (r.go.kind === 'thread') open(id); else if (r.go.kind === 'agent') { setPick(id); newChat() } else if (r.go.kind === 'auto') { setView('autos'); setAutoEdit(autos.find(x => x.id === id) ?? null) }

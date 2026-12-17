@@ -122,6 +122,10 @@ case "elements":
     Probe.elements(app: app, lines: args.positional, mode: mode)
 case "doctor":
     Doctor.run()
+case "brain-run":
+    BrainRun.run(Array(CommandLine.arguments.dropFirst(2)))
+case "key":
+    KeyCommand.run(Array(CommandLine.arguments.dropFirst(2)))
 case "request":
     RequestAccess.run(Array(CommandLine.arguments.dropFirst(2)))
 case "connect":

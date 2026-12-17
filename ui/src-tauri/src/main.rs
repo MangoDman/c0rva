@@ -255,6 +255,49 @@ async fn agent_accounts() -> serde_json::Value {
 }
 extern "C" { #[link_name = "getuid"] fn libc_getuid() -> u32; }
 
+/// The brain Corva starts for itself, through the Swift engine's `brain-run` (the Mac app's own launcher). The engine keeps
+/// the brain alive for as long as it can read this pipe, so quitting Corva, or crashing, never leaves a brain behind.
+#[derive(Default)]
+struct Launched(tokio::sync::Mutex<Option<tokio::process::Child>>);
+
+#[tauri::command]
+async fn brain_launch(state: tauri::State<'_, Launched>, url: String, spec: String, accounts: Vec<String>, env: Vec<String>) -> Result<serde_json::Value, String> {
+    use tokio::io::{AsyncBufReadExt, BufReader};
+    let p = engine_path().ok_or("The computer engine is not installed with this app.")?;
+    let mut guard = state.0.lock().await;
+    if let Some(mut old) = guard.take() { drop(old.stdin.take()); let _ = tokio::time::timeout(std::time::Duration::from_secs(3), old.wait()).await; }
+    let mut cmd = Command::new(p);
+    cmd.arg("brain-run").arg("--url").arg(&url).arg("--spec").arg(&spec);
+    for a in &accounts { cmd.arg("--account").arg(a); }
+    for e in &env { cmd.arg("--env").arg(e); }
+    let mut child = cmd.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().map_err(|e| e.to_string())?;
+    let out = child.stdout.as_mut().ok_or("no output")?;
+    let mut line = String::new();
+    let got = tokio::time::timeout(std::time::Duration::from_secs(45), BufReader::new(out).read_line(&mut line)).await;
+    let v = match got { Ok(Ok(n)) if n > 0 => serde_json::from_str::<serde_json::Value>(&line).unwrap_or(serde_json::json!({ "state": "failed", "message": "The brain gave an unreadable answer." })),
+        _ => serde_json::json!({ "state": "failed", "message": "The brain did not start in time. See ~/Library/Logs/Corva/brain.log." }) };
+    if v["state"] == "started" { *guard = Some(child); } else { drop(child.stdin.take()); }
+    Ok(v)
+}
+
+/// Keys live in the login Keychain (the Mac app's entries). The value goes in on standard input, never as an argument.
+#[tauri::command]
+async fn key_save(account: String, value: String) -> Result<String, String> {
+    use tokio::io::AsyncWriteExt;
+    let p = engine_path().ok_or("The computer engine is not installed with this app.")?;
+    let mut child = Command::new(p).arg("key").arg("set").arg(&account).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().map_err(|e| e.to_string())?;
+    if let Some(mut si) = child.stdin.take() { si.write_all(value.as_bytes()).await.map_err(|e| e.to_string())?; }
+    let out = child.wait_with_output().await.map_err(|e| e.to_string())?;
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+#[tauri::command]
+async fn key_has(account: String) -> Result<bool, String> {
+    let p = engine_path().ok_or("The computer engine is not installed with this app.")?;
+    let out = Command::new(p).arg("key").arg("has").arg(&account).output().await.map_err(|e| e.to_string())?;
+    Ok(String::from_utf8_lossy(&out.stdout).trim() == "yes")
+}
+
 /// Start the ChatGPT sign-in. The Codex CLI runs its own sign-in in the browser and keeps its own credentials; Corva never
 /// sees them (it only asks `codex login status` afterwards). Claude has no matching button on purpose: Anthropic's terms do
 /// not let other apps use a Claude plan, so Claude works with an API key instead.
@@ -354,6 +397,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Relay::default())
+        .manage(Launched::default())
         .setup(|app| {
             // Corva lives in the menu bar: no Dock icon, no window jumping forward when a shortcut is used.
             #[cfg(target_os = "macos")]
@@ -391,7 +435,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, agent_accounts, agent_login, open_settings, request_permission, app_theme, companion_toggle, notice_show, notice_hide, companion_height, companion_hide, companion_open_main])
+        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, agent_accounts, agent_login, brain_launch, key_save, key_has, open_settings, request_permission, app_theme, companion_toggle, notice_show, notice_hide, companion_height, companion_hide, companion_open_main])
         .build(tauri::generate_context!())
         .expect("error while building Corva")
         .run(|app, event| {

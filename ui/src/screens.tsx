@@ -5,6 +5,7 @@ import { Badge, Button, Field, Icon, Segmented, Switch } from './kit'
 import { Mark } from './art'
 import { keep, store } from './store'
 import { BUILTIN } from './agents'
+import { OTHERS, hasKey, planFor, saveKey, type Choice, type Plan } from './launch'
 
 /** Older stored tasks carry the agent's brief in front of what you asked; show only what you asked. */
 const plain = (t: string) => { let x = t.replace(/^You are Tofu,[^.]*\.[^.]*\.\s*/, ''); for (const a of BUILTIN) if (x.startsWith(a.brief)) x = x.slice(a.brief.length).trim(); return x.replace(/^You are \w+[^.]*\.(\s[A-Z][^.]*\.){0,3}\s*/, m => m.length > 200 ? '' : m) || t }
@@ -83,15 +84,13 @@ export function HistoryPage({ feed, open }: { feed: Item[]; open: (thread: strin
 /* ---------------- Welcome ---------------- */
 export const welcomed = () => store('corva-welcomed', '') === '1'
 type Acct = 'signed-in' | 'signed-out' | 'api-key-only' | 'unknown' | 'missing'
-type Choice = 'chatgpt' | 'openai' | 'other' | 'local'
-const OTHER: [string, string, string, string, string][] = [['openrouter', 'OpenRouter', 'OPENROUTER_API_KEY', 'openrouter.ai/keys', 'google/gemini-3.1-flash-lite'], ['anthropic', 'Anthropic', 'ANTHROPIC_API_KEY', 'console.anthropic.com/settings/keys', 'claude-haiku-5-5'], ['gemini', 'Gemini', 'GEMINI_API_KEY', 'aistudio.google.com/apikey', 'gemini-3.1-flash-lite'], ['grok', 'Grok', 'OPENAI_COMPATIBLE_API_KEY', 'console.x.ai', 'grok-4'], ['deepseek', 'DeepSeek', 'DEEPSEEK_API_KEY', 'platform.deepseek.com/api_keys', 'deepseek-chat']]
 const DEST: Record<string, string> = { openrouter: 'OpenRouter', anthropic: 'Anthropic', gemini: 'Google', grok: 'xAI', deepseek: 'DeepSeek' }
 const run2 = <T,>(cmd: string, args?: Record<string, unknown>) => import('@tauri-apps/api/core').then(c => c.invoke<T>(cmd, args))
 
 const STEPS = ['Brain', 'Permissions', 'Voice', 'First task'] as const
 const PROMPTS = ['Open Notes and write down my to-do list', 'Find my newest email and tell me what it says', 'Check this document for mistakes before I send it']
 
-export function Welcome({ close, engine, link = '', provider = '', setMode, useDemo }: { close: () => void; engine: boolean; link?: string; provider?: string; openSettings?: () => void; setMode: (m: 'dry-run' | 'guide' | 'background') => void; useDemo: () => void }) {
+export function Welcome({ close, engine, launch, link = '', provider = '', setMode, useDemo }: { close: () => void; engine: boolean; launch?: (p: Plan) => Promise<{ ok: boolean; message?: string }>; link?: string; provider?: string; openSettings?: () => void; setMode: (m: 'dry-run' | 'guide' | 'background') => void; useDemo: () => void }) {
   const [n, setN] = useState(-1); const [choice, setChoice] = useState<Choice>('openai'); const [other, setOther] = useState('openrouter'); const [acct, setAcct] = useState<{ codex: Acct; claude: Acct } | null>(null); const [look, setLook] = useState(false)
   const [doctor, setDoctor] = useState(''); const [speak, setSpeak] = useState(() => store('corva-speak', 'off') === 'on'); const [mode, setM] = useState<'dry-run' | 'guide' | 'background'>('dry-run'); const [stt, setStt] = useState<'mac' | 'cloud'>('cloud'); const [copied, setCopied] = useState(false)
   const done = (prompt = '') => { keep('corva-welcomed', '1'); close(); if (prompt) setTimeout(() => dispatchEvent(new CustomEvent('corva-prefill', { detail: prompt })), 80) }
@@ -99,9 +98,15 @@ export function Welcome({ close, engine, link = '', provider = '', setMode, useD
   useEffect(() => { if (n === 0) check() }, [n])   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (n !== 1 || !native || !engine) return; let on = true; const poll = () => void run2<string>('engine_doctor').then(t => on && setDoctor(t), () => {}); poll(); const i = setInterval(poll, 2000); return () => { on = false; clearInterval(i) } }, [n, engine])
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') done() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) })   // eslint-disable-line react-hooks/exhaustive-deps
-  const o = OTHER.find(x => x[0] === other)!
+  const o = OTHERS.find(x => x.id === other)!; const plan = planFor(choice, other); const account = plan.accounts[0] ?? ''
+  const [key, setKey] = useState(''); const [keyBusy, setKeyBusy] = useState(false); const [haveKey, setHaveKey] = useState(false); const [starting, setStarting] = useState(false); const [err, setErr] = useState('')
+  useEffect(() => { setHaveKey(false); setKey(''); setErr(''); if (account) void hasKey(account).then(setHaveKey) }, [account])
+  const doSave = () => { if (!key.trim() || keyBusy) return; setKeyBusy(true); setErr(''); void saveKey(account, key.trim()).then(r => { if (r === 'saved') { setHaveKey(true); setKey('') } else setErr('The key could not be saved in your Keychain.') }).finally(() => setKeyBusy(false)) }
+  const keyLabel = choice === 'openai' ? 'OpenAI' : o.label
+  const canStart = native && engine && !!launch
+  const next = async () => { if (n === 0 && canStart) { setErr(''); if (account && !haveKey) { setErr(`Paste your ${keyLabel} key and save it first.`); return } setStarting(true); const r = await launch!(plan); setStarting(false); if (!r.ok) { setErr(r.message ?? 'The brain did not start.'); return } } setN(n + 1) }
   const dest = choice === 'chatgpt' || choice === 'openai' ? 'OpenAI' : choice === 'local' ? 'this computer only' : (DEST[other] ?? 'Google')
-  const cmd = choice === 'chatgpt' ? 'corva serve --provider chatgpt:MODEL' : choice === 'openai' ? 'corva serve --provider openai:MODEL' : choice === 'local' ? 'corva serve --provider ollama:qwen2.5vl:7b' : (other === 'grok' ? `CORVA_OPENAI_COMPATIBLE_BASE_URL=https://api.x.ai/v1 corva serve --provider openai-compatible:${o[4]}` : `corva serve --provider ${other}:${o[4]}`)
+  const cmd = `${plan.env.length ? plan.env.join(' ') + ' ' : ''}corva serve --provider ${plan.spec}`
   const [waiting, setWaiting] = useState(false)
   const signIn = () => { if (waiting) return; void run2<string>('agent_login').then(r => { if (r !== 'started') { check(); return } setWaiting(true); let t = 0; const iv = setInterval(() => { check(); if (++t > 60) { clearInterval(iv); setWaiting(false) } }, 2000); const stop = setInterval(() => { if (acctRef.current === 'signed-in') { clearInterval(iv); clearInterval(stop); setWaiting(false) } }, 500) }, () => setWaiting(false)) }
   const acctRef = useRef(''); acctRef.current = acct?.codex ?? ''
@@ -131,14 +136,18 @@ export function Welcome({ close, engine, link = '', provider = '', setMode, useD
       <div className="steps" role="group" aria-label="Progress">{STEPS.map((t, i) => <span key={t} className={i < n ? 'done' : i === n ? 'on' : ''} aria-current={i === n ? 'step' : undefined}><i />{t}</span>)}</div>
       {n === 0 && <><h2>Choose a brain</h2><p className="sub">Corva plans every step with a model. Pick where it runs.</p>
         <div className="rows" role="radiogroup" aria-label="Model">{CHOICES.map(([k, t, d, g]) => <button key={k} type="button" role="radio" aria-checked={choice === k} className={`row pick${choice === k ? ' on' : ''}`} onClick={() => setChoice(k)}><i className="radio" /><span className="tx"><b>{t}</b><small>{d}</small></span><span className="side">{g}</span></button>)}</div>
-        {choice === 'other' && <div className="note"><Segmented label="Provider" value={other} options={OTHER.map(x => ({ value: x[0], label: x[1] }))} onChange={setOther} /></div>}
+        {choice === 'other' && <div className="note"><Segmented label="Provider" value={other} options={OTHERS.map(x => ({ value: x.id, label: x.label }))} onChange={setOther} /></div>}
         {choice === 'chatgpt' && native && acct?.codex !== 'signed-in' && !look && <div className="signin"><Button variant="primary" onClick={signIn}>{waiting ? 'Waiting for sign-in…' : 'Sign in with ChatGPT'}</Button><small>{acct?.codex === 'missing' ? 'This needs the Codex CLI. Install it with npm i -g @openai/codex, then come back.' : 'Opens your browser. Your plan sets what you can use.'}</small></div>}
-        <p className="fine">{choice === 'chatgpt' ? (native ? (look || !acct ? 'Looking for the Codex CLI…' : acct.codex === 'signed-in' ? 'Codex CLI found, signed in with ChatGPT.' : acct.codex === 'missing' ? 'Codex CLI not found. Install it, then run codex login.' : 'Run codex login in a terminal and choose ChatGPT.') : 'Run codex login in a terminal, then start the brain with the command below.')
+        {account && canStart && <div className="keybox"><label htmlFor="apikey">{keyLabel} API key</label>
+          {haveKey ? <p className="saved"><Icon name="check" size={14} />Saved in your Mac's Keychain. <button type="button" className="lnk" onClick={() => setHaveKey(false)}>Replace</button></p>
+            : <div className="keyrow"><input id="apikey" type="password" autoComplete="off" spellCheck={false} placeholder="Paste it here" value={key} onChange={e => setKey(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') doSave() }} /><Button onClick={doSave} loading={keyBusy} disabled={!key.trim()}>Save</Button></div>}
+          <small>{choice === 'openai' ? 'Get one at platform.openai.com/api-keys.' : `Get one at ${o.keyUrl}.`} It goes straight into your Keychain, never into a file.</small></div>}
+        <p className="fine">{choice === 'chatgpt' ? (native ? (look || !acct ? 'Looking for the Codex CLI…' : acct.codex === 'signed-in' ? 'Codex CLI found, signed in with ChatGPT.' : acct.codex === 'missing' ? 'Codex CLI not found. Install it, then run codex login.' : 'Sign in above, or run codex login in a terminal.') : 'Run codex login in a terminal, then start the brain with the command below.')
           : choice === 'local' ? 'Install Ollama and pull the model once. Corva never downloads it for you.'
           : choice === 'other' && other === 'anthropic' ? `${acct?.claude === 'signed-in' ? 'Claude Code is signed in here. ' : ''}Anthropic does not allow other apps to use a Claude subscription, so Corva uses an API key.`
-          : `Get a key at ${choice === 'openai' ? 'platform.openai.com/api-keys' : o[3]} and keep it in your environment as ${choice === 'openai' ? 'OPENAI_API_KEY' : o[2]}. Corva never stores it.`}</p>
-        <div className="code"><code>{cmd}</code><Button onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button></div>
-        <p className={`conn${connected ? ' ok' : ''}`}><i />{connected ? `Connected to ${provider}.` : 'Not connected yet.'}{!connected && <> <button type="button" className="lnk" onClick={() => { useDemo(); done() }}>Use the demo model instead</button></>}</p>
+          : !canStart ? `Keep the key in your environment as ${account}. Corva never stores it.` : ''}</p>
+        <p className={`conn${connected ? ' ok' : err ? ' bad' : ''}`} role={err ? 'alert' : undefined}><i />{starting ? 'Starting the brain…' : err ? err : connected ? `Connected to ${provider}.` : canStart ? 'Not connected yet. Continue starts it.' : 'Not connected yet.'}{!connected && !starting && <> <button type="button" className="lnk" onClick={() => { useDemo(); done() }}>Use the demo model instead</button></>}</p>
+        <details className="term"><summary>Prefer a terminal?</summary><div className="code"><code>{cmd}</code><Button onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button></div></details>
         <p className="fine">Corva sends your screen, your voice and the text of the app you are using to {dest}, only while it is running. Your chats stay on this computer.</p></>}
       {n === 1 && <><h2>Let Corva see, hear and act</h2><p className="sub">Each button opens the right page in System Settings. You can skip this and turn them on later.</p>
         <div className="rows">{perms.map(([k, t, d, ok]) => <div key={k} className="row"><span className="tx"><b>{t}</b><small>{d}</small></span><span className="side">{ok ? <span className="allowed"><Icon name="check" size={14} />Allowed</span> : engine ? <Button onClick={() => void run2('request_permission', { pane: k })}>Open Settings</Button> : <span className="muted">Needs the engine</span>}</span></div>)}</div>
@@ -158,6 +167,6 @@ export function Welcome({ close, engine, link = '', provider = '', setMode, useD
         <p className="fine">It asks first only before sending, deleting, buying or entering passwords.</p></>}
     </div></div>
     <footer><div>{n > 0 ? <Button variant="ghost" onClick={() => setN(n - 1)}>Back</Button> : <span />}
-      <span className="end">{(n === 1 || n === 2) && <button type="button" className="lnk" onClick={() => setN(n + 1)}>Skip</button>}<Button variant="primary" onClick={() => last ? done() : setN(n + 1)}>{last ? 'Finish' : 'Continue'}</Button></span></div></footer></div>
+      <span className="end">{(n === 1 || n === 2) && <button type="button" className="lnk" onClick={() => setN(n + 1)}>Skip</button>}<Button variant="primary" onClick={() => last ? done() : void next()} loading={starting}>{last ? 'Finish' : 'Continue'}</Button></span></div></footer></div>
 }
 

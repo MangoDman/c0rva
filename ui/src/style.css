@@ -846,3 +846,13 @@ body:has(.su) :is(.sidetoggle,.docktoggle,.pilltoggle){display:none!important}
 .ask.nbar .nact:focus{outline:0}.ask.nbar .nact:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 .su .signin{display:flex;align-items:center;gap:14px;margin-top:16px;flex-wrap:wrap}.su .signin small{flex:1;min-width:180px;font-size:13px;color:var(--muted);line-height:1.4}
+
+.su .keybox{margin-top:18px;display:flex;flex-direction:column;gap:8px}
+.su .keybox label{font-size:13px;font-weight:500}
+.su .keyrow{display:flex;gap:8px}
+.su .keyrow input{flex:1;min-width:0;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:14px}
+.su .keyrow input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.su .keybox small{font-size:12.5px;color:var(--muted);line-height:1.4}
+.su .saved{margin:0;display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--good)}
+.su .conn.bad{color:var(--bad,#c0392b)}.su .conn.bad i{background:var(--bad,#c0392b);opacity:1}
+.su .term{margin-top:14px;font-size:13px;color:var(--muted)}.su .term summary{cursor:pointer;width:max-content}.su .term .code{margin-top:10px}
