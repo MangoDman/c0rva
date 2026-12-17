@@ -137,7 +137,7 @@ function Settings({ close, name, setName, url, setUrl, voice, s }: { voice: Retu
   const NAV = [['general', 'General'], ['look', 'Appearance'], ['voice', 'Voice'], ['sound', 'Sound'], ['models', 'Models'], ['safety', 'Safety'], ['keys', 'Shortcuts'], ['privacy', 'Privacy'], ['connect', 'Connection'], ['about', 'About']] as const
   return <div className="spage"><nav className="snav" aria-label="Settings sections"><h2>Settings</h2>{NAV.map(([k, l]) => <button key={k} type="button" className="k-btn nav" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
     <div className="smain"><h3>{NAV.find(n => n[0] === tab)?.[1]}</h3>
-    <div className="settings-tab">
+    <div className="settings-tab" key={tab}>
       {tab === 'general' && <><Field label="Your name" hint="Used in the greeting."><Input value={me} onChange={e => setMe(e.target.value)} onBlur={() => setName(me.trim())} maxLength={60} /></Field>
         <Field label="Mode" hint="Practice plans every step and posts nothing. Show me explains each step and never acts."><span className="muted">Choose it under the message box in any chat.</span></Field></>}
       {tab === 'look' && <>

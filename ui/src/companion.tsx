@@ -20,7 +20,7 @@ const SpeechAPI = (): (new () => Recognition) | null => { const w = window as un
 export function Companion() {
   const agent = useMemo(() => loadAgents()[0], [])
   const mode = store('corva-mode', 'dry-run') as Mode
-  const [text, setText] = useState(''); const [hear, setHear] = useState(false)
+  const [text, setText] = useState(''); const [hear, setHear] = useState(false); const [pop, setPop] = useState(true)
   const root = useRef<HTMLDivElement>(null); const box = useRef<HTMLInputElement>(null); const rec = useRef<Recognition | null>(null)
   const brain = useBrain(store('corva-brain', DEFAULT_URL), mode); const s = brain.state; const voice = useVoice(brain.send, toast)
   const items = useMemo(() => s.feed.filter(i => i.thread === THREAD), [s.feed])
@@ -36,7 +36,7 @@ export function Companion() {
   useEffect(() => { const el = root.current; if (!el) return; const ro = new ResizeObserver(() => void call('companion_height', { height: Math.ceil(el.getBoundingClientRect().height) })); ro.observe(el); return () => ro.disconnect() }, [])
   const close = () => { rec.current?.stop(); play('retract'); void call('companion_hide') }
   useEffect(() => { document.getElementById('intro')?.remove(); document.documentElement.classList.add('companion') }, [])
-  useEffect(() => { if (!native) return; let off = () => {}; void import('@tauri-apps/api/event').then(async m => { off = await m.listen('companion://summon', () => { play('open'); setTimeout(() => box.current?.focus(), 60) }) }); return () => off() }, [])
+  useEffect(() => { if (!native) return; let off = () => {}; void import('@tauri-apps/api/event').then(async m => { off = await m.listen('companion://summon', () => { play('open'); setPop(false); requestAnimationFrame(() => setPop(true)); setTimeout(() => box.current?.focus(), 60) }) }); return () => off() }, [])
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
   // Hold Control+Space anywhere: talk while held, send on release.
   const talkRef = useRef<() => void>(() => {}); const heardRef = useRef(false)
@@ -61,7 +61,7 @@ export function Companion() {
   }
 
   talkRef.current = talk; heardRef.current = heard
-  return <div className="askwrap" ref={root} data-tauri-drag-region><div className="ask" data-active={active} data-tauri-drag-region>
+  return <div className="askwrap" ref={root} data-tauri-drag-region><div className={`ask${pop ? ' pop' : ''}`} data-active={active} data-tauri-drag-region>
     <i className="edge" aria-hidden />
     <form className="bar" onSubmit={e => { e.preventDefault(); send() }}>
       <Orb size={26} state={active === 'busy' || active === 'listen' ? 'busy' : active === 'off' ? 'off' : 'idle'} />
