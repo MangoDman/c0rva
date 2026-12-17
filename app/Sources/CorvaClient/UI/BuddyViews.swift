@@ -63,7 +63,7 @@ struct BuddyGlyph: View {
             }
         }
         .foregroundStyle(.white)
-        .scaleEffect(0.8).position(x: 21, y: 21)
+        .scaleEffect(0.8).position(x: 5, y: 5)
         .transition(.scale.combined(with: .opacity))
     }
 }
@@ -102,13 +102,13 @@ public struct BuddyView: View {
                     .frame(width: 15, height: 15)
                     .scaleEffect(reduce ? 1.3 : 1 + lv * 0.9)
                     .opacity(reduce ? 0.2 + lv * 0.5 : 0.55)
-                    .position(x: 21, y: 21)
+                    .position(x: 5, y: 5)
                 if !reduce {
                     Circle().stroke(Theme.Palette.canopy, lineWidth: 1.2)
                         .frame(width: 15, height: 15)
                         .scaleEffect(1.3 + lv * 1.3)
                         .opacity(0.22)
-                        .position(x: 21, y: 21)
+                        .position(x: 5, y: 5)
                 }
             }
             if let b = burst, b < 0.6 {
@@ -116,12 +116,11 @@ public struct BuddyView: View {
                     .frame(width: 15, height: 15)
                     .scaleEffect(0.6 + 1.6 * (b / 0.6))
                     .opacity(0.5 * (1 - b / 0.6))
-                    .position(x: 21, y: 21)
+                    .position(x: 5, y: 5)
             }
             // Two stacked fills so state colour crossfades instead of interpolating gradients.
-            // The Corva cursor: an arrow in the sphere's white-to-azure, with a small live orb on its tail.
+            // The Corva cursor: an arrow in the sphere's white-to-azure, only the arrow, no badge.
             // The tip is the exact point (3, 3). The orb is still and carries the state glyph; working shows a soft ripple at the tip.
-            let spin = Angle.degrees(-40)  // still: no spinning
             if state == .working && !reduce {
                 // A soft ripple at the exact point Corva is working on.
                 let ph = (time / 1.6).truncatingRemainder(dividingBy: 1)
@@ -133,16 +132,6 @@ public struct BuddyView: View {
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
             ArrowShape().stroke(.white.opacity(0.95), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
             if Theme.Accessibility.increaseContrast { ArrowShape().stroke(Theme.Palette.ink.opacity(0.7), lineWidth: 2.6) }
-            let sphere = AngularGradient(colors: [Theme.Palette.canopy, Theme.Palette.canopyHi, .white, Theme.Palette.canopyHi, Theme.Palette.canopy], center: .center, angle: spin)
-            Circle().fill(tone ? AnyShapeStyle(sphere) : AnyShapeStyle(Theme.Gradient.body(for: state)))
-                .frame(width: 13, height: 13).position(x: 21, y: 21)
-            if state == .thinking {
-                ShimmerBand(time: time).frame(width: 28, height: 28).clipped().mask(Circle().frame(width: 13, height: 13).position(x: 21, y: 21))
-            }
-            Circle().fill(RadialGradient(colors: [.white.opacity(0.8), .clear], center: UnitPoint(x: 0.3, y: 0.25), startRadius: 0, endRadius: 6))
-                .frame(width: 13, height: 13).position(x: 21, y: 21)
-            Circle().stroke(.white.opacity(0.95), lineWidth: 1.2).frame(width: 13, height: 13).position(x: 21, y: 21)
-            BuddyGlyph(state: state)
         }
         .frame(width: 28, height: 28)
         .compositingGroup()

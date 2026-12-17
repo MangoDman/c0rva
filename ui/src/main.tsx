@@ -5,6 +5,9 @@ import { Badge, Button, Field, Icon, IconButton, Input, Modal, Segmented, Select
 import { DEFAULT_URL, DEMO, native, rememberBrief, useBrain, type Mode } from './brain'
 import { BUILTIN, dueAutos, hue, loadAgents, loadAutos, loadFeed, loadThreads, saveAgents, saveAutos, saveFeed, saveThreads, uid, type Agent, type Automation, type Thread } from './agents'
 import { Avatar, Composer, Empty, Feed } from './chat'
+import { AgentEditor, AgentsPage, AutoEditor, AutosPage, Palette } from './pages'
+import { copyAgent } from './agents'
+import type { Action } from './find'
 import { Computer } from './computer'
 import { Mark } from './art'
 import { Companion } from './companion'
@@ -16,6 +19,13 @@ import './style.css'
 BUILTIN.forEach(a => rememberBrief(a.brief))
 export function applyTheme(t: string) { keep('corva-theme', t); if (native) void import('@tauri-apps/api/core').then(c => c.invoke('app_theme', { theme: t })); document.documentElement.dataset.theme = t === 'system' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : t }
 const ago = (t: number) => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? 'now' : s < 3600 ? `${Math.round(s / 60)}m` : s < 86400 ? `${Math.round(s / 3600)}h` : `${Math.round(s / 86400)}d` }
+
+const ACTIONS: Action[] = [
+  { id: 'new', label: 'New chat', hint: '⌘N', icon: 'plus' }, { id: 'agents', label: 'Go to Agents', icon: 'agents' }, { id: 'autos', label: 'Go to Automations', icon: 'clock' },
+  { id: 'theme', label: 'Switch light or dark', icon: 'sun', words: 'theme appearance mode night day' }, { id: 'pane', label: 'Show or hide the Computer view', hint: '⌘J', icon: 'monitor', words: 'screen pane' },
+  ...(native ? [{ id: 'askbar', label: 'Open the ask bar', hint: '⌥Space', icon: 'chat' as const, words: 'siri notch' }] : []),
+  { id: 'settings', label: 'Settings', icon: 'settings', words: 'colour haze density sound connection' }, { id: 'keys', label: 'Keyboard shortcuts', hint: '?', icon: 'help' },
+]
 
 function App() {
   const [agents, setAgents] = useState<Agent[]>(loadAgents); const [threads, setThreads] = useState<Thread[]>(loadThreads)
@@ -80,60 +90,24 @@ function App() {
         {native && <Button variant="ghost" title="Show or hide Corva (Option+Space)" onClick={() => void import('@tauri-apps/api/core').then(c => c.invoke('companion_toggle'))}><Mark size={16} />Corva</Button>}
         {view === 'chat' && <Button variant="ghost" icon="monitor" aria-pressed={pane} className={pane ? 'on' : ''} onClick={() => setPane(p => { keep('corva-pane', p ? 'off' : 'on'); return !p })}>Computer</Button>}
         {view === 'autos' && <Button variant="primary" icon="plus" onClick={() => setAutoEdit({ id: '', name: '', agent: 'corva', prompt: '', every: 'manual', last: Date.now() })}>New automation</Button>}
-        {view === 'agents' && <Button variant="primary" icon="plus" onClick={() => setEdit({ id: '', name: '', role: '', brief: '', hue: Math.floor(Math.random() * 360) })}>New agent</Button>}</header>
+        {view === 'agents' && <Button variant="primary" icon="plus" onClick={() => setEdit({ id: '', name: '', role: '', brief: '', hue: 214 })}>New agent</Button>}</header>
       {s.link === 'offline' && <div className="notice bad" role="alert">{s.error || 'The Corva brain is not running.'}<span className="grow" /><Button onClick={brain.reconnect}>Try again</Button><Button onClick={() => { keep('corva-brain', DEMO); setUrl(DEMO) }}>Try the demo</Button></div>}
-      {view === 'autos' ? <AutosPage autos={autos} agents={agents} run={runAuto} edit={setAutoEdit} ready={s.link === 'ready'} /> : view === 'agents' ? <AgentsPage agents={agents} threads={threads} chat={id => { setPick(id); newChat() }} edit={setEdit} /> :
+      {view === 'autos' ? <AutosPage autos={autos} agents={agents} run={runAuto} edit={setAutoEdit} ready={s.link === 'ready'} toggle={a => { const all = autos.map(x => x.id === a.id ? { ...x, on: x.on === false, last: Date.now() } : x); setAutos(all); saveAutos(all) }} remove={a => { const all = autos.filter(x => x.id !== a.id); setAutos(all); saveAutos(all); toast(`Deleted ${a.name}`) }} create={seed => setAutoEdit({ id: '', name: '', agent: 'corva', prompt: '', every: 'manual', last: Date.now(), ...seed })} /> : view === 'agents' ? <AgentsPage agents={agents} threads={threads} chat={id => { setPick(id); newChat() }} edit={setEdit} copy={a => { const c = copyAgent(a, agents); mutate([...agents, c]); setEdit(null); toast(`Made ${c.name}`) }} remove={a => { mutate(agents.filter(x => x.id !== a.id)); toast(`Removed ${a.name}`) }} create={() => setEdit({ id: '', name: '', role: '', brief: '', hue: 214 })} /> :
         <div className="chat">{items.length === 0 ? <Empty name={name} pick={t => dispatchEvent(new CustomEvent('corva-prefill', { detail: t }))} /> : <Feed items={items} s={s} agent={agent} focus={focus} setFocus={id => { setFocus(id); setPane(true) }} answer={brain.answer} stopTask={id => brain.task('dismiss', id)} running={running} />}
           <Composer agent={agent} agents={agents} setAgent={setPick} locked={!!thread} mode={mode} setMode={m => { keep('corva-mode', m); setMode(m) }} link={s.link} send={send} running={running} stop={stop} /></div>}
     </main>
     {pane && view === 'chat' && <Computer s={s} thread={tid} focus={focus} setFocus={setFocus} stop={stop} running={running} />}
     <Toasts />
     {dlg === 'keys' && <Shortcuts close={() => setDlg('')} />}
-    {dlg === 'search' && <Search close={() => setDlg('')} threads={threads} agents={agents} open={id => { open(id); setDlg('') }} chat={id => { setPick(id); newChat(); setDlg('') }} />}
+    {dlg === 'search' && <Palette close={() => setDlg('')} data={{ agents, threads, autos, feed: s.feed, actions: ACTIONS }} go={r => { setDlg(''); const id = r.go.id
+      if (r.go.kind === 'thread') open(id); else if (r.go.kind === 'agent') { setPick(id); newChat() } else if (r.go.kind === 'auto') { setView('autos'); setAutoEdit(autos.find(x => x.id === id) ?? null) }
+      else if (id === 'new') newChat(); else if (id === 'agents') setView('agents'); else if (id === 'autos') setView('autos'); else if (id === 'settings') setTimeout(() => setDlg('settings'), 0); else if (id === 'keys') setTimeout(() => setDlg('keys'), 0)
+      else if (id === 'theme') { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; applyTheme(t); toast(`${t === 'dark' ? 'Dark' : 'Light'} theme`) } else if (id === 'pane') { setView('chat'); setPane(p => { keep('corva-pane', p ? 'off' : 'on'); return !p }) }
+      else if (id === 'askbar') void import('@tauri-apps/api/core').then(c => c.invoke('companion_toggle')) }} />}
     {dlg === 'settings' && <Settings close={() => setDlg('')} name={name} setName={n => { keep('corva-name', n); setName(n) }} url={url} setUrl={u => { keep('corva-brain', u); setUrl(u) }} />}
     {autoEdit && <AutoEditor a={autoEdit} agents={agents} close={() => setAutoEdit(null)} save={a => { const full = { ...a, id: a.id || uid() }; const all = autos.some(x => x.id === full.id) ? autos.map(x => x.id === full.id ? full : x) : [...autos, full]; setAutos(all); saveAutos(all); setAutoEdit(null); toast(`Saved ${full.name}`) }} remove={a => { const all = autos.filter(x => x.id !== a.id); setAutos(all); saveAutos(all); setAutoEdit(null) }} />}
-    {edit && <Editor agent={edit} close={() => setEdit(null)} save={a => { const full = { ...a, id: a.id || uid() }; mutate(agents.some(x => x.id === full.id) ? agents.map(x => x.id === full.id ? full : x) : [...agents, full]); setEdit(null); toast(`Saved ${full.name}`) }} remove={a => { mutate(agents.filter(x => x.id !== a.id)); setEdit(null); toast(`Removed ${a.name}`) }} />}
+    {edit && <AgentEditor agent={edit} all={agents} copy={a => { const c = copyAgent(a, agents); mutate([...agents, c]); setEdit(null); toast(`Made ${c.name}`) }} close={() => setEdit(null)} save={a => { const full = { ...a, id: a.id || uid() }; mutate(agents.some(x => x.id === full.id) ? agents.map(x => x.id === full.id ? full : x) : [...agents, full]); setEdit(null); toast(`Saved ${full.name}`) }} remove={a => { mutate(agents.filter(x => x.id !== a.id)); setEdit(null); toast(`Removed ${a.name}`) }} />}
   </div></>
-}
-
-function AutosPage({ autos, agents, run, edit, ready }: { autos: Automation[]; agents: Agent[]; run: (a: Automation) => void; edit: (a: Automation) => void; ready: boolean }) {
-  return <div className="autos"><header className="page"><div><h2>Automations</h2><p>Requests you save once and run again.</p></div></header><p className="muted lead">Automations are requests you save once and run again: whenever you like, or every hour or day while Corva is open. They follow the current mode, so each step is still planned and checked, and risky ones ask you first.</p>
-    {autos.length === 0 ? <div className="k-empty"><Icon name="clock" size={30} /><b>No automations yet</b><p>Save a request you do often, like a morning check of your inbox.</p></div> :
-      <div className="autolist">{autos.map(a => { const who = agents.find(x => x.id === a.agent) ?? agents[0]; return <div key={a.id} className="auto"><Avatar a={who} size={34} /><div><b>{a.name}</b><p>{a.prompt}</p></div><Badge>{a.every === 'manual' ? 'Whenever you like' : `Every ${a.every === 'hourly' ? 'hour' : 'day'}`}</Badge><Button onClick={() => edit(a)}>Edit</Button><Button variant="primary" disabled={!ready} onClick={() => run(a)}>Run now</Button></div> })}</div>}</div>
-}
-
-function AutoEditor({ a: start, agents, close, save, remove }: { a: Automation; agents: Agent[]; close: () => void; save: (a: Automation) => void; remove: (a: Automation) => void }) {
-  const [a, setA] = useState(start)
-  return <Modal title={start.id ? 'Edit automation' : 'New automation'} onClose={close}><form onSubmit={e => { e.preventDefault(); if (a.name.trim() && a.prompt.trim()) save({ ...a, name: a.name.trim(), prompt: a.prompt.trim() }) }}>
-    <Field label="Name"><Input autoFocus value={a.name} maxLength={60} onChange={e => setA({ ...a, name: e.target.value })} /></Field>
-    <Field label="Agent"><Select value={a.agent} onChange={e => setA({ ...a, agent: e.target.value })}>{agents.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
-    <Field label="What should it do?"><TextArea rows={4} value={a.prompt} onChange={e => setA({ ...a, prompt: e.target.value })} placeholder="Describe it like you would to a friend" /></Field>
-    <Field label="How often?" hint="Timed runs only happen while Corva is open and the brain is connected."><Segmented label="How often" value={a.every} onChange={v => setA({ ...a, every: v, last: Date.now() })} options={[{ value: 'manual', label: 'Whenever' }, { value: 'hourly', label: 'Hourly' }, { value: 'daily', label: 'Daily' }]} /></Field>
-    <footer>{start.id && <Button variant="danger" onClick={() => remove(start)}>Delete</Button>}<span className="grow" /><Button variant="primary" type="submit" disabled={!a.name.trim() || !a.prompt.trim()}>Save</Button></footer></form></Modal>
-}
-
-function AgentsPage({ agents, threads, chat, edit }: { agents: Agent[]; threads: Thread[]; chat: (id: string) => void; edit: (a: Agent) => void }) {
-  return <div className="agents"><header className="page"><div><h2>Agents</h2><p>Helpers Corva can be, each with its own brief.</p></div></header><p className="muted lead">Agents are helpers Corva can be. Each has a short brief that shapes how it plans, and its own chats. They all share one brain, and every action still passes the safety check.</p>
-    <div className="grid">{agents.map(a => <article key={a.id} className="agentcard"><header><Avatar a={a} size={40} /><div><h2>{a.name}</h2><p className="muted">{a.role || 'Custom agent'}</p></div></header><p className="brief">{a.brief || 'No brief yet.'}</p>
-      <div className="tags"><Badge>{a.builtin ? 'Built in' : 'Custom'}</Badge><Badge tone="good">Safety checked</Badge></div><footer><span className="muted">{threads.filter(t => t.agent === a.id).length} chats</span><span className="grow" /><Button onClick={() => edit(a)}>{a.builtin ? 'View' : 'Edit'}</Button><Button variant="primary" onClick={() => chat(a.id)}>Chat</Button></footer></article>)}</div></div>
-}
-
-function Editor({ agent, close, save, remove }: { agent: Agent; close: () => void; save: (a: Agent) => void; remove: (a: Agent) => void }) {
-  const [a, setA] = useState(agent); const ro = !!agent.builtin
-  return <Modal title={ro ? agent.name : agent.id ? 'Edit agent' : 'New agent'} onClose={close}><form onSubmit={e => { e.preventDefault(); if (a.name.trim() && !ro) save({ ...a, name: a.name.trim() }) }}>
-    <Field label="Name"><Input value={a.name} readOnly={ro} autoFocus onChange={e => setA({ ...a, name: e.target.value })} maxLength={32} /></Field>
-    <Field label="What it does"><Input value={a.role} readOnly={ro} onChange={e => setA({ ...a, role: e.target.value })} maxLength={80} placeholder="One line shown on its card" /></Field>
-    <Field label="Brief" hint={ro ? 'Built-in agents cannot be changed.' : 'Keep it short. It cannot override the safety check.'}><TextArea rows={6} value={a.brief} readOnly={ro} onChange={e => setA({ ...a, brief: e.target.value })} placeholder="How it should behave. This is sent ahead of every request." /></Field>
-    {!ro && <Field label="Colour"><input type="range" min="0" max="360" value={a.hue} onChange={e => setA({ ...a, hue: Number(e.target.value) })} /></Field>}
-    <footer>{!ro && agent.id && <Button variant="danger" onClick={() => remove(agent)}>Delete</Button>}<span className="grow" />{!ro && <Button variant="primary" type="submit" disabled={!a.name.trim()}>Save</Button>}</footer></form></Modal>
-}
-
-function Search({ close, threads, agents, open, chat }: { close: () => void; threads: Thread[]; agents: Agent[]; open: (id: string) => void; chat: (id: string) => void }) {
-  const [q, setQ] = useState(''); const [at, setAt] = useState(0); const w = q.toLowerCase()
-  const rows = [...agents.filter(a => a.name.toLowerCase().includes(w)).map(a => ({ k: 'a' + a.id, text: `Chat with ${a.name}`, note: 'Agent', run: () => chat(a.id) })), ...threads.filter(t => t.title.toLowerCase().includes(w)).slice(0, 8).map(t => ({ k: t.id, text: t.title, note: 'Chat', run: () => open(t.id) }))]
-  const n = Math.max(rows.length, 1)
-  return <Modal title="Search" bare onClose={close}><div className="cmd"><Icon name="search" size={18} /><input autoFocus aria-label="Search chats and agents" placeholder="Search chats and agents" value={q} onChange={e => { setQ(e.target.value); setAt(0) }} onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setAt((at + 1) % n) } else if (e.key === 'ArrowUp') { e.preventDefault(); setAt((at + n - 1) % n) } else if (e.key === 'Enter') { e.preventDefault(); rows[at]?.run() } }} /></div>
-    <div className="cmdlist">{rows.map((r, i) => <button key={r.k} type="button" className={i === at ? 'on' : ''} onMouseEnter={() => setAt(i)} onClick={r.run}><span>{r.text}</span><small>{r.note}</small></button>)}{!rows.length && <p className="muted pad">Nothing matches.</p>}</div></Modal>
 }
 
 const ACCENTS: [string, string, string][] = [['blue', 'Blue', '#0a84ff'], ['teal', 'Teal', '#12b5a6'], ['green', 'Green', '#30b455'], ['orange', 'Orange', '#ff7a1a'], ['rose', 'Rose', '#ff375f'], ['graphite', 'Graphite', '#6e6e73']]
