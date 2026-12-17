@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corva UI board: palette, wireframes, feedback</title>
+<style>
+:root{--bg:#f5f5f7;--panel:#fff;--sunk:#f5f5f7;--line:#e5e5ea;--ink:#1d1d1f;--muted:#6e6e73;--accent:#0071e3;--good:#1a7f3c;--good-bg:#e3f4e8;--warn:#8a5a00;--warn-bg:#fdf0d5;--bad:#c0262d;--bad-bg:#fbe6e6;--pill:#000;--hover:#ececf0}
+[data-theme=dark]{--bg:#1c1c1e;--panel:#1c1c1e;--sunk:#2c2c2e;--line:#3a3a3c;--ink:#f5f5f7;--muted:#98989d;--accent:#0a84ff;--good:#6be3a0;--good-bg:#163524;--warn:#f0c067;--warn-bg:#392c12;--bad:#ff8a84;--bad-bg:#3b1a1b;--hover:#3a3a3c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:12px 28px}
+header.top b{font-size:15px}header.top nav{display:flex;gap:4px;margin-left:12px}header.top a{color:var(--muted);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:8px}header.top a:hover{background:var(--hover);color:var(--ink)}
+.sw{margin-left:auto;display:flex;border-radius:8px;box-shadow:0 0 0 1px var(--line);overflow:hidden}.sw button{all:unset;padding:5px 12px;font-size:13px;cursor:pointer}.sw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{max-width:1040px;margin:0 auto;padding:36px 28px 100px}section{margin-bottom:64px}
+h1{font-size:30px;letter-spacing:-.02em;margin:0 0 6px}h2{font-size:21px;letter-spacing:-.01em;margin:0 0 4px}h3{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin:28px 0 10px}
+.lead{color:var(--muted);margin:0 0 20px;max-width:640px}p{margin:0}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.card{background:var(--panel);border-radius:14px;box-shadow:0 0 0 1px var(--line);padding:16px}
+.sw-c{border-radius:12px;box-shadow:0 0 0 1px var(--line);overflow:hidden;background:var(--panel)}.sw-c i{display:block;height:64px}.sw-c div{padding:9px 12px;font-size:12.5px}.sw-c b{display:block;font-size:13px}.sw-c span{color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+.note{font-size:13px;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--sunk);color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:12px}
+/* wireframe pieces */
+.win{border-radius:12px;box-shadow:0 0 0 1px var(--line),0 12px 40px -18px #0004;overflow:hidden;background:var(--bg);display:grid;grid-template-columns:200px 1fr;height:360px;font-size:12px}
+.win .sb{padding:12px 10px;display:flex;flex-direction:column;gap:3px}.win .sb .bt{background:var(--accent);color:#fff;border-radius:8px;padding:7px 10px;margin:8px 0 6px}.win .sb .it{padding:6px 10px;border-radius:8px;color:var(--muted)}.win .sb .it.on{background:var(--hover);color:var(--ink)}.win .sb h4{margin:12px 10px 2px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.win .mn{background:var(--panel);margin:6px 6px 6px 0;border-radius:10px;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column}.win .mn .hd{padding:9px 14px;border-bottom:1px solid var(--line);color:var(--muted)}
+.win .mn .bd{flex:1;display:grid;place-content:center;text-align:center;gap:4px;padding:10px}.win .mn .bd b{font-size:20px;letter-spacing:-.02em;color:var(--ink)}
+.win .list{margin:8px auto 0;width:260px;border-radius:9px;box-shadow:0 0 0 1px var(--line);text-align:left}.win .list div{padding:7px 12px;border-top:1px solid var(--line)}.win .list div:first-child{border:0}
+.win .cmp{margin:10px 14px 14px;border-radius:11px;box-shadow:0 0 0 1px var(--line);padding:9px 12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}.win .cmp i{width:22px;height:22px;border-radius:50%;background:var(--accent);display:block}
+.msg{max-width:78%;padding:8px 12px;border-radius:14px;margin:6px 14px;font-size:12.5px}.msg.me{background:var(--accent);color:#fff;margin-left:auto;border-bottom-right-radius:4px}.msg.ai{background:var(--sunk);border-bottom-left-radius:4px}
+.stage{background:linear-gradient(180deg,#6b7a90,#a7b4c6);border-radius:14px;padding:0 0 22px;display:flex;flex-direction:column;align-items:center;gap:16px;min-height:150px;position:relative;overflow:hidden}
+.stage .bar{width:100%;height:24px;background:#0000002e}
+.pill{background:#000;color:#fff;border-radius:0 0 16px 16px;height:32px;min-width:150px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12.5px;font-weight:500;margin-top:-16px}.pill .m{width:14px;height:14px;border-radius:4px;border:2px solid #fff;border-right-color:transparent;border-radius:50%}
+.pill.need{background:#0071e3}.pill.busy{min-width:200px}.pill.done{min-width:200px}.sp{width:12px;height:12px;border-radius:50%;border:2px solid #ffffff40;border-top-color:#fff;animation:s 1s linear infinite}@keyframes s{to{rotate:360deg}}
+.cap{font-size:12px;color:#fff;opacity:.9;text-shadow:0 1px 2px #0006}
+.panel{width:280px;background:var(--panel);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 12px 40px #0005;overflow:hidden;margin-top:-6px;color:var(--ink)}.panel .in{display:flex;gap:6px;align-items:center;padding:8px;border-top:1px solid var(--line)}.panel .in span{flex:1;background:var(--sunk);border-radius:99px;padding:5px 12px;font-size:12px;color:var(--muted)}.panel .in i{width:24px;height:24px;border-radius:50%;background:var(--sunk)}.panel .in i.go{background:var(--accent)}
+.panel .bd{padding:14px;font-size:12.5px;color:var(--muted);text-align:center;min-height:70px;display:grid;place-content:center}
+/* feedback specimens */
+.fb{display:grid;gap:10px;align-content:start}
+.toast{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:13.5px;width:fit-content;box-shadow:0 8px 24px #0003}
+.banner{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;font-size:13.5px}.banner.bad{background:var(--bad-bg);color:var(--bad)}.banner.warn{background:var(--warn-bg);color:var(--warn)}.banner.good{background:var(--good-bg);color:var(--good)}.banner u{margin-left:auto;font-weight:600;text-decoration:none;cursor:pointer}
+.btn{display:inline-block;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:500;background:var(--sunk);box-shadow:0 0 0 1px var(--line)}.btn.p{background:var(--accent);color:#fff;box-shadow:none}.btn.d{color:var(--bad)}
+.ask{border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:14px;display:grid;gap:10px;background:var(--panel)}.ask b{font-size:14px}.ask .r{display:flex;gap:8px}
+.dlg{border-radius:14px;box-shadow:0 0 0 1px var(--line),0 16px 40px -12px #0005;padding:18px;background:var(--panel);display:grid;gap:8px;width:300px}.dlg .r{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.emp{text-align:center;color:var(--muted);padding:22px 10px;display:grid;gap:4px}.emp b{color:var(--ink);font-size:14px}
+.skel{height:10px;border-radius:6px;background:var(--sunk);animation:p 1.4s ease-in-out infinite}@keyframes p{50%{opacity:.4}}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.field input{all:unset;box-sizing:border-box;width:100%;padding:8px 12px;border-radius:9px;box-shadow:0 0 0 1px var(--bad);font-size:13.5px}.field small{color:var(--bad);font-size:12px}
+.ok{color:var(--good)}.no{color:var(--bad)}.part{color:var(--warn)}
+@media(max-width:820px){.g3,.g4,.g5,.g2{grid-template-columns:1fr 1fr}.win{grid-template-columns:1fr}.win .sb{display:none}}
+@media(prefers-reduced-motion:reduce){.sp,.skel{animation:none}}
+</style>
+</head>
+<body>
+<header class="top"><b>Corva UI board</b><nav><a href="#palette">Palette</a><a href="#type">Type &amp; space</a><a href="#screens">Screens</a><a href="#pill">Pill</a><a href="#feedback">Feedback</a><a href="#works">What works</a></nav>
+<div class="sw" role="group" aria-label="Theme"><button aria-pressed="true" data-t="light">Light</button><button aria-pressed="false" data-t="dark">Dark</button></div></header>
+<main>
+
+<section>
+<h1>One blue, two surfaces, three signals.</h1>
+<p class="lead">Everything below follows one rule: if it is not needed to read, act or understand, it is not there. Toggle Light and Dark above. Tell me what to change by section and card name (for example "Pill / Working: say 'Thinking'").</p>
+</section>
+
+<section id="palette">
+<h2>Palette</h2><p class="lead">Neutrals do the work. Blue appears only on the one action that matters and on selection. Green, amber and red appear only to report something.</p>
+<h3>Neutrals</h3>
+<div class="grid g5">
+<div class="sw-c"><i style="background:var(--bg)"></i><div><b>Window</b><span>#f5f5f7 · #1c1c1e</span><p class="note">Behind everything</p></div></div>
+<div class="sw-c"><i style="background:var(--panel)"></i><div><b>Surface</b><span>#ffffff · #1c1c1e</span><p class="note">Main panel, cards, dialogs</p></div></div>
+<div class="sw-c"><i style="background:var(--sunk)"></i><div><b>Sunk</b><span>#f5f5f7 · #2c2c2e</span><p class="note">Inputs, quiet fills</p></div></div>
+<div class="sw-c"><i style="background:var(--line)"></i><div><b>Line</b><span>#e5e5ea · #3a3a3c</span><p class="note">1px borders only</p></div></div>
+<div class="sw-c"><i style="background:var(--muted)"></i><div><b>Muted text</b><span>#6e6e73 · #98989d</span><p class="note">Hints, timestamps</p></div></div>
+</div>
+<h3>Accent and signals</h3>
+<div class="grid g5">
+<div class="sw-c"><i style="background:var(--accent)"></i><div><b>Blue (accent)</b><span>#0071e3 · #0a84ff</span><p class="note">Primary button, selection, "needs you" pill</p></div></div>
+<div class="sw-c"><i style="background:var(--good)"></i><div><b>Green</b><span>#1a7f3c · #6be3a0</span><p class="note">Done, connected</p></div></div>
+<div class="sw-c"><i style="background:var(--warn)"></i><div><b>Amber</b><span>#8a5a00 · #f0c067</span><p class="note">Waiting on you, caution</p></div></div>
+<div class="sw-c"><i style="background:var(--bad)"></i><div><b>Red</b><span>#c0262d · #ff8a84</span><p class="note">Failed, stop, delete</p></div></div>
+<div class="sw-c"><i style="background:#000"></i><div><b>Pill black</b><span>#000000</span><p class="note">Always black, to merge with the notch</p></div></div>
+</div>
+<h3>Alternatives to react to</h3>
+<div class="grid g4">
+<div class="card"><div style="display:flex;gap:6px"><i style="width:28px;height:28px;border-radius:50%;background:#0071e3"></i><i style="width:28px;height:28px;border-radius:50%;background:#1a1a1a"></i></div><p style="margin-top:8px"><b>A · Azure (now)</b></p><p class="note">Blue accent, near-black neutrals. Apple-like.</p></div>
+<div class="card"><div style="display:flex;gap:6px"><i style="width:28px;height:28px;border-radius:50%;background:#1a1a1a"></i><i style="width:28px;height:28px;border-radius:50%;background:#8e8e93"></i></div><p style="margin-top:8px"><b>B · Mono</b></p><p class="note">No colour at all. Black primary buttons; colour only for red/green signals.</p></div>
+<div class="card"><div style="display:flex;gap:6px"><i style="width:28px;height:28px;border-radius:50%;background:#0a8f84"></i><i style="width:28px;height:28px;border-radius:50%;background:#1a1a1a"></i></div><p style="margin-top:8px"><b>C · Teal</b></p><p class="note">Calmer, slightly more distinctive.</p></div>
+<div class="card"><div style="display:flex;gap:6px"><i style="width:28px;height:28px;border-radius:50%;background:#2f6fed"></i><i style="width:28px;height:28px;border-radius:50%;background:#e8eefc"></i></div><p style="margin-top:8px"><b>D · Soft blue</b></p><p class="note">Tinted surfaces instead of grey. Friendlier, less stark.</p></div>
+</div>
+</section>
+
+<section id="type">
+<h2>Type and spacing</h2><p class="lead">The system font on every platform (San Francisco on Mac, Segoe on Windows). No custom font to load.</p>
+<div class="grid g2">
+<div class="card"><div style="font-size:30px;font-weight:600;letter-spacing:-.02em">Good afternoon</div><p class="note">Title · 30 / 600 (home greeting only)</p><div style="font-size:21px;font-weight:600;margin-top:12px">Agents</div><p class="note">Heading · 21 / 600</p><div style="margin-top:12px">Open Notes and write down my to-do list</div><p class="note">Body · 15 / 400</p><div class="note" style="margin-top:12px">6m ago · Practice mode</div><p class="note">Small · 12.5 / 400, muted</p></div>
+<div class="card"><table><tr><th>Token</th><th>Value</th><th>Used for</th></tr><tr><td>Space</td><td>4 · 8 · 12 · 16 · 24</td><td>Only these five</td></tr><tr><td>Radius</td><td>8 · 12 · 20 · pill</td><td>Buttons · cards · panels · inputs</td></tr><tr><td>Border</td><td>1px line</td><td>Instead of shadows</td></tr><tr><td>Shadow</td><td>One</td><td>Floating things only (dialog, pill panel, toast)</td></tr><tr><td>Motion</td><td>150–300ms ease</td><td>Off with Reduce Motion</td></tr></table></div>
+</div>
+</section>
+
+<section id="screens">
+<h2>Screens</h2><p class="lead">Three places: the window, the pill, and nothing else. Sidebar, one main panel, and a Computer drawer that is closed until you ask.</p>
+<h3>1 · Home (no chat yet)</h3>
+<div class="win"><div class="sb"><b style="font-size:13px;padding:4px 10px">Corva</b><div class="bt">New chat</div><div class="it">Agents</div><div class="it">Automations</div><div class="it">Search</div><h4>Recents</h4><div class="it on">Open Notes and write…</div><div class="it">Find my newest email…</div></div>
+<div class="mn"><div class="hd">Corva / Chats / New chat</div><div class="bd"><b>Good afternoon</b><span class="note">What would you like done?</span><div class="list"><div>Open Notes and write down my to-do list</div><div>Find my newest email and tell me what it says</div><div>Check this document for mistakes</div></div></div><div class="cmp">Tell Corva what you would like done… <i></i></div></div></div>
+<h3>2 · Chat while working</h3>
+<div class="win"><div class="sb"><b style="font-size:13px;padding:4px 10px">Corva</b><div class="bt">New chat</div><div class="it">Agents</div><div class="it">Automations</div><div class="it">Search</div><h4>Recents</h4><div class="it on">Open Notes and write…</div></div>
+<div class="mn"><div class="hd">Corva / Chats / Open Notes and write…</div><div class="bd" style="place-content:start stretch;text-align:left;padding:10px 0"><div class="msg me">Open Notes and write down my to-do list</div><div class="msg ai">I will open Notes, make a new note and type your list. Nothing is sent or deleted.</div><div class="msg ai"><span class="sp" style="border-color:#8884;border-top-color:var(--ink);display:inline-block;vertical-align:-2px;margin-right:6px"></span>Working · step 2 of 3</div></div><div class="cmp">Message… <i style="background:var(--bad)"></i></div></div></div>
+</section>
+
+<section id="pill">
+<h2>The pill</h2><p class="lead">A small black shape at the top of the screen. It speaks in one word. Click it or press Option+Space for the panel.</p>
+<div class="grid g4">
+<div class="stage"><div class="bar"></div><div class="pill"><span class="m"></span></div><span class="cap">Idle · mark only</span></div>
+<div class="stage"><div class="bar"></div><div class="pill busy"><span class="m"></span>Working<span class="sp"></span></div><span class="cap">Working · spinner</span></div>
+<div class="stage"><div class="bar"></div><div class="pill need"><span class="m"></span>Needs you</div><span class="cap">Needs you · blue, soft chime</span></div>
+<div class="stage"><div class="bar"></div><div class="pill done"><span class="m"></span>Done ✓</div><span class="cap">Done · 2s, then back to idle</span></div>
+</div>
+<h3>Opened</h3>
+<div class="grid g3">
+<div class="stage" style="padding-bottom:16px"><div class="bar"></div><div class="pill" style="min-width:150px"><span class="m"></span></div><div class="panel"><div class="bd">What can I help with?</div><div class="in"><i></i><span>Ask Corva…</span><i class="go"></i></div></div><span class="cap">Empty</span></div>
+<div class="stage" style="padding-bottom:16px"><div class="bar"></div><div class="pill busy"><span class="m"></span>Working<span class="sp"></span></div><div class="panel"><div style="padding:10px 12px;display:grid;gap:6px"><div class="msg me" style="margin:0 0 0 auto">Tidy my desktop</div><div class="msg ai" style="margin:0">Moving 14 files into a Sorted folder.</div></div><div class="in"><i></i><span>Ask Corva…</span><i class="go" style="background:var(--bad)"></i></div></div><span class="cap">Working · send becomes Stop</span></div>
+<div class="stage" style="padding-bottom:16px"><div class="bar"></div><div class="pill need"><span class="m"></span>Needs you</div><div class="panel"><div style="padding:12px;display:grid;gap:8px;font-size:12.5px"><b>Move 14 files?</b><span class="note">They go to Desktop/Sorted. Nothing is deleted.</span><div style="display:flex;gap:6px"><span class="btn p">Allow</span><span class="btn">Not now</span></div></div><div class="in"><i></i><span>Ask Corva…</span><i class="go"></i></div></div><span class="cap">Asking · one question, two buttons</span></div>
+</div>
+</section>
+
+<section id="feedback">
+<h2>Feedback: prompts, messages, notifications</h2><p class="lead">Seven kinds, each with one job and one place. Pick the smallest one that does the job.</p>
+
+<div class="grid g3">
+<div class="card fb"><b>1 · Toast</b><span class="note">Confirms a small thing you just did.</span><div class="toast">Saved Researcher</div><p class="note"><b>Where:</b> bottom centre. <b>Lasts:</b> 3s, then fades. <b>Action:</b> none, or one "Undo". <b>Sound:</b> none.</p></div>
+<div class="card fb"><b>2 · Status line</b><span class="note">What Corva is doing right now. Replaces spinners and "please wait".</span><div><span class="dot" style="background:var(--accent)"></span>Working · step 2 of 3</div><div><span class="dot" style="background:var(--good)"></span>Done · 3 steps</div><div><span class="dot" style="background:var(--bad)"></span>Stopped · you pressed Stop</div><p class="note"><b>Where:</b> in the chat and in the pill. <b>Sound:</b> chime on done.</p></div>
+<div class="card fb"><b>3 · Banner</b><span class="note">Something is wrong and there is a fix.</span><div class="banner bad">Corva is not running.<u>Try again</u></div><div class="banner warn">Screen access is off.<u>Open Settings</u></div><p class="note"><b>Where:</b> top of the panel. <b>Lasts:</b> until fixed. <b>Rule:</b> always one verb button.</p></div>
+<div class="card fb"><b>4 · Ask (approval)</b><span class="note">Needs a yes before anything risky.</span><div class="ask"><b>Send this email to Sam?</b><span class="note">Subject: Lunch Thursday</span><div class="r"><span class="btn p">Send</span><span class="btn">Not now</span></div></div><p class="note"><b>Where:</b> inline in the chat, and as the pill. <b>Rule:</b> the safe choice is never the blue one for destructive asks.</p></div>
+<div class="card fb"><b>5 · Dialog</b><span class="note">Confirms something you cannot undo.</span><div class="dlg"><b>Delete "Researcher"?</b><span class="note">Its 4 chats stay. This cannot be undone.</span><div class="r"><span class="btn">Cancel</span><span class="btn d">Delete</span></div></div><p class="note"><b>Rule:</b> only for deleting or paying. Esc cancels.</p></div>
+<div class="card fb"><b>6 · Empty and loading</b><span class="note">Nothing here yet, or on its way.</span><div class="emp"><b>No automations yet</b>Save a request you do often.<span class="btn" style="margin:8px auto 0;width:fit-content">New automation</span></div><div style="display:grid;gap:8px"><div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div></div><p class="note"><b>Rule:</b> an empty state always names the next step.</p></div>
+</div>
+
+<div class="grid g3" style="margin-top:14px">
+<div class="card fb"><b>7 · Field error</b><span class="note">Next to the thing that is wrong.</span><div class="field"><input value="ws://localhost"><small>Use ws://127.0.0.1:8765/v1/session</small></div><p class="note"><b>Rule:</b> says how to fix it, not what failed.</p></div>
+<div class="card" style="grid-column:span 2"><b>Sounds</b> <span class="tag">from FaceUnlock</span><table style="margin-top:8px"><tr><th>Moment</th><th>Sound</th><th>Feel</th></tr><tr><td>Pill opens / closes</td><td>open / retract</td><td>soft, short</td></tr><tr><td>Needs you</td><td>notice</td><td>one chime, once</td></tr><tr><td>Task done</td><td>unlock</td><td>the success tone</td></tr><tr><td>Pointer over the pill</td><td>hover</td><td>barely there</td></tr></table><p class="note" style="margin-top:8px">One switch and one volume in Settings. Silent by default if you prefer: say so.</p></div>
+</div>
+</section>
+
+<section id="works">
+<h2>Key features and what is proven</h2><p class="lead">So you know what is solid and what still needs a real-world check before the UI is called finished.</p>
+<div class="card"><table>
+<tr><th>Feature</th><th>Status</th><th>How I know</th></tr>
+<tr><td>Chat, plan, approve or refuse, stop</td><td class="ok">Works</td><td>Reducer and brain tests; seen in the real app against the demo brain</td></tr>
+<tr><td>Agents and automations (create, edit, run)</td><td class="ok">Works</td><td>Storage tests; used in the browser demo</td></tr>
+<tr><td>Pill: open, close, Esc, Option+Space</td><td class="part">Partly checked</td><td>Opens and closes in the real app; Option+Space not yet pressed by me</td></tr>
+<tr><td>Pill states (working, needs you, done)</td><td class="part">Partly checked</td><td>Working seen; "needs you" and "done" not yet seen in the real app</td></tr>
+<tr><td>Voice (microphone)</td><td class="no">Untested</td><td>Needs Speech and Microphone permission on your Mac</td></tr>
+<tr><td>Sounds</td><td class="no">Untested by ear</td><td>Files play from code; I cannot listen</td></tr>
+<tr><td>Real computer control (clicks, typing)</td><td class="no">Blocked here</td><td>Brain needs Screen Recording permission, which you must grant</td></tr>
+<tr><td>Light and dark</td><td class="ok">Works</td><td>Both seen</td></tr>
+<tr><td>Windows and Linux</td><td class="no">Never run</td><td>Only built on macOS</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>What I need from you</h2>
+<div class="card"><p><b>Tell me, by name:</b></p><ol style="margin:8px 0 0 18px;padding:0;line-height:1.9"><li>Palette: keep A, or pick B, C or D.</li><li>Feedback: which of the seven kinds to drop, merge or reword (for example "merge Status line into the pill only").</li><li>Sounds: keep, make them quieter, or off by default.</li><li>Pill: keep the word labels, or use only an icon and colour.</li><li>Anything on the screens you would move or remove.</li></ol></div>
+</section>
+</main>
+<script>
+document.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{document.documentElement.dataset.theme=b.dataset.t;document.querySelectorAll('.sw button').forEach(x=>x.setAttribute('aria-pressed',x===b))})
+</script>
+</body>
+</html>
