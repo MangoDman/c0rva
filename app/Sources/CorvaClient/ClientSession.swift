@@ -18,6 +18,9 @@ public struct SessionConfig {
     public var captureMode: CaptureMode = .defaultMode
     /// Ask before sending, deleting, paying or entering credentials. Off: never ask.
     public var confirmations = true
+    /// An interface (the Corva desktop app) shows confirmation questions itself and answers with `answerConfirm`:
+    /// the client neither shows its own nor replies on its own.
+    public var deferConfirm = false
     /// How long the confirmation pill waits before answering no. The brain's
     /// countdown is a backstop (it keeps the request open longer); Settings
     /// picks this shorter one. 10 matches the old hard cap.
@@ -519,6 +522,12 @@ public final class ClientSession {
 
     public func taskAction(_ type: String, id: String) { send(type, ["task_id": id]) }
 
+    /// The interface's answer to a confirmation question (see `SessionConfig.deferConfirm`).
+    public func answerConfirm(_ id: String, approved: Bool) { send(EventType.confirmReply, ConfirmReply(confirmID: id, approved: approved)) }
+
+    /// Any other event an interface sends to the brain (memory, routines, answers...), with this session's id.
+    public func forward(_ type: String, _ data: JSONValue) { send(type, data) }
+
     /// Planner context from the local memory ("" clears it on the brain).
     public func setMemory(_ text: String) {
         send(EventType.memorySet, ["text": text.prefixScalars(WireLimits.memoryChars)])  // the brain refuses longer
@@ -925,6 +934,7 @@ public final class ClientSession {
     }
 
     func confirm(_ r: ConfirmRequest) {
+        if config.deferConfirm { events.log("confirmation \(r.confirm_id) waits for the interface"); return }
         if let o = overlay {
             o.model.requestConfirm(id: r.confirm_id, summary: r.summary,
                                    countdown: Self.confirmWait(requested: r.countdown_s, limit: confirmCountdown))

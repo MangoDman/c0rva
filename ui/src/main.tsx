@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/geist'
-import { Badge, Button, Field, Icon, IconButton, Input, Modal, Segmented, Select, TextArea, toast, Toasts } from './kit'
+import { Badge, Button, Field, Icon, IconButton, Input, Modal, Segmented, Select, Slider, Switch, Tabs, TextArea, toast, Toasts } from './kit'
 import { DEFAULT_URL, DEMO, native, rememberBrief, useBrain, type Mode } from './brain'
 import { BUILTIN, dueAutos, hue, loadAgents, loadAutos, loadFeed, loadThreads, saveAgents, saveAutos, saveFeed, saveThreads, uid, type Agent, type Automation, type Thread } from './agents'
 import { Avatar, Composer, Empty, Feed } from './chat'
@@ -136,15 +136,43 @@ function Search({ close, threads, agents, open, chat }: { close: () => void; thr
     <div className="cmdlist">{rows.map((r, i) => <button key={r.k} type="button" className={i === at ? 'on' : ''} onMouseEnter={() => setAt(i)} onClick={r.run}><span>{r.text}</span><small>{r.note}</small></button>)}{!rows.length && <p className="muted pad">Nothing matches.</p>}</div></Modal>
 }
 
+const ACCENTS: [string, string, string][] = [['blue', 'Blue', '#0a84ff'], ['teal', 'Teal', '#12b5a6'], ['green', 'Green', '#30b455'], ['orange', 'Orange', '#ff7a1a'], ['rose', 'Rose', '#ff375f'], ['graphite', 'Graphite', '#6e6e73']]
+/** Apply and remember a look setting on this window; other windows pick it up from storage. */
+export function setLook(key: 'accent' | 'haze' | 'density' | 'glass', v: string) { keep(`corva-${key}`, v); document.documentElement.dataset[key] = v }
+
+/** Whether the computer engine (screen, mouse, keyboard, accessibility) is part of this app, and what it may use. */
+function Engine() {
+  const [st, setSt] = useState<{ found: boolean } | null>(null); const [report, setReport] = useState(''); const [busy, setBusy] = useState(false)
+  useEffect(() => { if (native) void import('@tauri-apps/api/core').then(c => c.invoke<{ found: boolean }>('engine_status')).then(setSt, () => setSt({ found: false })) }, [])
+  if (!native) return <p className="muted">The computer engine runs in the Corva app. This page only shows chat.</p>
+  const check = async () => { setBusy(true); try { const c = await import('@tauri-apps/api/core'); setReport(await c.invoke<string>('engine_doctor')) } catch (e) { setReport(String(e)) } finally { setBusy(false) } }
+  return <Field label="Computer engine" hint="Lets Corva see the screen and use the mouse and keyboard, with the same safety checks as the Corva Mac app.">
+    <div className="row2"><span>{st == null ? 'Looking…' : st.found ? 'Installed' : 'Not installed. Chat and plans work; nothing acts on your computer.'}</span>{st?.found && <Button onClick={() => void check()} disabled={busy}>{busy ? 'Checking…' : 'Check permissions'}</Button>}</div>
+    {report && <pre className="report">{report}</pre>}</Field>
+}
+
 function Settings({ close, name, setName, url, setUrl }: { close: () => void; name: string; setName: (n: string) => void; url: string; setUrl: (u: string) => void }) {
-  const [theme, setTheme] = useState(() => store('corva-theme', 'system')); const [snd, setSnd] = useState(soundOn()); const [vol, setVol] = useState(soundVolume()); const [glass, setGlass] = useState(() => store('corva-glass', 'off')); const [draft, setDraft] = useState(url); const [me, setMe] = useState(name)
+  const [tab, setTab] = useState<'general' | 'look' | 'sound' | 'connect'>('general')
+  const [theme, setTheme] = useState(() => store('corva-theme', 'system')); const [accent, setAccent] = useState(() => store('corva-accent', 'blue')); const [haze, setHaze] = useState(() => store('corva-haze', 'soft')); const [density, setDensity] = useState(() => store('corva-density', 'compact'))
+  const [snd, setSnd] = useState(soundOn()); const [vol, setVol] = useState(soundVolume()); const [glass, setGlass] = useState(() => store('corva-glass', 'off') === 'on'); const [draft, setDraft] = useState(url); const [me, setMe] = useState(name)
   return <Modal title="Settings" onClose={close}>
-    <Field label="Your name"><Input value={me} onChange={e => setMe(e.target.value)} onBlur={() => setName(me.trim())} maxLength={60} /></Field>
-    <Field label="Look"><Segmented label="Look" value={theme} onChange={t => { setTheme(t); applyTheme(t) }} options={[{ value: 'light', label: 'Day' }, { value: 'dark', label: 'Night' }, { value: 'system', label: 'Automatic' }]} /></Field>
-    <Field label="Sound effects" hint="Soft sounds when the ask bar opens, asks for you, and finishes."><div className="volume"><Segmented label="Sound effects" value={snd ? 'on' : 'off'} onChange={v => { setSnd(v === 'on'); setSound(v === 'on'); if (v === 'on') play('tap') }} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} /><input type="range" aria-label="Volume" min="0" max="1" step="0.05" value={vol} disabled={!snd} onChange={e => { const v = Number(e.target.value); setVol(v); setVolume(v) }} onPointerUp={() => play('tap')} /></div></Field>
-    <Field label="Frosted glass" hint="Soft, see-through dialogs and menus."><Segmented label="Frosted glass" value={glass} onChange={g => { setGlass(g); keep('corva-glass', g); document.documentElement.dataset.glass = g }} options={[{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }]} /></Field>
-    <Field label="Brain address" hint="Start the brain with `corva serve`. Use `demo` to try things with nothing running."><Input value={draft} onChange={e => setDraft(e.target.value)} /></Field>
-    <footer><span className="grow" /><Button variant="primary" disabled={draft === url} onClick={() => { setUrl(draft); toast('Brain address saved'); close() }}>Save address</Button></footer></Modal>
+    <Tabs label="Settings sections" value={tab} onChange={setTab} tabs={[{ value: 'general', label: 'General' }, { value: 'look', label: 'Appearance' }, { value: 'sound', label: 'Sound' }, { value: 'connect', label: 'Connection' }]} />
+    <div className="settings-tab">
+      {tab === 'general' && <><Field label="Your name" hint="Used in the greeting."><Input value={me} onChange={e => setMe(e.target.value)} onBlur={() => setName(me.trim())} maxLength={60} /></Field>
+        <Field label="Mode" hint="Practice plans every step and posts nothing. Show me explains each step and never acts."><span className="muted">Choose it under the message box in any chat.</span></Field></>}
+      {tab === 'look' && <>
+        <Field label="Theme"><Segmented label="Theme" value={theme} onChange={t => { setTheme(t); applyTheme(t) }} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'Automatic' }]} /></Field>
+        <Field label="Colour" hint="Changes the orb, the haze, the glows and buttons together."><div className="swatches" role="radiogroup" aria-label="Colour">{ACCENTS.map(([k, label, c]) => <button key={k} type="button" role="radio" aria-checked={accent === k} aria-label={label} title={label} className={accent === k ? 'on' : ''} style={{ ['--sw' as string]: c }} onClick={() => { setAccent(k); setLook('accent', k) }} />)}</div></Field>
+        <Field label="Haze" hint="The soft light behind your conversation."><Segmented label="Haze" value={haze} onChange={h => { setHaze(h); setLook('haze', h) }} options={[{ value: 'off', label: 'Off' }, { value: 'soft', label: 'Soft' }, { value: 'rich', label: 'Rich' }]} /></Field>
+        <Field label="Density" hint="Compact fits more on screen."><Segmented label="Density" value={density} onChange={d => { setDensity(d); setLook('density', d) }} options={[{ value: 'compact', label: 'Compact' }, { value: 'comfortable', label: 'Comfortable' }]} /></Field>
+        <div className="row2"><div><b>Frosted glass</b><small>Soft, see-through dialogs and menus.</small></div><Switch label="Frosted glass" checked={glass} onChange={g => { setGlass(g); setLook('glass', g ? 'on' : 'off') }} /></div></>}
+      {tab === 'sound' && <><div className="row2"><div><b>Sound effects</b><small>Soft sounds when the ask bar opens, asks for you, and finishes.</small></div><Switch label="Sound effects" checked={snd} onChange={v => { setSnd(v); setSound(v); if (v) play('tap') }} /></div>
+        <Field label="Volume"><Slider label="Volume" value={vol} disabled={!snd} onChange={v => { setVol(v); setVolume(v) }} /></Field>
+        <Button onClick={() => play('done')} disabled={!snd}>Play a sound</Button></>}
+      {tab === 'connect' && <Engine />}
+      {tab === 'connect' && <Field label="Brain address" hint="Start the brain with `corva serve`. Use `demo` to try things with nothing running."><Input value={draft} onChange={e => setDraft(e.target.value)} /></Field>}
+    </div>
+    {tab === 'connect' && <footer><span className="grow" /><Button variant="primary" disabled={draft === url} onClick={() => { setUrl(draft); toast('Brain address saved'); close() }}>Save address</Button></footer>}</Modal>
 }
 
 if (native) { document.documentElement.classList.add('native'); void import('@tauri-apps/api/core').then(c => c.invoke('app_theme', { theme: store('corva-theme', 'system') })) }

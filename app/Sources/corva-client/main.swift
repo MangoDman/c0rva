@@ -25,7 +25,7 @@ struct Args {
 
     init(_ argv: [String]) {
         var i = 0
-        let flagNames: Set<String> = ["overlay", "drive-consent", "json", "no-capture", "help", "no-ax", "sheet", "in-app-frame", "full-display", "live", "speak", "rect"]
+        let flagNames: Set<String> = ["overlay", "drive-consent", "json", "no-capture", "help", "no-ax", "sheet", "in-app-frame", "full-display", "live", "speak", "rect", "no-overlay"]
         while i < argv.count {
             let a = argv[i]
             if a.hasPrefix("--") {
@@ -59,6 +59,7 @@ struct Args {
 let usage = """
 usage: corva-client <command> [options]
   connect       stream to a brain and execute its commands
+  engine        the same, driven by an interface over stdin and stdout (JSON lines)
   act           run command lines locally, no brain
   ax            print an app's accessibility tree
   locate        print an element's center in frame pixels
@@ -123,6 +124,8 @@ case "doctor":
     Doctor.run()
 case "connect":
     Connect.run(args)
+case "engine":
+    Engine.run(args)
 case "overlay-demo":
     OverlayDemo.run(args)
 case "draw-shots":

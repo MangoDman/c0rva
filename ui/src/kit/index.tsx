@@ -16,7 +16,7 @@ export function Button({ variant = 'secondary', icon, loading = false, disabled,
 
 /** A button that is only an icon. `label` is required: it is the accessible name and the tooltip. */
 export function IconButton({ icon, label, variant = 'ghost', size = 18, className, ...rest }: { icon: IconName; label: string; size?: number } & Omit<ButtonProps, 'children' | 'icon'>) {
-  return <Button variant={variant} className={cx('k-icon', className)} aria-label={label} title={label} {...rest}><Icon name={icon} size={size} /></Button>
+  return <Button variant={variant} className={cx('k-icon', className)} aria-label={label} data-tip={label} {...rest}><Icon name={icon} size={size} /></Button>
 }
 
 /* ---------- Segmented control ---------- */
@@ -109,3 +109,5 @@ export function Ring({ parts, label, value, size = 112 }: { parts: [number, stri
   return <div className="k-ring" style={{ width: size }} role="img" aria-label={`${label}: ${parts.map(([n]) => n).join(', ')}`}><svg viewBox="0 0 112 112" width={size} height={size}><circle className="k-track" cx="56" cy="56" r={R} />
     {total > 0 && parts.filter(([n]) => n > 0).map(([n, c], i) => { const len = (n / total) * C; const el = <circle key={i} cx="56" cy="56" r={R} stroke={c} strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-at} />; at += len; return el })}</svg><div><b>{value}</b><small>{label}</small></div></div>
 }
+
+export * from './extra'

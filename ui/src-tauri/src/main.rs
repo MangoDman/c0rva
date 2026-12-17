@@ -7,6 +7,8 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::process::Command;
 use tokio::sync::mpsc;
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 
@@ -26,9 +28,90 @@ fn loopback(raw: &str) -> Result<url::Url, String> {
     Ok(u)
 }
 
+
+/// The Corva computer engine: the native client (screen capture, mouse and keyboard, accessibility, safety, the
+/// on-screen pointer and drawings) as a helper program. When it is installed, every session runs through it, so
+/// the interface gets everything the brain and the client can do. Without it the interface still talks to the brain
+/// (chat, plans, approvals), but nothing acts on the computer.
+fn engine_path() -> Option<std::path::PathBuf> {
+    if let Ok(p) = std::env::var("CORVA_ENGINE") {
+        if p == "off" { return None; }
+        let p = std::path::PathBuf::from(p);
+        if p.is_file() { return Some(p); }
+    }
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    for rel in ["../Resources/corva-client", "corva-client"] { let c = dir.join(rel); if c.is_file() { return Some(c); } }
+    // Development: the Swift release build inside this repository.
+    let mut d = dir.to_path_buf();
+    for _ in 0..12 { let c = d.join("app/.build/release/corva-client"); if c.is_file() { return Some(c); } if !d.pop() { break; } }
+    None
+}
+
+#[tauri::command]
+fn engine_status() -> serde_json::Value {
+    match engine_path() { Some(p) => serde_json::json!({ "found": true, "path": p.to_string_lossy() }), None => serde_json::json!({ "found": false }) }
+}
+
+/// What the engine can use on this computer: screen recording, accessibility, input monitoring, displays.
+#[tauri::command]
+async fn engine_doctor() -> Result<String, String> {
+    let p = engine_path().ok_or("The computer engine is not installed with this app.")?;
+    let out = tokio::time::timeout(std::time::Duration::from_secs(20), Command::new(p).arg("doctor").output()).await
+        .map_err(|_| "the check took too long".to_string())?.map_err(|e| e.to_string())?;
+    Ok(String::from_utf8_lossy(&out.stdout).to_string())
+}
+
+/// Run one session through the engine. The first frame the interface sends is `session.create`; its mode picks the
+/// engine's mode, and the engine makes the session itself. Everything the brain sends comes back as `brain://message`.
+fn run_engine(app: AppHandle, label: String, engine: std::path::PathBuf, url: String, mut rx: mpsc::UnboundedReceiver<String>) {
+    tauri::async_runtime::spawn(async move {
+        let mode = loop {
+            match rx.recv().await {
+                Some(f) => if let Ok(v) = serde_json::from_str::<serde_json::Value>(&f) {
+                    if v["type"] == "session.create" { break v["data"]["mode"].as_str().unwrap_or("dry-run").to_string(); }
+                },
+                None => return,
+            }
+        };
+        let mode = if mode == "guide" { "guide" } else { "dry-run" };
+        let mut cmd = Command::new(engine);
+        cmd.args(["engine", "--brain", &url, "--mode", mode]);
+        if label != "main" { cmd.arg("--no-overlay"); } // one on-screen pointer, not two
+        cmd.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).kill_on_drop(true);
+        let mut child = match cmd.spawn() { Ok(c) => c, Err(e) => { let _ = app.emit_to(label.as_str(), "brain://error", format!("could not start the computer engine: {e}")); let _ = app.emit_to(label.as_str(), "brain://closed", ()); return; } };
+        let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else { return };
+        let mut lines = BufReader::new(stdout).lines();
+        loop {
+            tokio::select! {
+                out = rx.recv() => match out {
+                    Some(f) => { if stdin.write_all(f.as_bytes()).await.is_err() || stdin.write_all(b"\n").await.is_err() { break; } }
+                    None => break,
+                },
+                line = lines.next_line() => match line {
+                    Ok(Some(l)) => {
+                        if serde_json::from_str::<serde_json::Value>(&l).map(|v| v["type"] == "engine.closed").unwrap_or(false) { break; }
+                        let _ = app.emit_to(label.as_str(), "brain://message", l);
+                    }
+                    _ => break,
+                },
+            }
+        }
+        let _ = child.kill().await;
+        let _ = app.emit_to(label.as_str(), "brain://closed", ());
+    });
+}
+
 #[tauri::command]
 async fn brain_connect(app: AppHandle, window: WebviewWindow, relay: State<'_, Relay>, url: String) -> Result<(), String> {
     let target = loopback(&url)?;
+    if let Some(engine) = engine_path() {
+        let (tx, rx) = mpsc::unbounded_channel::<String>();
+        let label = window.label().to_string();
+        relay.0.lock().unwrap().insert(label.clone(), tx); // replaces, and so ends, this window's earlier session
+        run_engine(app, label, engine, target.to_string(), rx);
+        return Ok(());
+    }
     let (stream, _) = connect_async(target.as_str()).await.map_err(|e| format!("could not reach the brain: {e}. Start it with: corva serve"))?;
     let (mut sink, mut source) = stream.split();
     let (tx, mut rx) = mpsc::unbounded_channel::<String>();
@@ -119,7 +202,7 @@ fn main() {
             app.global_shortcut().on_shortcut(hotkey, move |_, _, ev| { if ev.state() == ShortcutState::Pressed { let _ = companion_toggle(handle.clone()); } })?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, app_theme, companion_toggle, companion_height, companion_hide, companion_open_main])
+        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, app_theme, companion_toggle, companion_height, companion_hide, companion_open_main])
         .run(tauri::generate_context!())
         .expect("error while running Corva");
 }

@@ -16,7 +16,7 @@ describe('Button', () => {
 })
 
 describe('IconButton', () => {
-  it('uses the label as its accessible name and tooltip', () => { render(<IconButton icon="close" label="Close panel" />); const b = screen.getByRole('button', { name: 'Close panel' }); expect(b.getAttribute('title')).toBe('Close panel') })
+  it('uses the label as its accessible name and tooltip', () => { render(<IconButton icon="close" label="Close panel" />); const b = screen.getByRole('button', { name: 'Close panel' }); expect(b.getAttribute('data-tip')).toBe('Close panel') })
 })
 
 describe('Icon', () => {
@@ -96,4 +96,15 @@ describe('Avatar, Badge, Empty, Ring', () => {
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe('checked: 3, 0, 3'); expect(container.querySelectorAll('circle:not(.k-track)')).toHaveLength(2)
   })
   it('Ring with nothing in it draws only the track', () => { const { container } = render(<Ring label="x" value={0} parts={[[0, 'a']]} />); expect(container.querySelectorAll('circle:not(.k-track)')).toHaveLength(0) })
+})
+
+import { Switch, Slider, Tabs, Progress, Skeleton, Chip, CodeBlock } from './index'
+describe('more controls', () => {
+  it('Switch toggles and reports its state', () => { const f = vi.fn(); render(<Switch checked={false} onChange={f} label="Sound" />); const s = screen.getByRole('switch', { name: 'Sound' }); expect(s.getAttribute('aria-checked')).toBe('false'); fireEvent.click(s); expect(f).toHaveBeenCalledWith(true) })
+  it('Slider is named, reports numbers and can be disabled', () => { const f = vi.fn(); render(<Slider value={0.5} onChange={f} label="Volume" />); const s = screen.getByRole('slider', { name: 'Volume' }); fireEvent.change(s, { target: { value: '0.8' } }); expect(f).toHaveBeenCalledWith(0.8) })
+  it('Tabs select by click and move with arrows, wrapping', () => { const f = vi.fn(); render(<Tabs label="Settings" value="a" onChange={f} tabs={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} />); expect(screen.getByRole('tab', { name: 'A' }).getAttribute('aria-selected')).toBe('true'); expect(screen.getByRole('tab', { name: 'B' }).getAttribute('tabindex')).toBe('-1'); fireEvent.keyDown(screen.getByRole('tablist'), { key: 'ArrowLeft' }); expect(f).toHaveBeenCalledWith('b'); fireEvent.click(screen.getByRole('tab', { name: 'B' })); expect(f).toHaveBeenLastCalledWith('b') })
+  it('Progress clamps its value and is indeterminate without one', () => { const { rerender } = render(<Progress value={2} label="Steps" />); expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('100'); rerender(<Progress label="Steps" />); expect(screen.getByRole('progressbar').hasAttribute('aria-valuenow')).toBe(false) })
+  it('Skeleton draws the number of lines asked for and is hidden from screen readers', () => { const { container } = render(<Skeleton lines={4} />); expect(container.querySelectorAll('i').length).toBe(4); expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true') })
+  it('Chip can be removed', () => { const f = vi.fn(); render(<Chip onRemove={f}>Mail</Chip>); fireEvent.click(screen.getByRole('button', { name: 'Remove' })); expect(f).toHaveBeenCalled() })
+  it('CodeBlock shows its language and copies', async () => { const w = vi.fn().mockResolvedValue(undefined); Object.assign(navigator, { clipboard: { writeText: w } }); render(<CodeBlock code="ls -la" lang="bash" />); expect(screen.getByText('bash')).toBeTruthy(); fireEvent.click(screen.getByRole('button', { name: 'Copy code' })); expect(w).toHaveBeenCalledWith('ls -la'); await screen.findByRole('button', { name: 'Copied' }) })
 })

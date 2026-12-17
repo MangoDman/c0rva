@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Avatar as KitAvatar, Badge, Button, Card, Collapsible, Icon, IconButton, Menu, Segmented, type IconName, type Tone } from './kit'
+import { Avatar as KitAvatar, Badge, Skeleton, toast, Button, Card, Collapsible, Icon, IconButton, Menu, Segmented, type IconName, type Tone } from './kit'
 import { Orb } from './art'
 import type { Agent } from './agents'
+import { Markdown } from './md'
+import { keep, store } from './store'
 import { stripBrief, type Item, type State, type Step } from './brain'
 
 export const Avatar = ({ a, size = 28 }: { a: Agent; size?: number }) => a.id === 'corva' ? <Orb size={size} /> : <KitAvatar name={a.name} hue={a.hue} size={size} />
@@ -9,6 +11,16 @@ export const verdictTone = (o: Step['outcome']): Tone => o === 'allow' ? 'good' 
 export const verdictWord = (o: Step['outcome']) => o === 'allow' ? 'safe' : o === 'confirm' ? 'ask first' : o === 'block' ? 'blocked' : 'checking'
 
 const SUGGEST: [IconName, string][] = [['note', 'Open Notes and write down my to-do list'], ['mail', 'Find my newest email and tell me what it says'], ['doc', 'Check this document for mistakes before I send it'], ['bulb', 'Show me how to save a PDF from this app']]
+
+const rated = (): Record<string, number> => { try { return JSON.parse(store('corva-rate', '{}')) } catch { return {} } }
+function copyText(t: string) { void navigator.clipboard?.writeText(t).then(() => toast('Copied'), () => toast('Could not copy')) }
+/** Quiet actions under an answer: copy, and say if it helped. They appear on hover or focus. */
+function Actions({ id, text, you = false }: { id: number; text: string; you?: boolean }) {
+  const [r, setR] = useState(() => rated()[id] ?? 0)
+  const rate = (v: number) => { const next = r === v ? 0 : v; setR(next); const all = rated(); if (next) all[id] = next; else delete all[id]; keep('corva-rate', JSON.stringify(all)); if (next) toast(next > 0 ? 'Thanks, noted' : 'Thanks, I will try to do better') }
+  return <div className={`acts${you ? ' you' : ''}`}><IconButton icon="copy" label="Copy" size={15} onClick={() => copyText(text)} />
+    {!you && <><IconButton icon="thumbup" label="Helpful" size={15} aria-pressed={r > 0} className={r > 0 ? 'on' : ''} onClick={() => rate(1)} /><IconButton icon="thumbdown" label="Not helpful" size={15} aria-pressed={r < 0} className={r < 0 ? 'on' : ''} onClick={() => rate(-1)} /></>}</div>
+}
 
 function Plan({ ids, steps, focus, setFocus }: { ids: string[]; steps: Step[]; focus: string; setFocus: (id: string) => void }) {
   const rows = ids.map(id => steps.find(x => x.id === id)).filter((x): x is Step => !!x)
@@ -19,19 +31,20 @@ function Plan({ ids, steps, focus, setFocus }: { ids: string[]; steps: Step[]; f
 }
 
 export function Feed({ items, s, agent, focus, setFocus, answer, stopTask, running }: { items: Item[]; s: State; agent: Agent; focus: string; setFocus: (id: string) => void; answer: (id: string, ok: boolean) => void; stopTask: (id: string) => void; running: boolean }) {
-  const end = useRef<HTMLDivElement>(null)
-  useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }) }, [items.length, running])
-  return <div className="feed" role="log" aria-live="polite">{items.map(i => {
+  const end = useRef<HTMLDivElement>(null); const box = useRef<HTMLDivElement>(null); const [away, setAway] = useState(false)
+  useEffect(() => { if (!away) end.current?.scrollIntoView?.({ block: 'end' }) }, [items.length, running, away])
+  const onScroll = () => { const el = box.current; if (el) setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 160) }
+  return <div className="feedwrap"><div className="feed" ref={box} onScroll={onScroll} role="log" aria-live="polite">{items.map(i => {
     switch (i.kind) {
-      case 'you': return <div key={i.id} className="msg you">{i.text}</div>
-      case 'say': return <div key={i.id} className="msg agent"><Orb size={26} /><p>{i.text}</p></div>
+      case 'you': return <div key={i.id} className="turn you"><div className="msg you">{i.text}</div><Actions id={i.id} text={i.text} you /></div>
+      case 'say': return <div key={i.id} className="msg agent"><Orb size={26} /><div className="body"><Markdown text={i.text} /><Actions id={i.id} text={i.text} /></div></div>
       case 'plan': return <div key={i.id} className="msg agent"><span className="gap" /><Plan ids={i.steps} steps={s.steps} focus={focus} setFocus={setFocus} /></div>
       case 'ask': return <div key={i.id} className="msg agent"><span className="gap" /><Card tone="ask" className={i.result}><div className="row"><Icon name="shield" size={18} /><b>{i.result === 'open' ? 'Can I do this?' : i.result === 'approved' ? 'You said yes' : 'You said no'}</b></div><p>{i.summary}</p>
         {i.result === 'open' ? <div className="row"><Button variant="secondary" onClick={() => answer(i.ask, false)}>Not now</Button><Button variant="primary" onClick={() => answer(i.ask, true)}>Yes, go ahead</Button><small className="muted">If you do nothing, I will not do it.</small></div> : <small className="muted">{i.result === 'approved' ? 'Okay, going ahead.' : 'Okay, I did not do it.'}</small>}</Card></div>
       case 'task': return <div key={i.id} className="status"><span className={`dot ${i.state}`} />{i.state === 'active' || i.state === 'queued' ? 'Working on it' : i.state === 'done' ? 'All done' : 'Stopped'}: {stripBrief(i.title)}{(i.state === 'active' || i.state === 'queued') && <Button variant="ghost" icon="stop" onClick={() => stopTask(i.task)}>Stop</Button>}</div>
       case 'error': return <div key={i.id} className="notice bad" role="alert">{i.text}</div>
     }
-  })}{running && <div className="msg agent"><Orb size={26} state="busy" /><p className="thinking">{s.label === 'Listening' ? 'Thinking' : s.label}…</p></div>}<div ref={end} /></div>
+  })}{running && <div className="msg agent"><Orb size={26} state="busy" /><div className="body"><p className="thinking">{s.label === 'Listening' ? 'Thinking' : s.label}…</p><Skeleton lines={2} /></div></div>}<div ref={end} /></div>{away && <button type="button" className="jump" onClick={() => { setAway(false); end.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' }) }}><Icon name="arrowdown" size={14} />Latest</button>}</div>
 }
 
 export function Empty({ name, pick }: { name: string; pick: (t: string) => void }) {
