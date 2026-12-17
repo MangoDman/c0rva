@@ -37,3 +37,21 @@ logs/
 
 # OS
 Thumbs.db
+
+# Imported app build artifacts
+runs/
+.scratch/
+.tools/
+clients/windows/packaging/out/
+*.egg-info/
+.pytest_cache/
+*.sqlite
+target/
+.build/
+app/build/
+
+# UI
+ui/node_modules/
+ui/dist/
+ui/src-tauri/target/
+ui/src-tauri/gen/

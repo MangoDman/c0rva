@@ -1,0 +1,8 @@
+{
+  "about": "Models that passed the Corva benchmark (item 395). corva models marks them 'tested with Corva'. Add an id only after it passes the benchmark.",
+  "updated": "2026-12-15",
+  "models": {
+    "openrouter": [],
+    "vercel": []
+  }
+}

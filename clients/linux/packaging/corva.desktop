@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Corva
+Comment=Open-source computer-use agent: full screen by default, Private mode for one app
+Exec=corva
+Icon=corva
+Terminal=true
+Categories=Utility;
