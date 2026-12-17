@@ -751,3 +751,14 @@ nav:not(.snav) .k-btn.nav[aria-current=page],.thread.on{background:var(--hover)!
 .ask.leave{animation:askout .21s cubic-bezier(.4,0,1,1) both!important}
 .askwrap::before{transition:opacity .2s}.askwrap:has(.ask.leave)::before{opacity:0!important}
 @media(prefers-reduced-motion:reduce){.ask.leave{animation:none;opacity:0}.ask .swap>*{transition:none}}
+
+/* Computer panel: a calm empty preview, one small caption, quieter counts. */
+.computer>.screen.empty{background:transparent;box-shadow:none;border:1px dashed var(--line);border-radius:12px;margin:10px 16px 4px}
+.computer .screen .blank{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 24px;color:var(--muted);text-align:center}
+.computer .screen .blank svg{opacity:.7}
+.computer .screen .blank p{margin:0;font-size:13px;font-weight:400;line-height:1.5;max-width:230px}
+.computer .cmeta{padding:8px 18px 10px;font-size:13px}.computer .cmeta>span:first-child{font-weight:500;color:var(--ink)}
+.computer h3.sec{font-size:12px;letter-spacing:.02em;text-transform:none}
+/* Control+Space release: settle the bar's contents, not the whole bar, so the open animation never replays. */
+.ask.rel{animation:none!important}
+.ask.rel .bar{animation:settle .6s var(--ease)}

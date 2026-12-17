@@ -20,8 +20,9 @@ export function Computer({ open, close, s, thread, focus, setFocus, stop, runnin
       <div><Icon name="shield" size={16} />Mode<span>{s.mode === 'dry-run' ? 'Practice' : s.mode === 'guide' ? 'Show me' : s.mode}</span></div>
       <div><Icon name="sparkle" size={16} />Brain<span>{s.link === 'ready' ? (s.provider || 'Connected') : 'Offline'}</span></div>
       <div><Icon name="monitor" size={16} />Screen<span>{steps.length ? 'In use' : 'Idle'}</span></div></section>
-    <h3 className="sec">Screen</h3>
-    <figure className="screen" aria-label="Planned actions on the screen">
+    <h3 className="sec">Preview</h3>
+    <figure className={`screen${placed.length === 0 ? ' empty' : ''}`} aria-label="Planned actions on the screen">
+      {placed.length === 0 ? <div className="blank"><Icon name="monitor" size={22} /><p>{s.link === 'ready' ? 'Pointer actions appear here as Corva plans them.' : 'Connect the brain to see actions.'}</p></div> : <>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${placed.length} planned pointer actions`}>
         <rect width={W} height={H} className="wall" /><rect width={W} height="30" className="bar" />
         <circle cx="18" cy="15" r="5" className="dot" /><rect x="38" y="10" width="70" height="10" rx="5" className="dot" /><rect x={W - 110} y="10" width="86" height="10" rx="5" className="dot" />
@@ -32,7 +33,7 @@ export function Computer({ open, close, s, thread, focus, setFocus, stop, runnin
           <circle r={focus === p.id ? 30 : 22} fill={colour(p.outcome)} opacity=".18" /><circle r="14" fill={colour(p.outcome)} /><text y="5" textAnchor="middle">{i + 1}</text></g>)}
       </svg>
       {(() => { const at = placed.find(p => p.id === focus) ?? placed.at(-1); return at ? <AgentCursor x={`${(at.x! / W) * 100}%`} y={`${(at.y! / H) * 100}%`} clicking={running} /> : null })()}
-      {placed.length === 0 && <figcaption>{s.link === 'ready' ? 'Pointer actions appear here as Corva plans them.' : 'Connect the brain to see actions.'}</figcaption>}
+      </>}
     </figure>
     <h3 className="sec">Actions</h3>
     <div className="cmeta"><span>{steps.length} action{steps.length === 1 ? '' : 's'}</span><span className="muted">{last ? <code>{last.line}</code> : s.mode}</span>{running && <Button variant="danger" icon="stop" onClick={stop}>Stop</Button>}</div>
