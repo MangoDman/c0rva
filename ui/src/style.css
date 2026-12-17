@@ -507,3 +507,13 @@ nav .brand>button{position:absolute;top:8px;right:10px}
 .top{min-height:46px!important;padding:0 18px!important;border-bottom:1px solid var(--line)}
 .computer>header{min-height:46px;padding:0 16px!important;border-bottom:1px solid var(--line)}
 nav .brand :is(button,.k-icon){position:absolute!important;top:8px;right:10px;margin:0}
+
+/* setup fills the whole window */
+.onb{padding:0;background:var(--panel)}
+.onb.hero{background:radial-gradient(900px 520px at 20% -10%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 70%),radial-gradient(700px 480px at 100% 110%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 70%),var(--sky)}
+.onb .card{width:100%;height:100%;border-radius:0;box-shadow:none;grid-template-columns:260px minmax(0,1fr);animation:fadein .3s both}
+.onb .rail{padding:52px 16px 20px;background:color-mix(in srgb,var(--side) 62%,transparent)}
+.onb .pane2{padding:56px 48px 24px}
+.onb .pane2>*{width:100%;max-width:640px;margin-inline:auto}
+.onb .pane2 footer{padding-bottom:4px}
+.onb::before{content:"";position:fixed;top:0;left:0;right:0;height:30px;z-index:5;-webkit-app-region:drag}
