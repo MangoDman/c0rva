@@ -165,7 +165,7 @@ function Settings({ close, name, setName, url, setUrl, voice, s }: { voice: Retu
     <div className="settings-tab" key={tab}>
       {tab === 'general' && <><Field label="Your name" hint="Used in the greeting."><Input value={me} onChange={e => setMe(e.target.value)} onBlur={() => setName(me.trim())} maxLength={60} /></Field>
         <Field label="Mode" hint="Practice plans every step and posts nothing. Show me explains each step and never acts."><span className="muted">Choose it under the message box in any chat.</span></Field>
-        <Field label="Setup" hint="Go through the six short first-run steps again."><Button onClick={() => dispatchEvent(new CustomEvent('corva-onboard'))}>Run setup again</Button></Field></>}
+        <Field label="Setup" hint="Go through the four short first-run steps again."><Button onClick={() => dispatchEvent(new CustomEvent('corva-onboard'))}>Run setup again</Button></Field></>}
       {tab === 'look' && <>
         <Field label="Theme"><Segmented label="Theme" value={theme} onChange={t => { setTheme(t); applyTheme(t) }} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'Automatic' }]} /></Field>
         <Field label="Colour" hint="Changes the orb, the haze, the glows and buttons together."><div className="swatches" role="radiogroup" aria-label="Colour">{ACCENTS.map(([k, label, c]) => <button key={k} type="button" role="radio" aria-checked={accent === k} aria-label={label} title={label} className={accent === k ? 'on' : ''} style={{ ['--sw' as string]: c }} onClick={() => { setAccent(k); setLook('accent', k) }} />)}</div></Field>
