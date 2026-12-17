@@ -43,7 +43,8 @@ function App() {
   useEffect(() => { const m = matchMedia('(prefers-color-scheme:dark)'); const f = () => { if (store('corva-theme', 'system') === 'system') applyTheme('system') }; m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
 
   const thread = threads.find(t => t.id === tid); const agent = agents.find(a => a.id === (thread?.agent ?? pick)) ?? agents[0]
-  const items = useMemo(() => s.feed.filter(i => i.thread === tid), [s.feed, tid])
+  // A new chat starts empty: stray items from before any chat existed (voice and link errors) must not fill it.
+  const items = useMemo(() => tid ? s.feed.filter(i => i.thread === tid) : [], [s.feed, tid])
   const live = s.tasks.filter(t => (t.state === 'active' || t.state === 'queued') && items.some(i => i.kind === 'task' && i.task === t.id))
   const running = live.length > 0
   const newChat = () => { setTid(''); setView('chat'); setFocus('') }
