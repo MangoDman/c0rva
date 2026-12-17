@@ -65,13 +65,25 @@ fn brain_send(window: WebviewWindow, relay: State<'_, Relay>, frame: String) -> 
 #[tauri::command]
 fn brain_close(window: WebviewWindow, relay: State<'_, Relay>) { relay.0.lock().unwrap().remove(window.label()); }
 
-/// Cloudy, the floating companion: a black shape flush with the top edge, merging with the notch (or menu bar), at the top
+/// Tofu, the floating companion: a black shape flush with the top edge, merging with the notch (or menu bar), at the top
 /// centre of the screen, follows you across desktops, and grows into a small chat.
 const PILL: (f64, f64) = (300.0, 96.0);
 const PANEL: (f64, f64) = (400.0, 580.0);
 const TOP: f64 = 0.0;
 
+/// On macOS a normal window is kept below the menu bar. Raising it above the menu bar's level lets it sit flush with the top edge, over the notch.
+#[cfg(target_os = "macos")]
+fn above_menu_bar(w: &WebviewWindow) {
+    if let Ok(p) = w.ns_window() {
+        // 25 is NSStatusWindowLevel, which is above the menu bar (24).
+        unsafe { let o = p as *mut objc2::runtime::AnyObject; let _: () = objc2::msg_send![o, setLevel: 25isize]; }
+    }
+}
+#[cfg(not(target_os = "macos"))]
+fn above_menu_bar(_: &WebviewWindow) {}
+
 fn place(w: &WebviewWindow, size: (f64, f64)) {
+    above_menu_bar(w);
     let _ = w.set_size(LogicalSize::new(size.0, size.1));
     if let Ok(Some(m)) = w.primary_monitor() {
         let f = m.scale_factor(); let screen = m.size().to_logical::<f64>(f); let origin = m.position().to_logical::<f64>(f);
@@ -82,7 +94,7 @@ fn place(w: &WebviewWindow, size: (f64, f64)) {
 fn companion(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     if let Some(w) = app.get_webview_window("companion") { return Ok(w); }
     let w = WebviewWindowBuilder::new(app, "companion", WebviewUrl::App("index.html#/companion".into()))
-        .title("Cloudy").inner_size(PILL.0, PILL.1).decorations(false).transparent(true).shadow(false)
+        .title("Tofu").inner_size(PILL.0, PILL.1).decorations(false).transparent(true).shadow(false)
         .always_on_top(true).skip_taskbar(true).resizable(false).visible_on_all_workspaces(true).visible(false).build()?;
     place(&w, PILL);
     Ok(w)

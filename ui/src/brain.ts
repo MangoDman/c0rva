@@ -7,6 +7,16 @@ import { useCallback, useEffect, useReducer, useRef } from 'react'
 export type Mode = 'dry-run' | 'guide' | 'background' | 'drive'
 export type Link = 'offline' | 'connecting' | 'ready'
 export type TaskState = 'active' | 'queued' | 'done' | 'stopped'
+const briefsSent = new Set<string>()
+export const rememberBrief = (b: string) => { if (b) briefsSent.add(b) }
+const flat = (x: string) => x.replace(/\s+/g, ' ').trim()
+/** The agent's brief rides ahead of each request. The brain echoes it back in task titles, so take it out again for display. */
+export function stripBrief(title: string): string {
+  let t = flat(title)
+  for (const b of briefsSent) { const f = flat(b); if (f && t.startsWith(f)) t = t.slice(f.length).trim() }
+  return t
+}
+
 export interface Task { id: string; title: string; state: TaskState; notes: string[]; origin: 'user' | 'model'; at: number }
 export interface Step { id: string; line: string; mode: string; risk: number | null; outcome: 'allow' | 'confirm' | 'block' | 'pending'; reason: string; at: number; x?: number; y?: number; thread: string }
 export type Item =
@@ -56,7 +66,7 @@ function event(s: State, ev: Env, now: number): State {
     case 'error': return { ...push(s, { at: now, kind: 'error', text: str(d.message, str(d.code, 'Error')) }), error: str(d.message) }
     case 'task.updated': {
       const id = String(d.task_id); const notes = Array.isArray(d.notes) ? d.notes.map(String) : typeof d.notes === 'string' ? [d.notes] : []
-      const next: Task = { id, title: str(d.title), state: str(d.state, 'queued') as TaskState, notes, origin: d.origin === 'model' ? 'model' : 'user', at: now }
+      const next: Task = { id, title: stripBrief(str(d.title)), state: str(d.state, 'queued') as TaskState, notes, origin: d.origin === 'model' ? 'model' : 'user', at: now }
       const known = s.tasks.some(t => t.id === id)
       let r: State = { ...s, tasks: known ? s.tasks.map(t => t.id === id ? next : t) : [next, ...s.tasks] }
       const shown = r.feed.some(i => i.kind === 'task' && i.task === id)
@@ -142,7 +152,7 @@ export function useBrain(url: string, mode: Mode) {
     sock.onclose = () => { if (ws.current === sock) dispatch({ t: 'link', link: 'offline' }) }
   }, [url, mode])
   useEffect(() => { connect(); return () => { const s = ws.current; ws.current = null; s?.close(); stop.current(); epoch++; timers.current.forEach(clearTimeout); timers.current = [] } }, [connect])
-  const say = useCallback((text: string, thread: string, agent: string, brief = '') => { const t = text.trim(); if (!t) return; dispatch({ t: 'you', text: t, thread, agent, now: Date.now() }); send('input.text.append', { text: brief ? `${brief}\n\n${t}` : t }) }, [send])
+  const say = useCallback((text: string, thread: string, agent: string, brief = '') => { const t = text.trim(); if (!t) return; rememberBrief(brief); dispatch({ t: 'you', text: t, thread, agent, now: Date.now() }); send('input.text.append', { text: brief ? `${brief}\n\n${t}` : t }) }, [send])
   const answer = useCallback((id: string, approved: boolean) => { send('confirm.reply', { confirm_id: id, approved }); dispatch({ t: 'asked', id, approved }) }, [send])
   const load = useCallback((feed: Item[]) => dispatch({ t: 'load', feed }), [])
   const task = useCallback((verb: 'activate' | 'dismiss' | 'finish', id: string) => send(`task.${verb}`, { task_id: /^\d+$/.test(id) ? Number(id) : id }), [send])

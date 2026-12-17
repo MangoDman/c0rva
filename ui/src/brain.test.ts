@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { demoScript, first, pointOf, reduce } from './brain'
+import { demoScript, first, pointOf, reduce, stripBrief, rememberBrief } from './brain'
 
 const you = (s = first(), thread = 't1') => reduce(s, { t: 'you', text: 'hi', thread, agent: 'tofu', now: 1 })
 const ev = (s: ReturnType<typeof first>, type: string, data: Record<string, unknown>) => reduce(s, { t: 'ev', ev: { type, data }, now: 2 })
@@ -43,5 +43,13 @@ describe('brain feed', () => {
   it('the demo asks before anything that sounds like sending', () => {
     expect(demoScript('send the report').some(([, e]) => e.type === 'confirm.request')).toBe(true)
     expect(demoScript('open notes').some(([, e]) => e.type === 'confirm.request')).toBe(false)
+  })
+})
+
+describe('stripBrief', () => {
+  it('removes an agent brief the brain echoed back', () => {
+    rememberBrief('You are Tofu.\nKeep steps short.')
+    expect(stripBrief('You are Tofu. Keep steps short. Open Notes')).toBe('Open Notes')
+    expect(stripBrief('Open Notes')).toBe('Open Notes')
   })
 })
