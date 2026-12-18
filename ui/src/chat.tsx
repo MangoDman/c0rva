@@ -1,5 +1,6 @@
 import type { useVoice } from './voice'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { applyVersions } from './versions'
 import { Avatar as KitAvatar, Badge, Skeleton, toast, Button, Card, Collapsible, Icon, IconButton, Menu, Segmented, type IconName, type Tone } from './kit'
 import { AgentOrb, Orb } from './art'
 import type { Agent } from './agents'
@@ -18,16 +19,17 @@ const rated = (): Record<string, number> => { try { return JSON.parse(store('cor
 function copyText(t: string) { void navigator.clipboard?.writeText(t).then(() => toast('Copied'), () => toast('Could not copy')) }
 /** Quiet actions under an answer: copy, and say if it helped. They appear on hover or focus. */
 function Actions({ id, text, you = false, again }: { id: number; text: string; you?: boolean; again?: string }) {
-  const [r, setR] = useState(() => rated()[id] ?? 0)
+  const [r, setR] = useState(() => rated()[id] ?? 0); const [copied, setCopied] = useState(false)
   const rate = (v: number) => { const next = r === v ? 0 : v; setR(next); const all = rated(); if (next) all[id] = next; else delete all[id]; keep('corva-rate', JSON.stringify(all)); if (next) toast(next > 0 ? 'Thanks, noted' : 'Thanks, I will try to do better') }
-  return <div className={`acts${you ? ' you' : ''}`}><IconButton icon="copy" label="Copy" size={15} onClick={() => copyText(text)} />
+  return <div className={`acts${you ? ' you' : ''}`}><IconButton icon={copied ? 'check' : 'copy'} label={copied ? 'Copied' : 'Copy'} size={15} onClick={() => { copyText(text); setCopied(true); setTimeout(() => setCopied(false), 1400) }} />
     {you && <IconButton icon="edit" label="Edit and resend" size={15} onClick={() => dispatchEvent(new CustomEvent('corva-prefill', { detail: text }))} />}
-    {!you && again && <IconButton icon="refresh" label="Try again" size={15} onClick={() => dispatchEvent(new CustomEvent('corva-resend', { detail: again }))} />}
+    {!you && again && <IconButton icon="refresh" label="Try again" size={15} onClick={() => dispatchEvent(new CustomEvent('corva-retry', { detail: again }))} />}
     {!you && <><IconButton icon="thumbup" label="Helpful" size={15} aria-pressed={r > 0} className={r > 0 ? 'on' : ''} onClick={() => rate(1)} /><IconButton icon="thumbdown" label="Not helpful" size={15} aria-pressed={r < 0} className={r < 0 ? 'on' : ''} onClick={() => rate(-1)} /></>}</div>
 }
 
-function Plan({ ids, steps, focus, setFocus }: { ids: string[]; steps: Step[]; focus: string; setFocus: (id: string) => void }) {
-  const rows = ids.map(id => steps.find(x => x.id === id)).filter((x): x is Step => !!x)
+function Plan({ ids, steps, saved, focus, setFocus }: { ids: string[]; steps: Step[]; saved?: Step[]; focus: string; setFocus: (id: string) => void }) {
+  const live = ids.map(id => steps.find(x => x.id === id && x.thread)).filter((x): x is Step => !!x)
+  const rows = live.length === ids.length || !saved?.length ? live : saved
   if (!rows.length) return <Card className="muted">The steps for this plan are no longer available.</Card>
   const blocked = rows.filter(r => r.outcome === 'block').length; const asked = rows.filter(r => r.outcome === 'confirm').length
   return <Card className="plan"><Collapsible title={`Here is my plan: ${rows.length} step${rows.length === 1 ? '' : 's'}`} aside={blocked ? `${blocked} blocked` : asked ? `${asked} need your OK` : 'all checked and safe'}>
@@ -47,18 +49,21 @@ export function Feed({ items, s, agent, focus, setFocus, answer, stopTask, runni
   const mountedAt = useRef(Date.now()); const end = useRef<HTMLDivElement>(null); const box = useRef<HTMLDivElement>(null); const [away, setAway] = useState(false)
   useEffect(() => { if (!away) end.current?.scrollIntoView?.({ block: 'end' }) }, [items.length, running, away])
   const onScroll = () => { const el = box.current; if (el) setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 160) }
+  const [picked, setPicked] = useState<Record<number, number>>({}); const { shown: vis, info } = applyVersions(items, picked)
   let lastYou = ''
-  const shown = items.reduce<{ i: Item; n: number; again: string }[]>((acc, i) => { if (i.kind === 'you') lastYou = i.text; const prev = acc.at(-1); if (i.kind === 'error' && prev && prev.i.kind === 'error' && prev.i.text === i.text) { prev.n++; return acc } acc.push({ i, n: 1, again: lastYou }); return acc }, [])
+  const shown = vis.reduce<{ i: Item; n: number; again: string }[]>((acc, i) => { if (i.kind === 'you') lastYou = i.text; const prev = acc.at(-1); if (i.kind === 'error' && prev && prev.i.kind === 'error' && prev.i.text === i.text) { prev.n++; return acc } acc.push({ i, n: 1, again: lastYou }); return acc }, [])
   return <div className="feedwrap"><div className="feed" ref={box} onScroll={onScroll} role="log" aria-live="polite">{shown.map(({ i, n, again }) => {
-    switch (i.kind) {
+    const node = ((): ReactNode => { switch (i.kind) {
       case 'you': return <div key={i.id} className="turn you"><div className="msg you">{i.text}</div><Actions id={i.id} text={i.text} you /></div>
       case 'say': return <div key={i.id} className="msg agent"><Orb size={26} /><div className="body"><Stream text={i.text} live={i.at > mountedAt.current} /><Actions id={i.id} text={i.text} again={again} /></div></div>
-      case 'plan': return <div key={i.id} className="msg agent"><span className="gap" /><Plan ids={i.steps} steps={s.steps} focus={focus} setFocus={setFocus} /></div>
+      case 'plan': return <div key={i.id} className="msg agent"><span className="gap" /><Plan ids={i.steps} saved={i.rows} steps={s.steps} focus={focus} setFocus={setFocus} /></div>
       case 'ask': return <div key={i.id} className="msg agent"><span className="gap" /><Card tone="ask" className={i.result}>{i.result === 'open' && <i className="countdown" style={{ ['--sec' as string]: `${i.seconds || 10}s` }} aria-hidden />}<div className="row"><Icon name="shield" size={18} /><b>{i.result === 'open' ? 'Can I do this?' : i.result === 'approved' ? 'You said yes' : 'You said no'}</b></div><p>{i.summary}</p>
         {i.result === 'open' ? <div className="row"><Button variant="secondary" onClick={() => answer(i.ask, false)}>Not now</Button><Button variant="primary" onClick={() => answer(i.ask, true)}>Yes, go ahead</Button><small className="muted">If you do nothing, I will not do it.</small></div> : <small className="muted">{i.result === 'approved' ? 'Okay, going ahead.' : 'Okay, I did not do it.'}</small>}</Card></div>
       case 'task': return <div key={i.id} className="status"><span className={`dot ${i.state}`} />{i.state === 'active' || i.state === 'queued' ? 'Working on it' : i.state === 'done' ? 'All done' : 'Stopped'}: {stripBrief(i.title)}{(i.state === 'active' || i.state === 'queued') && <Button variant="ghost" icon="stop" onClick={() => stopTask(i.task)}>Stop</Button>}</div>
       case 'error': return <div key={i.id} className="notice bad" role="alert"><span>{i.text}</span>{n > 1 && <b className="times">×{n}</b>}</div>
-    }
+    } })()
+    const v = info.get(i.id)
+    return v ? <Fragment key={i.id}>{node}<div className="vers" role="group" aria-label="Versions of this reply"><button type="button" aria-label="Earlier version" disabled={v.index === 0} onClick={() => setPicked(p => ({ ...p, [v.key]: v.index - 1 }))}><Icon name="left" size={14} /></button><span>{v.index + 1} / {v.count}</span><button type="button" aria-label="Later version" disabled={v.index === v.count - 1} onClick={() => setPicked(p => ({ ...p, [v.key]: v.index + 1 }))}><Icon name="right" size={14} /></button></div></Fragment> : node
   })}{running && <div className="msg agent"><Orb size={26} state="busy" /><div className="body"><p className="thinking">{s.label === 'Listening' ? 'Thinking' : s.label}…</p></div></div>}<div ref={end} /></div>{away && <button type="button" className="jump" onClick={() => { setAway(false); end.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' }) }}><Icon name="arrowdown" size={14} />Latest</button>}</div>
 }
 
@@ -72,7 +77,6 @@ export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode
   const [text, setText] = useState(''); const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { const el = box.current; if (el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px' } }, [text])
   useEffect(() => { const f = (e: Event) => { setText((e as CustomEvent).detail as string); box.current?.focus() }; addEventListener('corva-prefill', f); return () => removeEventListener('corva-prefill', f) }, [])
-  useEffect(() => { const f = (e: Event) => { if (link === 'ready') send((e as CustomEvent).detail as string) }; addEventListener('corva-resend', f); return () => removeEventListener('corva-resend', f) }, [link, send])
   // Like Claude: the box is ready the moment a chat opens, typing anywhere lands in it, and coming back to the window puts the cursor back.
   useEffect(() => { if (link === 'ready') box.current?.focus() }, [link, locked])
   useEffect(() => { const f = () => setTimeout(() => box.current?.focus(), 30); addEventListener('corva-focus', f); const c = () => setText(''); addEventListener('corva-clear', c); return () => { removeEventListener('corva-focus', f); removeEventListener('corva-clear', c) } }, [])
@@ -114,8 +118,8 @@ export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode
     {liveOn && <div className={`livebar${voice?.talking ? ' ' + voice.talking : ''}`} role="status" aria-live="polite"><span className="wave" aria-hidden>{[0, 1, 2, 3, 4].map(k => <i key={k} style={{ ['--k' as string]: k }} />)}</span><span className="lt"><b>{voice?.talking === 'agent' ? 'Corva is speaking' : voice?.talking === 'user' ? 'Listening to you' : 'Voice mode is on'}</b><em>{voice?.liveLine ? voice.liveLine.text : 'Just talk. Corva hears you and answers.'}</em></span><Button onClick={chat}>End</Button></div>}
     {files.length > 0 && <div className="chips" aria-label="Attached files">{files.map((f, i) => <span key={f.name + i} className="fchip"><Icon name="doc" size={14} /><span>{f.name}</span><button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(v => v.filter((_, j) => j !== i))}><Icon name="close" size={12} /></button></span>)}</div>}
     <div className={`pill${hearing ? ' hear' : ''}${rel ? ' rel' : ''}`}>{rel && <i className="burst" aria-hidden />}<Orb size={26} state={running ? 'busy' : link === 'ready' ? 'idle' : 'off'} className="in-orb" /><i className="edge" aria-hidden />
-    <textarea ref={box} rows={1} aria-label="Message" placeholder={hint} value={text} disabled={link !== 'ready'} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } else if (e.key === 'Escape' && running) { e.preventDefault(); stop() } }} />
-    {hearing && <span className="wave" aria-hidden style={{ ['--lv' as string]: lvl }}>{[0, 1, 2, 3, 4].map(k => <i key={k} style={{ ['--k' as string]: k }} />)}</span>}
+    <textarea ref={box} rows={1} aria-label="Message" onPaste={e => { if ([...e.clipboardData.files].some(f => f.type.startsWith('image/')) && !e.clipboardData.getData('text')) { e.preventDefault(); toast('Corva cannot read pasted images yet. It looks at your screen itself, so put what you want it to see on screen.'); return } const t = e.clipboardData.getData('text'); if (t.length > 3000 && files.length < 5) { e.preventDefault(); const k = t.length >= 10000 ? `${Math.round(t.length / 1000)},000` : t.length.toLocaleString(); setFiles(v => [...v, { name: `Pasted text · about ${k} characters`, text: t.slice(0, 200000) }]); toast('Long text kept as an attachment. It goes with your message.') } }} placeholder={hint} value={text} disabled={link !== 'ready'} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go() } else if (e.key === 'Escape' && running) { e.preventDefault(); stop() } }} />
+    <span className={`wave${hearing ? ' on' : ''}`} aria-hidden style={{ ['--lv' as string]: lvl }}>{[0, 1, 2, 3, 4].map(k => <i key={k} style={{ ['--k' as string]: k }} />)}</span>
     <div className="end">
       {done && !typed && !running && <span className="ok" aria-hidden><Icon name="check" size={16} /></span>}
       {running ? <IconButton icon="stop" label="Stop" variant="primary" className="send" onClick={stop} /> : <>
@@ -125,9 +129,9 @@ export function Composer({ voice, agent, agents, setAgent, locked, mode, setMode
         {voice?.engine && <IconButton icon="voice" label={liveOn ? 'End voice mode' : 'Use voice mode'} className={`livebtn${liveOn ? ' on' : ''}`} disabled={link !== 'ready' || voice.live === 'starting' || dictating} onClick={chat} />}
         <span className={`sendslot${typed ? ' typed' : ''}`}><IconButton icon="send" label="Send" type="submit" className="sendbtn" disabled={link !== 'ready' || !typed} tabIndex={typed ? 0 : -1} /></span></>}
     </div></div>
-    <div className="meta">
-      {locked ? <span className="chip"><Avatar a={agent} size={20} />{agent.name}</span> :
-        <Menu up trigger={({ props }) => <button type="button" className="chip" title="Choose an agent" {...props}><Avatar a={agent} size={20} />{agent.name}<Icon name="down" size={14} /></button>} items={agents.map(a => ({ label: a.name, hint: a.role, on: a.id === agent.id, run: () => setAgent(a.id) }))} />}
+    <div className="meta"><span className="enterhint" aria-hidden>↵ send · ⇧↵ new line</span>
+      {locked ? <span className="chip">{agent.name}</span> :
+        <Menu up trigger={({ props }) => <button type="button" className="chip" title="Choose an agent" {...props}>{agent.name}<Icon name="down" size={14} /></button>} items={agents.map(a => ({ label: a.name, hint: a.role, on: a.id === agent.id, run: () => setAgent(a.id) }))} />}
       {(() => { const opts = [{ value: 'dry-run', label: 'Practice', hint: 'Plan every step, post nothing', icon: 'shield' as const }, { value: 'guide', label: 'Show me', hint: 'Explain each step, never act', icon: 'bulb' as const }, ...(voice?.engine ? [{ value: 'background', label: 'Background', hint: 'Works inside the target app. Your pointer stays put.', icon: 'monitor' as const }, ...(store('corva-drive', 'off') === 'on' ? [{ value: 'drive', label: 'Drive', hint: 'Uses your real mouse and keyboard. Esc twice stops.', icon: 'cursor' as const }] : [])] : [])]; const cur = opts.find(o => o.value === mode) ?? opts[0]
         return <Menu up trigger={({ props }) => <button type="button" className="chip modechip" title="How Corva works with you" {...props}><Icon name={cur.icon} size={15} />{cur.label}<Icon name="down" size={14} /></button>} items={opts.map(o => ({ label: o.label, hint: o.hint, on: o.value === mode, run: () => setMode(o.value as Mode) }))} /> })()}
     </div></form>

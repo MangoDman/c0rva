@@ -130,6 +130,8 @@ case "request":
     RequestAccess.run(Array(CommandLine.arguments.dropFirst(2)))
 case "connect":
     Connect.run(args)
+case "report":
+    ReportCommand.run(args)
 case "engine":
     Engine.run(args)
 case "overlay-demo":

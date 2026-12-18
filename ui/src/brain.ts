@@ -21,9 +21,9 @@ export function stripBrief(title: string): string {
 export interface Task { id: string; title: string; state: TaskState; notes: string[]; origin: 'user' | 'model'; at: number }
 export interface Step { id: string; line: string; mode: string; risk: number | null; outcome: 'allow' | 'confirm' | 'block' | 'pending'; reason: string; at: number; x?: number; y?: number; thread: string }
 export type Item =
-  | { id: number; thread: string; at: number; kind: 'you'; text: string; agent: string }
+  | { id: number; thread: string; at: number; kind: 'you'; text: string; agent: string; retry?: boolean }
   | { id: number; thread: string; at: number; kind: 'say'; text: string }
-  | { id: number; thread: string; at: number; kind: 'plan'; steps: string[] }
+  | { id: number; thread: string; at: number; kind: 'plan'; steps: string[]; rows?: Step[] }
   | { id: number; thread: string; at: number; kind: 'ask'; ask: string; summary: string; seconds: number; result: 'open' | 'approved' | 'refused' }
   | { id: number; thread: string; at: number; kind: 'task'; task: string; title: string; state: TaskState }
   | { id: number; thread: string; at: number; kind: 'error'; text: string }
@@ -32,7 +32,7 @@ export interface State {
   thread: string; tasks: Task[]; steps: Step[]; feed: Item[]; seq: number
 }
 type Env = { type: string; data?: Record<string, unknown> }
-type Act = { t: 'link'; link: Link; error?: string } | { t: 'you'; text: string; thread: string; agent: string; now: number } | { t: 'ev'; ev: Env; now: number } | { t: 'asked'; id: string; approved: boolean } | { t: 'load'; feed: Item[] }
+type Act = { t: 'link'; link: Link; error?: string } | { t: 'you'; text: string; thread: string; agent: string; now: number; retry?: boolean } | { t: 'ev'; ev: Env; now: number } | { t: 'asked'; id: string; approved: boolean } | { t: 'load'; feed: Item[] }
 
 export const first = (): State => ({ link: 'offline', brain: '', provider: '', mode: 'dry-run', label: 'Offline', error: '', thread: '', tasks: [], steps: [], feed: [], seq: 0 })
 const str = (v: unknown, d = '') => typeof v === 'string' ? v : d
@@ -52,7 +52,7 @@ export function reduce(s: State, a: Act): State {
   switch (a.t) {
     case 'link': return a.link === 'ready' ? { ...s, link: a.link, error: '' } : { ...s, link: a.link, error: a.error ?? s.error, label: a.link === 'offline' ? 'Offline' : 'Connecting', feed: a.link === 'offline' ? s.feed.map(i => i.kind === 'ask' && i.result === 'open' ? { ...i, result: 'refused' as const } : i) : s.feed }
     case 'load': return { ...s, feed: a.feed, seq: a.feed.reduce((m, i) => Math.max(m, i.id), 0) }
-    case 'you': return push({ ...s, thread: a.thread }, { at: a.now, kind: 'you', text: a.text, agent: a.agent })
+    case 'you': return push({ ...s, thread: a.thread }, { at: a.now, kind: 'you', text: a.text, agent: a.agent, ...(a.retry ? { retry: true } : {}) })
     case 'asked': return { ...s, feed: s.feed.map(i => i.kind === 'ask' && i.ask === a.id ? { ...i, result: a.approved ? 'approved' as const : 'refused' as const } : i) }
     case 'ev': return event(s, a.ev, a.now)
   }
@@ -153,7 +153,7 @@ export function useBrain(url: string, mode: Mode) {
     sock.onclose = () => { if (ws.current === sock) dispatch({ t: 'link', link: 'offline' }) }
   }, [url, mode])
   useEffect(() => { connect(); return () => { const s = ws.current; ws.current = null; s?.close(); stop.current(); epoch++; timers.current.forEach(clearTimeout); timers.current = [] } }, [connect])
-  const say = useCallback((text: string, thread: string, agent: string, brief = '') => { const t = text.trim(); if (!t) return; rememberBrief(brief); dispatch({ t: 'you', text: t, thread, agent, now: Date.now() }); send('input.text.append', { text: brief ? `${brief}\n\n${t}` : t }) }, [send])
+  const say = useCallback((text: string, thread: string, agent: string, brief = '', retry = false) => { const t = text.trim(); if (!t) return; rememberBrief(brief); dispatch({ t: 'you', text: t, thread, agent, now: Date.now(), retry }); send('input.text.append', { text: brief ? `${brief}\n\n${t}` : t }) }, [send])
   const answer = useCallback((id: string, approved: boolean) => { send('confirm.reply', { confirm_id: id, approved }); dispatch({ t: 'asked', id, approved }) }, [send])
   const load = useCallback((feed: Item[]) => dispatch({ t: 'load', feed }), [])
   const task = useCallback((verb: 'activate' | 'dismiss' | 'finish', id: string) => send(`task.${verb}`, { task_id: /^\d+$/.test(id) ? Number(id) : id }), [send])

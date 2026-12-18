@@ -1,7 +1,7 @@
 // The rest of the app's screens, matching the Corva Mac app: Settings panes (Voice, Models, Safety, Shortcuts,
 // Privacy, About), History, and the first-run welcome.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Badge, Button, Field, Icon, Segmented, Switch } from './kit'
+import { Badge, Button, Field, Icon, Segmented, Switch, toast } from './kit'
 import { Mark } from './art'
 import { keep, store } from './store'
 import { BUILTIN } from './agents'
@@ -28,13 +28,17 @@ export function KeyRow({ label, account, url, note }: { label: string; account: 
     {err && <small className="bad">{err}</small>}</div>
 }
 
-export function VoicePane({ engine, speak, setSpeak }: { engine: boolean; speak: boolean; setSpeak: (v: boolean) => void }) {
+const LANGS: [string, string][] = [['', 'Detect automatically'], ['en', 'English'], ['es', 'Spanish'], ['fr', 'French'], ['de', 'German'], ['pt', 'Portuguese (Brazil)'], ['ar', 'Arabic'], ['hi', 'Hindi'], ['zh', 'Chinese'], ['ja', 'Japanese'], ['ko', 'Korean'], ['ru', 'Russian']]
+export function VoicePane({ engine, speak, setSpeak, launch, reconnect }: { engine: boolean; speak: boolean; setSpeak: (v: boolean) => void; launch?: (p: Plan) => Promise<{ ok: boolean; message?: string }>; reconnect?: () => void }) {
+  const [lang, setLang] = useState(() => store('corva-lang', '')); const [busy, setBusy] = useState(false)
+  const change = (code: string) => { setLang(code); keep('corva-lang', code); const raw = store('corva-plan', ''); if (!launch || !raw) return; try { const p = JSON.parse(raw) as Plan; setBusy(true); void launch(p).then(r => { if (r.ok) reconnect?.() }).finally(() => setBusy(false)) } catch { /* no saved brain */ } }
   return <Pane>
     <div className="row2"><div><b>Dictate</b><small>{engine ? 'Press the microphone in the message box, speak, and press it again. Your words are typed into the box for you to read and send. They are turned into text on this Mac and nothing is sent.' : 'Needs the computer engine, which this build does not have.'}</small></div></div>
     <div className="row2"><div><b>Voice mode</b><small>{engine ? 'Press the waveform button for a live conversation: talk, and Corva answers out loud while it works. It uses a live model, so it needs a Gemini or OpenAI key below.' : 'Needs the computer engine.'}</small></div></div>
     <div className="row2"><div><b>Hold to talk</b><small>Hold Control+Space in any app and say what you want done. Let go and Corva starts. Your voice goes to the speech model the brain uses.</small></div></div>
     <div className="row2"><div><b>Speak replies</b><small>Read Corva's answers aloud with the Mac voice. Starting to talk silences it.</small></div><Switch label="Speak replies" checked={speak} disabled={!engine} onChange={setSpeak} /></div>
     {engine && <section className="keysec"><div className="kh"><b>Voice mode keys</b><small>Saved in your Keychain. Gemini is used first, then OpenAI.</small></div><KeyRow label="Gemini" account="GEMINI_API_KEY" url="aistudio.google.com/apikey" /><KeyRow label="OpenAI" account="OPENAI_API_KEY" url="platform.openai.com/api-keys" /></section>}
+    {engine && <div className="row2"><div><b>Language</b><small>The language you speak. It goes to speech to text and tells the model how to read your request. Changing it restarts Corva's brain.</small></div><select className="k-input" aria-label="Language" value={lang} disabled={busy} onChange={e => change(e.target.value)}>{LANGS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></div>}
     <Field label="Speech to text" hint="The brain turns your voice into words. Pick a model that stays on this computer, or a hosted one."><code className="cmd-line">corva serve --stt parakeet:v3</code><small className="muted">A hosted speech model needs its key. A model on this Mac keeps your voice here.</small></Field>
     <Field label="Microphone and speech access"><span className="muted">macOS asks the first time. To change it later: System Settings, Privacy and Security, Microphone and Speech Recognition.</span></Field>
   </Pane>
@@ -90,9 +94,23 @@ export function PrivacyPane({ s, engine }: { s: State; engine: boolean }) {
   </Pane>
 }
 
-export function AboutPane() {
+/** Open Corva at login (a per-user launch agent). */
+export function LoginRow() {
+  const [on, setOn] = useState(false)
+  useEffect(() => { if (native) void run<boolean>('login_item', { enable: null }).then(setOn, () => {}) }, [])
+  const set = (v: boolean) => { void run<boolean>('login_item', { enable: v }).then(setOn, e => { toast(String(e)) }) }
+  return <div className="row2"><div><b>Open Corva at login</b><small>Starts Corva in the menu bar when you log in to this Mac, so the ask bar is always there.</small></div><Switch label="Open Corva at login" checked={on} onChange={set} /></div>
+}
+
+export function AboutPane({ s }: { s: State }) {
+  const [ver, setVer] = useState('0.1.0'); const [note, setNote] = useState(''); const [busy, setBusy] = useState(''); const [copied, setCopied] = useState('')
+  useEffect(() => { if (native) void run<string>('app_version').then(setVer, () => {}) }, [])
+  const check = () => { setBusy('check'); setNote(''); void run<string>('latest_release').then(t => setNote(!t ? 'You have the newest version. Nothing newer is published.' : t.replace(/^v/, '') === ver ? 'You have the newest version.' : `Version ${t.replace(/^v/, '')} is out. Get it from the releases page on GitHub; nothing downloads by itself.`), e => setNote(String(e))).finally(() => setBusy('')) }
+  const report = () => { setBusy('report'); setCopied(''); void run<string>('engine_report', { provider: s.provider.split(':')[0] || 'OpenRouter', model: s.provider.split(':').slice(1).join(':'), mode: s.mode, brain: `${s.link} at ${store('corva-brain', '')}` }).then(t => navigator.clipboard.writeText(t).then(() => setCopied('Copied. It holds no keys, no request text and no screen content.'), () => setCopied('Could not copy.')), e => setCopied(String(e))).finally(() => setBusy('')) }
   return <Pane>
-    <div className="row2"><div><b>Corva</b><small>A voice and screen assistant for your computer. Open source, MIT license.</small></div><Badge>0.1</Badge></div>
+    <div className="row2"><div><b>Corva</b><small>A voice and screen assistant for your computer. Open source, MIT license.</small></div><Badge>{ver}</Badge></div>
+    {native && <div className="row2"><div><b>Updates</b><small>{note || 'Asks GitHub whether a newer release exists. It only tells you; nothing downloads.'}</small></div><Button onClick={check} loading={busy === 'check'}>Check for updates</Button></div>}
+    {native && <div className="row2"><div><b>Something not working?</b><small>{copied || 'Copy a report to share: versions, permissions and the brain log, with keys and personal paths removed.'}</small></div><Button onClick={report} loading={busy === 'report'}>Copy a report</Button></div>}
     <p className="muted">Corva is open source under the MIT license. Notices for the code it builds on are kept in the NOTICE file.</p>
   </Pane>
 }

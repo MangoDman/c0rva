@@ -14,13 +14,14 @@ enum BrainRun {
     }
 
     static func run(_ args: [String]) {
-        var url = "ws://127.0.0.1:8765/v1/session", spec = "", accounts: [String] = [], env: [String: String] = [:]
+        var url = "ws://127.0.0.1:8765/v1/session", spec = "", language = "", accounts: [String] = [], env: [String: String] = [:]
         var i = 0
         while i < args.count {
             let a = args[i]; let v = i + 1 < args.count ? args[i + 1] : ""
             switch a {
             case "--url": url = v; i += 2
             case "--spec": spec = v; i += 2
+            case "--language": language = v; i += 2
             case "--account": accounts.append(v); i += 2
             case "--env":
                 if let eq = v.firstIndex(of: "=") { env[String(v[..<eq])] = String(v[v.index(after: eq)...]) }
@@ -34,7 +35,8 @@ enum BrainRun {
         // The OpenAI key also serves push-to-talk speech-to-text and the safety checker, as in the Mac app.
         var names = accounts
         for n in ["OPENAI_API_KEY", "GEMINI_API_KEY"] where !names.contains(n) { names.append(n) }  // speech-to-text, the safety checker and voice mode
-        bp.ensure(brainURL: url, providerSpec: spec, keys: {
+        let voice = BrainLaunch.Voice(local: false, language: language, model: "")  // only known language codes pass
+        bp.ensure(brainURL: url, providerSpec: spec, arguments: voice.serveArguments, keys: {
             var k: [String: String] = [:]
             for n in names { if let v = KeychainStore.read(account: n), !v.isEmpty { k[n] = v } }
             return k

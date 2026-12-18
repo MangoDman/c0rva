@@ -2,13 +2,13 @@ import { StrictMode, useEffect, useMemo, useRef, useState, type ReactNode } from
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/geist'
 import { Badge, Button, Field, Icon, IconButton, Input, Menu, Modal, Segmented, Select, Slider, Switch, Tabs, TextArea, toast, Toasts } from './kit'
-import { DEFAULT_URL, DEMO, native, rememberBrief, useBrain, type Mode, type State } from './brain'
+import { DEFAULT_URL, DEMO, native, rememberBrief, useBrain, type Mode, type State, type Step } from './brain'
 import { BUILTIN, dueAutos, hue, loadAgents, loadAutos, loadFeed, loadThreads, saveAgents, saveAutos, saveFeed, saveThreads, uid, type Agent, type Automation, type Thread } from './agents'
 import { Avatar, Composer, Empty, Feed } from './chat'
 import { AgentEditor, AgentsPage, AutoEditor, AutosPage, Palette } from './pages'
 import { copyAgent } from './agents'
 import { useVoice } from './voice'
-import { AboutPane, HistoryPage, ModelsPane, PrivacyPane, SafetyPane, ShortcutsPane, VoicePane, Welcome, welcomed } from './screens'
+import { AboutPane, LoginRow, HistoryPage, ModelsPane, PrivacyPane, SafetyPane, ShortcutsPane, VoicePane, Welcome, welcomed } from './screens'
 import type { Action } from './find'
 import { Computer } from './computer'
 import { Mark } from './art'
@@ -41,7 +41,7 @@ function App() {
   const [name, setName] = useState(() => store('corva-name', '')); const [url, setUrl] = useState(() => store('corva-brain', DEFAULT_URL)); const [mode, setMode] = useState<Mode>(() => store('corva-mode', 'dry-run') as Mode)
   const brain = useBrain(url, mode); const s = brain.state; const voice = useVoice(brain.send, toast)
   useEffect(() => { brain.load(loadFeed()) }, [])           // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const t = setTimeout(() => saveFeed(s.feed), 400); return () => clearTimeout(t) }, [s.feed])
+  useEffect(() => { const t = setTimeout(() => saveFeed(s.feed.map(i => i.kind === 'plan' ? { ...i, rows: i.steps.map(id => s.steps.find(x => x.id === id)).filter((x): x is Step => !!x) } : i)), 400); return () => clearTimeout(t) }, [s.feed])
   useEffect(() => { const f = () => { setView('chat'); setDlg('welcome') }; addEventListener('corva-onboard', f); return () => removeEventListener('corva-onboard', f) }, [])
   useEffect(() => { const el = document.getElementById('intro'); if (el) { setTimeout(() => el.classList.add('gone'), 600); setTimeout(() => el.remove(), 1100) } }, [])
   useEffect(() => { const m = matchMedia('(prefers-color-scheme:dark)'); const f = () => { if (store('corva-theme', 'system') === 'system') applyTheme('system') }; m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
@@ -52,11 +52,13 @@ function App() {
   const live = s.tasks.filter(t => (t.state === 'active' || t.state === 'queued') && items.some(i => i.kind === 'task' && i.task === t.id))
   const running = live.length > 0
   const newChat = () => { setTid(''); setView('chat'); setFocus(''); dispatchEvent(new Event('corva-clear')); setTimeout(() => dispatchEvent(new Event('corva-focus')), 60) }
-  const send = (text: string, as: Agent = agent, into = tid, extra = '') => {
+  const send = (text: string, as: Agent = agent, into = tid, extra = '', retry = false) => {
     let id = into
     if (!id) { id = uid(); const t: Thread = { id, agent: as.id, title: text.slice(0, 60), at: Date.now() }; const all = [t, ...threads]; setThreads(all); saveThreads(all); setTid(id); setView('chat') }
-    brain.say(text, id, as.id, extra ? `${as.brief}\n\n${extra}` : as.brief)
+    brain.say(text, id, as.id, extra ? `${as.brief}\n\n${extra}` : as.brief, retry)
   }
+  const sendRef = useRef(send); sendRef.current = send
+  useEffect(() => { const f = (e: Event) => { if (s.link === 'ready') sendRef.current(String((e as CustomEvent).detail ?? ''), undefined, undefined, '', true) }; addEventListener('corva-retry', f); return () => removeEventListener('corva-retry', f) }, [s.link])
   const runAuto = (a: Automation) => { const who = agents.find(x => x.id === a.agent) ?? agents[0]; const all = autos.map(x => x.id === a.id ? { ...x, last: Date.now() } : x); setAutos(all); saveAutos(all); send(a.prompt, who, ''); toast(`Running ${a.name}`) }
   const runRef = useRef(runAuto); runRef.current = runAuto
   const idle = s.link === 'ready' && !s.tasks.some(t => t.state === 'active' || t.state === 'queued')
@@ -136,7 +138,7 @@ function App() {
       <button type="button" className="k-btn nav" aria-current={view === 'history' ? 'page' : undefined} onClick={() => setView('history')}><Icon name="doc" size={16} />History</button>
       <button type="button" className="k-btn nav" onClick={() => setDlg('search')}><Icon name="search" size={16} />Search</button>
       {(() => {
-        const row = (t: Thread) => { const a = agents.find(x => x.id === t.agent) ?? agents[0]; return <div key={t.id} className={`thread${t.id === tid && view === 'chat' ? ' on' : ''}${t.pinned ? ' ispin' : ''}`}><button type="button" className="k-btn" onClick={() => open(t.id)} title={t.title}><Avatar a={a} size={18} /><span>{t.title}</span><small>{ago(t.at)}</small></button><IconButton className="x pin" icon={t.pinned ? 'unpin' : 'pin'} size={14} label={t.pinned ? `Unpin ${t.title}` : `Pin ${t.title}`} onClick={() => pinThread(t.id)} /><IconButton className="x" icon="trash" size={15} label={`Delete ${t.title}`} onClick={() => dropThread(t.id)} /></div> }
+        const row = (t: Thread) => { const a = agents.find(x => x.id === t.agent) ?? agents[0]; return <div key={t.id} className={`thread${t.id === tid && view === 'chat' ? ' on' : ''}${t.pinned ? ' ispin' : ''}`}><button type="button" className="k-btn" onClick={() => open(t.id)} title={t.title}><span className="dotc" style={{ ['--h' as string]: a.hue }} aria-hidden /><span>{t.title}</span><small>{ago(t.at)}</small></button><IconButton className="x pin" icon={t.pinned ? 'unpin' : 'pin'} size={14} label={t.pinned ? `Unpin ${t.title}` : `Pin ${t.title}`} onClick={() => pinThread(t.id)} /><IconButton className="x" icon="trash" size={15} label={`Delete ${t.title}`} onClick={() => dropThread(t.id)} /></div> }
         const pinned = threads.filter(t => t.pinned), rest = threads.filter(t => !t.pinned)
         return <>{pinned.length > 0 && <><h3>Pinned</h3><div className="recents pins">{pinned.map(row)}</div></>}
           <h3>Recents</h3>
@@ -202,13 +204,18 @@ function Settings({ close, name, setName, url, setUrl, voice, s, launch, reconne
   const [speak, setSpeakState] = useState(() => store('corva-speak', 'off') === 'on')
   const [theme, setTheme] = useState(() => store('corva-theme', 'system')); const [accent, setAccent] = useState(() => store('corva-accent', 'blue')); const [haze, setHaze] = useState(() => store('corva-haze', 'soft')); const [density, setDensity] = useState(() => store('corva-density', 'compact'))
   const [snd, setSnd] = useState(soundOn()); const [vol, setVol] = useState(soundVolume()); const [glass, setGlass] = useState(() => store('corva-glass', 'off') === 'on'); const [draft, setDraft] = useState(url); const [me, setMe] = useState(name)
-  const NAV = [['general', 'General'], ['look', 'Appearance'], ['voice', 'Voice'], ['sound', 'Sound'], ['models', 'Models'], ['safety', 'Safety'], ['keys', 'Shortcuts'], ['privacy', 'Privacy'], ['connect', 'Connection'], ['about', 'About']] as const
-  return <div className="spage"><nav className="snav" aria-label="Settings sections"><h2>Settings</h2>{NAV.map(([k, l]) => <button key={k} type="button" className="k-btn nav" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}><span className="ni"><Icon name={NICON[k]} size={15} /></span>{l}</button>)}</nav>
-    <div className="smain"><div className="sh"><span className="tile"><Icon name={NICON[tab]} size={22} /></span><div><h3>{NAV.find(n => n[0] === tab)?.[1]}</h3><p>{NDESC[tab]}</p></div></div>
+  const GROUPS = [[['general', 'General', 'name setup startup login'], ['look', 'Appearance', 'theme colour haze density glass dark light'], ['voice', 'Voice', 'microphone speech dictate language talk'], ['sound', 'Sound', 'volume effects']], [['models', 'Models', 'brain provider keys api openai gemini ollama'], ['safety', 'Safety', 'confirm risky countdown stop drive'], ['privacy', 'Privacy', 'data screen capture private']], [['keys', 'Shortcuts', 'keyboard hotkeys'], ['connect', 'Connection', 'brain address engine permissions'], ['about', 'About', 'version update report licence']]] as const
+  const [q, setQ] = useState(''); const NAV = GROUPS.flat(); const hit = (w: readonly string[]) => !q.trim() || w.slice(1).join(' ').toLowerCase().includes(q.trim().toLowerCase())
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [close])
+  return <div className="sxwrap"><div className="sx" role="dialog" aria-label="Settings"><header className="sx-h"><h2>Settings</h2><IconButton icon="close" label="Close settings" onClick={close} /></header>
+    <div className="sx-b"><nav className="snav sxnav" aria-label="Settings sections"><label className="sx-search"><Icon name="search" size={15} /><input type="search" placeholder="Search" aria-label="Search settings" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { const f = NAV.find(n => hit(n)); if (f) setTab(f[0]) } }} /></label>
+      {GROUPS.map((g, gi) => { const items = g.filter(n => hit(n)); return items.length ? <div key={gi} className="sx-grp">{items.map(([k, l]) => <button key={k} type="button" className="k-btn nav" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}><span className="ni"><Icon name={NICON[k]} size={17} /></span>{l}</button>)}</div> : null })}
+      {!NAV.some(n => hit(n)) && <p className="muted sx-none">Nothing matches "{q}".</p>}</nav>
+    <div className="smain"><h3 className="sx-title">{NAV.find(n => n[0] === tab)?.[1]}</h3><p className="sx-sub">{NDESC[tab]}</p>
     <div className="settings-tab" key={tab}>
       {tab === 'general' && <><Field label="Your name" hint="Used in the greeting."><Input value={me} onChange={e => setMe(e.target.value)} onBlur={() => setName(me.trim())} maxLength={60} /></Field>
         <Field label="Mode" hint="Practice plans every step and posts nothing. Show me explains each step and never acts."><span className="muted">Choose it under the message box in any chat.</span></Field>
-        <Field label="Setup" hint="Go through the four short first-run steps again."><Button onClick={() => dispatchEvent(new CustomEvent('corva-onboard'))}>Run setup again</Button></Field></>}
+        <Field label="Setup" hint="Go through the four short first-run steps again."><Button onClick={() => dispatchEvent(new CustomEvent('corva-onboard'))}>Run setup again</Button></Field>{native && <LoginRow />}</>}
       {tab === 'look' && <>
         <Field label="Theme"><Segmented label="Theme" value={theme} onChange={t => { setTheme(t); applyTheme(t) }} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'Automatic' }]} /></Field>
         <Field label="Colour" hint="Changes the orb, the haze, the glows and buttons together."><div className="swatches" role="radiogroup" aria-label="Colour">{ACCENTS.map(([k, label, c]) => <button key={k} type="button" role="radio" aria-checked={accent === k} aria-label={label} title={label} className={accent === k ? 'on' : ''} style={{ ['--sw' as string]: c }} onClick={() => { setAccent(k); setLook('accent', k) }} />)}</div></Field>
@@ -218,12 +225,12 @@ function Settings({ close, name, setName, url, setUrl, voice, s, launch, reconne
       {tab === 'sound' && <><div className="row2"><div><b>Sound effects</b><small>Soft sounds when the ask bar opens, asks for you, and finishes.</small></div><Switch label="Sound effects" checked={snd} onChange={v => { setSnd(v); setSound(v); if (v) play('tap') }} /></div>
         <Field label="Volume"><Slider label="Volume" value={vol} disabled={!snd} onChange={v => { setVol(v); setVolume(v) }} /></Field>
         <Button onClick={() => play('done')} disabled={!snd}>Play a sound</Button></>}
-      {tab === 'voice' && <VoicePane engine={voice.engine} speak={speak} setSpeak={v => { setSpeakState(v); keep('corva-speak', v ? 'on' : 'off'); voice.speak(v) }} />}
-      {tab === 'models' && <ModelsPane s={s} launch={launch} reconnect={reconnect} />}{tab === 'safety' && <SafetyPane />}{tab === 'keys' && <ShortcutsPane />}{tab === 'privacy' && <PrivacyPane s={s} engine={voice.engine} />}{tab === 'about' && <AboutPane />}
+      {tab === 'voice' && <VoicePane launch={launch} reconnect={reconnect} engine={voice.engine} speak={speak} setSpeak={v => { setSpeakState(v); keep('corva-speak', v ? 'on' : 'off'); voice.speak(v) }} />}
+      {tab === 'models' && <ModelsPane s={s} launch={launch} reconnect={reconnect} />}{tab === 'safety' && <SafetyPane />}{tab === 'keys' && <ShortcutsPane />}{tab === 'privacy' && <PrivacyPane s={s} engine={voice.engine} />}{tab === 'about' && <AboutPane s={s} />}
       {tab === 'connect' && <Engine />}
       {tab === 'connect' && <Field label="Brain address" hint="Start the brain with `corva serve`. Use `demo` to try things with nothing running."><Input value={draft} onChange={e => setDraft(e.target.value)} /></Field>}
     </div>
-    {tab === 'connect' && <footer><span className="grow" /><Button variant="primary" disabled={draft === url} onClick={() => { setUrl(draft); toast('Brain address saved'); close() }}>Save address</Button></footer>}</div></div>
+    {tab === 'connect' && <footer><span className="grow" /><Button variant="primary" disabled={draft === url} onClick={() => { setUrl(draft); toast('Brain address saved'); close() }}>Save address</Button></footer>}</div></div></div></div>
 }
 
 if (native) { document.documentElement.classList.add('native'); void import('@tauri-apps/api/core').then(c => c.invoke('app_theme', { theme: store('corva-theme', 'system') })) }

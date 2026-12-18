@@ -905,3 +905,70 @@ body:has(.su) :is(.sidetoggle,.docktoggle,.pilltoggle){display:none!important}
 .keysec{display:block;padding:14px 0 4px;border-top:1px solid var(--line)}
 .keysec .kh{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.keysec .kh b{font-size:14px;font-weight:600}.keysec .kh small{font-size:12.5px;color:var(--muted)}
 .keysec .keyline{display:grid!important;grid-template-columns:minmax(0,1fr) auto;width:100%}
+/* Task status row: its dot lines up with the reply text, not indented past it */
+.feed .status{padding-left:0!important;margin:4px 0 8px!important;gap:10px;font-size:13.5px}
+.feed .status .dot{flex:none}
+
+/* Reply version switcher: 1 / 2 */
+.vers{display:inline-flex;align-items:center;gap:2px;margin:-2px 0 10px;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.vers button{width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:7px;background:none;color:inherit;cursor:pointer}
+.vers button:hover:not(:disabled){background:var(--hover);color:var(--ink)}.vers button:disabled{opacity:.35;cursor:default}
+
+/* ---- Each orb turns in its own way: the logo, the chats in the sidebar, the agents, the prompt bar, the agent picker ---- */
+@media(prefers-reduced-motion:no-preference){
+  nav[aria-label=Main] .brand .orb{animation-duration:16s;animation-direction:normal}
+  nav[aria-label=Main] .thread .orb,nav[aria-label=Main] .recents .orb,nav[aria-label=Main] .pinned .orb,nav[aria-label=Main] button .orb{animation-duration:11s;animation-direction:reverse;animation-delay:-3s}
+  .agentcard .orb,.agents .orb:not(.agentcard .orb){animation-duration:6.5s;animation-direction:normal;animation-delay:-1.5s}
+  .composer .in-orb{animation-duration:4.2s;animation-direction:reverse}.composer .in-orb.busy{animation-duration:1.5s}
+  .meta .chip .orb{animation-duration:2.6s;animation-direction:normal;animation-delay:-.7s}
+  .hello .orb{animation-duration:13s}
+}
+/* ---- Voice and text swap in the pill without the layout jumping ---- */
+.ask .wave,.composer .wave{width:0;margin-left:-8px;opacity:0;overflow:hidden;transform:scaleX(.6);transform-origin:left center;pointer-events:none;transition:width .34s var(--ease),margin .34s var(--ease),opacity .22s,transform .34s var(--ease)}
+.ask .wave.on,.composer .wave.on{width:34px;margin-left:0;opacity:1;transform:none}
+.ask input,.composer textarea{transition:color .2s}.ask input::placeholder,.composer textarea::placeholder{transition:opacity .25s var(--ease),color .25s}
+.ask.hear input::placeholder,.composer .pill.hear textarea::placeholder{color:var(--accent)}
+.ask .ok,.composer .ok{animation:fadein .25s var(--ease) both}
+.ask .bar{transition:padding .3s var(--ease)}.ask,.composer .pill{will-change:transform}
+/* ---- Chat rhythm: the hover actions no longer leave a hole under every reply ---- */
+.acts{margin-top:2px!important;height:22px}.acts .k-btn{width:24px!important;height:22px!important}
+.feed{gap:10px!important}.feed>.turn.you{margin-top:14px}.feed>.turn.you:first-child{margin-top:0}
+.feed>.status{margin:14px 0 4px!important}
+.msg.agent .body>div>p:last-child,.msg.agent .body p:last-child{margin-bottom:0}
+
+/* ---- Settings, laid out like Claude's: a sheet with a title bar, a searchable rail on the left, rows on the right ---- */
+.sxwrap{height:100%;padding:18px 24px 22px;display:flex;justify-content:center;align-items:stretch;min-height:0;animation:fadein .22s var(--ease) both}
+.sx{width:100%;max-width:1040px;display:flex;flex-direction:column;min-height:0;background:var(--panel);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 18px 50px -24px color-mix(in srgb,var(--ink) 35%,transparent);overflow:hidden}
+.sx-h{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 14px 0 24px;border-bottom:1px solid var(--line);flex:none}.sx-h h2{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.sx-b{display:grid;grid-template-columns:240px minmax(0,1fr);flex:1;min-height:0}
+.sxnav{display:flex!important;flex-direction:column;gap:0;padding:14px 12px!important;border-right:1px solid var(--line)!important;overflow-y:auto;position:static!important;background:none!important}
+.sx-search{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:10px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);margin-bottom:10px;transition:box-shadow .18s}
+.sx-search:focus-within{box-shadow:inset 0 0 0 2px var(--accent);color:var(--ink)}.sx-search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:14px;color:var(--ink)}
+.sx-grp{display:grid;gap:2px;padding:8px 0;border-top:1px solid var(--line)}.sx-search+.sx-grp{border-top:0;padding-top:2px}
+.sxnav .k-btn.nav{display:flex;justify-content:flex-start;gap:12px;height:38px;padding:0 10px;border-radius:10px;font-size:14px;font-weight:500;color:var(--ink-2);width:100%}
+.sxnav .ni{width:20px;height:20px;display:grid;place-items:center;background:none!important;box-shadow:none!important;color:var(--muted)}
+.sxnav .k-btn.nav:hover{background:var(--hover)}.sxnav .k-btn.nav[aria-current=page]{background:var(--hover)!important;color:var(--ink);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+.sxnav .k-btn.nav[aria-current=page] .ni{background:none!important;color:var(--accent)}
+.sx-none{padding:10px;font-size:13px}
+.sx .smain{max-width:none;padding:26px 36px 32px;overflow-y:auto;min-height:0}.sx .smain>*{max-width:700px}
+.sx-title{font-size:20px!important;font-weight:600;margin:0 0 2px!important;letter-spacing:-.015em}.sx-sub{margin:0 0 10px;color:var(--muted);font-size:13.5px}
+.sx .smain .k-field,.sx .smain .row2{padding:16px 0}.sx .smain footer{position:sticky;bottom:-32px;background:var(--panel);padding:14px 0;margin-top:8px;border-top:1px solid var(--line)}
+@media(max-width:820px){.sx-b{grid-template-columns:1fr}.sxnav{flex-direction:row;flex-wrap:wrap;border-right:0!important;border-bottom:1px solid var(--line)}.sx-grp{display:flex;border:0}.sx-search{width:100%}}
+.sx .settings-tab{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;margin-top:4px;animation:none}
+.sx .smain .k-field{grid-template-columns:minmax(0,1fr) minmax(0,280px)!important}
+.sx .smain .k-field>.k-input,.sx .smain .k-field>select{width:100%}
+.sx .smain .row2 small,.sx .smain .k-field>small{max-width:46ch}
+.wave:not(.on) i{animation-play-state:paused}
+.sx-b{grid-template-rows:minmax(0,1fr)}.sxwrap{overflow:hidden;box-sizing:border-box}.sx{max-height:100%}
+
+.sx .smain .k-field:has(.vendors){display:block!important}
+.vendors{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:0}.vendors li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.vendors code{font-size:12px;color:var(--muted);background:var(--sunk);padding:3px 8px;border-radius:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.enterhint{margin-left:auto;order:9;font-size:11.5px;color:var(--muted);opacity:0;transition:opacity .2s;pointer-events:none}.composer:focus-within .enterhint{opacity:.8}
+.fchip span{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.dotc{flex:none;width:9px;height:9px;border-radius:50%;background:hsl(var(--h) 85% 55%);box-shadow:0 0 0 3px hsl(var(--h) 85% 55% / .16);margin:0 3px}
+.meta .chip{gap:6px}
+
+nav .k-btn .dotc,nav .thread .dotc{display:inline-block!important;width:9px;height:9px;flex:none}
+nav .dotc{width:9px!important;min-width:9px!important;max-width:9px!important;height:9px!important;flex:0 0 9px!important;aspect-ratio:1;border-radius:50%!important;overflow:visible!important;padding:0!important}

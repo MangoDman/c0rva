@@ -29,7 +29,7 @@ export const saveKey = (account: string, value: string) => native ? call<string>
 export const hasKey = (account: string) => native ? call<boolean>('key_has', { account }).catch(() => false) : Promise.resolve(false)
 
 export interface Outcome { state: 'started' | 'already-running' | 'failed'; port?: number; message?: string }
-export const launchBrain = (url: string, p: Plan) => call<Outcome>('brain_launch', { url, spec: p.spec, accounts: p.accounts, env: p.env })
+export const launchBrain = (url: string, p: Plan) => call<Outcome>('brain_launch', { url, spec: p.spec, accounts: p.accounts, env: p.env, language: store('corva-lang', '') })
 
 export const savedPlan = (): Plan | null => { try { const p = JSON.parse(store('corva-plan', '')) as Plan; return p && p.spec ? p : null } catch { return null } }
 export const rememberPlan = (p: Plan) => keep('corva-plan', JSON.stringify(p))

@@ -263,13 +263,14 @@ extern "C" { #[link_name = "getuid"] fn libc_getuid() -> u32; }
 struct Launched(tokio::sync::Mutex<Option<tokio::process::Child>>, std::sync::Mutex<Option<(u16, String)>>);
 
 #[tauri::command]
-async fn brain_launch(state: tauri::State<'_, Launched>, url: String, spec: String, accounts: Vec<String>, env: Vec<String>) -> Result<serde_json::Value, String> {
+async fn brain_launch(state: tauri::State<'_, Launched>, url: String, spec: String, accounts: Vec<String>, env: Vec<String>, language: Option<String>) -> Result<serde_json::Value, String> {
     use tokio::io::{AsyncBufReadExt, BufReader};
     let p = engine_path().ok_or("The computer engine is not installed with this app.")?;
     let mut guard = state.0.lock().await;
     if let Some(mut old) = guard.take() { drop(old.stdin.take()); let _ = tokio::time::timeout(std::time::Duration::from_secs(3), old.wait()).await; }
     let mut cmd = Command::new(p);
     cmd.arg("brain-run").arg("--url").arg(&url).arg("--spec").arg(&spec);
+    if let Some(l) = language.filter(|l| !l.is_empty()) { cmd.arg("--language").arg(l); }
     for a in &accounts { cmd.arg("--account").arg(a); }
     for e in &env { cmd.arg("--env").arg(e); }
     let mut child = cmd.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().map_err(|e| e.to_string())?;
@@ -302,6 +303,49 @@ async fn key_has(account: String) -> Result<bool, String> {
     let p = engine_path().ok_or("The computer engine is not installed with this app.")?;
     let out = Command::new(p).arg("key").arg("has").arg(&account).output().await.map_err(|e| e.to_string())?;
     Ok(String::from_utf8_lossy(&out.stdout).trim() == "yes")
+}
+
+/// The Mac app's "Copy a report": versions, permissions and the brain's log tails, with keys and personal paths scrubbed.
+#[tauri::command]
+async fn engine_report(provider: String, model: Option<String>, mode: String, brain: String) -> Result<String, String> {
+    let p = engine_path().ok_or("The computer engine is not installed with this app.")?;
+    let out = tokio::time::timeout(std::time::Duration::from_secs(20), Command::new(p).arg("report").args(["--provider", &provider, "--model", &model.unwrap_or_default(), "--mode", &mode, "--brain", &brain]).output()).await
+        .map_err(|_| "the report took too long".to_string())?.map_err(|e| e.to_string())?;
+    Ok(String::from_utf8_lossy(&out.stdout).to_string())
+}
+
+/// This app's version, from its own bundle.
+#[tauri::command]
+fn app_version(app: AppHandle) -> String { app.package_info().version.to_string() }
+
+/// The newest published release, or nothing. Only asks GitHub for its public release list; nothing is downloaded or installed.
+#[tauri::command]
+async fn latest_release() -> Result<String, String> {
+    let out = tokio::time::timeout(std::time::Duration::from_secs(12), Command::new("/usr/bin/curl").args(["-fsS", "--max-time", "10", "-H", "Accept: application/vnd.github+json", "https://api.github.com/repos/MangoDman/c0rva/releases/latest"]).output()).await
+        .map_err(|_| "GitHub did not answer in time".to_string())?.map_err(|e| e.to_string())?;
+    if !out.status.success() { return Ok(String::new()); } // no release yet answers 404
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())?;
+    Ok(v["tag_name"].as_str().unwrap_or("").to_string())
+}
+
+fn agent_file() -> Option<std::path::PathBuf> { std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join("Library/LaunchAgents/com.corva.desktop.plist")) }
+
+/// Open Corva at login: a per-user launch agent, the same way the Mac app's switch works. Off removes the file.
+#[tauri::command]
+fn login_item(enable: Option<bool>) -> Result<bool, String> {
+    let f = agent_file().ok_or("no home folder")?;
+    match enable {
+        None => Ok(f.exists()),
+        Some(false) => { let _ = std::fs::remove_file(&f); Ok(false) }
+        Some(true) => {
+            let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+            let app = exe.ancestors().find(|p| p.extension().map(|e| e == "app").unwrap_or(false)).ok_or("Corva is not running from an app bundle")?.to_path_buf();
+            let plist = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict><key>Label</key><string>com.corva.desktop</string><key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-a</string><string>{}</string></array><key>RunAtLoad</key><true/></dict></plist>\n", app.display());
+            if let Some(d) = f.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
+            std::fs::write(&f, plist).map_err(|e| e.to_string())?;
+            Ok(true)
+        }
+    }
 }
 
 /// Start the ChatGPT sign-in. The Codex CLI runs its own sign-in in the browser and keeps its own credentials; Corva never
@@ -441,7 +485,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, agent_accounts, agent_login, brain_launch, key_save, key_has, open_settings, request_permission, app_theme, companion_toggle, notice_show, notice_hide, companion_height, companion_hide, companion_open_main])
+        .invoke_handler(tauri::generate_handler![brain_connect, brain_send, brain_close, engine_status, engine_doctor, agent_accounts, agent_login, engine_report, app_version, latest_release, login_item, brain_launch, key_save, key_has, open_settings, request_permission, app_theme, companion_toggle, notice_show, notice_hide, companion_height, companion_hide, companion_open_main])
         .build(tauri::generate_context!())
         .expect("error while building Corva")
         .run(|app, event| {
